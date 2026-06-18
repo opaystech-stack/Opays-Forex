@@ -1,0 +1,142 @@
+/* Tokens mirroir de @opaysbiz/design-system/tokens.css (source de vérité partagée). */
+:root {
+  --opb-primary: #0f2a36;
+  --opb-primary-600: #16404f;
+  --opb-accent: #2a9d8f;
+  --opb-bg: #f7f7f5;
+  --opb-surface: #ffffff;
+  --opb-text: #1a1a1a;
+  --opb-muted: #6b7280;
+  --opb-danger: #c0392b;
+  --opb-success: #2e7d32;
+  --opb-font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --opb-radius: 12px;
+  --opb-space: 16px;
+  --opb-touch: 48px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--opb-bg);
+  color: var(--opb-text);
+  font-family: var(--opb-font);
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+a {
+  color: var(--opb-accent);
+  text-decoration: none;
+}
+
+.opb-container {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: var(--opb-space);
+}
+
+.opb-header {
+  background: var(--opb-primary);
+  color: #fff;
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.opb-nav a {
+  color: #cfe8e3;
+  margin-left: 16px;
+}
+
+.opb-grid {
+  display: grid;
+  gap: var(--opb-space);
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 720px) {
+  .opb-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (min-width: 1000px) {
+  .opb-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+.opb-card {
+  background: var(--opb-surface);
+  border-radius: var(--opb-radius);
+  padding: var(--opb-space);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.opb-card h3 {
+  margin: 0 0 8px;
+  font-size: 0.85rem;
+  color: var(--opb-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.opb-kpi {
+  font-size: 1.6rem;
+  font-weight: 700;
+  color: var(--opb-primary);
+}
+
+.opb-btn,
+.opb-input {
+  min-height: var(--opb-touch);
+  border-radius: var(--opb-radius);
+  font-size: 1rem;
+  padding: 0 16px;
+}
+
+.opb-input {
+  width: 100%;
+  border: 1px solid #d1d5db;
+  margin-bottom: 12px;
+}
+
+.opb-btn {
+  background: var(--opb-accent);
+  color: #fff;
+  border: none;
+  cursor: pointer;
+  font-weight: 600;
+  width: 100%;
+}
+
+.opb-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.opb-error {
+  color: var(--opb-danger);
+}
+
+.opb-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.opb-list li {
+  padding: 10px 0;
+  border-bottom: 1px solid #eee;
+  display: flex;
+  justify-content: space-between;
+}

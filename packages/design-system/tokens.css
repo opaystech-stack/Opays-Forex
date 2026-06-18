@@ -1,0 +1,20 @@
+/* OpaysBiz — tokens de design partagés (source de vérité mobile ↔ web). */
+:root {
+  /* Couleurs de marque (dérivées du logo OpaysBiz). */
+  --opb-primary: #0f2a36;
+  --opb-primary-600: #16404f;
+  --opb-accent: #2a9d8f;
+  --opb-bg: #f7f7f5;
+  --opb-surface: #ffffff;
+  --opb-text: #1a1a1a;
+  --opb-muted: #6b7280;
+  --opb-danger: #c0392b;
+  --opb-success: #2e7d32;
+
+  /* Typographie & espacements. */
+  --opb-font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --opb-radius: 12px;
+  --opb-space: 16px;
+  /* Zone de toucher minimale (accessibilité mobile). */
+  --opb-touch: 48px;
+}

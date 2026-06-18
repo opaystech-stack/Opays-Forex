@@ -78,10 +78,143 @@ export const api = {
     request('/webhooks', { method: 'POST', body: JSON.stringify({ url, events }) }),
   listWebhooks: () =>
     request<Array<{ id: string; url: string; events: string[]; active: boolean }>>('/webhooks'),
+
+  // --- Phase 11 : services financiers (micro-crédit) ---
+  creditScore: () => request<CreditScoreResult>('/credit-scoring/score'),
+  createLoanApplication: (amountMinor: number, currency: string) =>
+    request<LoanApplication>('/credit-scoring/applications', {
+      method: 'POST',
+      body: JSON.stringify({ requestedAmountMinor: amountMinor, currency }),
+    }),
+  listLoanApplications: () => request<LoanApplication[]>('/credit-scoring/applications'),
+
+  // --- Phase 11 : micro-assurance ---
+  insuranceProducts: () => request<InsuranceProduct[]>('/insurance/products'),
+  insuranceQuote: (body: {
+    productCode: string;
+    insuredAmountMinor: number;
+    termDays: number;
+  }) =>
+    request<InsuranceQuote>('/insurance/quote', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+  subscribeInsurance: (body: {
+    productCode: string;
+    insuredAmountMinor: number;
+    termDays: number;
+  }) =>
+    request<InsurancePolicy>('/insurance/policies', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+  listPolicies: () => request<InsurancePolicy[]>('/insurance/policies'),
+
+  // --- Phase 11 : référentiel multi-pays / multi-devises ---
+  listCountries: () => request<CountryProfile[]>('/reference/countries'),
+  getFxRate: (from: string, to: string) =>
+    request<FxRate>(`/reference/fx?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`),
 };
 
+// --- Types Phase 11 (alignés sur les contrats backend, section 1-3 du spec) ---
+
+export interface CreditScoreFactor {
+  name: string;
+  impact: number;
+  value: number;
+}
+
+export interface CreditScoreResult {
+  score: number;
+  grade: string;
+  riskBand: string;
+  maxLoanMinor: number;
+  recommendedTermDays: number;
+  factors: CreditScoreFactor[];
+}
+
+export interface LoanApplication {
+  id: string;
+  requestedAmountMinor: number;
+  currency: string;
+  score: number;
+  grade: string;
+  maxLoanMinor: number;
+  recommendedTermDays: number;
+  status: 'SCORED' | 'APPROVED' | 'REJECTED' | 'DISBURSED';
+  factors?: CreditScoreFactor[];
+  createdAt: string;
+}
+
+export interface InsuranceProduct {
+  code: string;
+  name: string;
+  coverageType: string;
+  currency: string;
+  baseRateMicro: number;
+  minPremiumMinor: number;
+  active: boolean;
+}
+
+export interface InsuranceQuote {
+  productCode: string;
+  coverageType: string;
+  currency: string;
+  insuredAmountMinor: number;
+  termDays: number;
+  premiumMinor: number;
+}
+
+export interface InsurancePolicy {
+  id: string;
+  productCode: string;
+  coverageType: string;
+  currency: string;
+  insuredAmountMinor: number;
+  premiumMinor: number;
+  termDays: number;
+  startDate: string;
+  endDate: string;
+  status: 'QUOTED' | 'ACTIVE' | 'LAPSED' | 'CANCELLED';
+  createdAt: string;
+}
+
+export interface CountryProfile {
+  code: string;
+  name: string;
+  defaultCurrency: string;
+  defaultLocale: 'fr' | 'en';
+  timezone: string;
+  vatRatePercent: number;
+  taxIdLabel: string;
+}
+
+export interface FxRate {
+  from: string;
+  to: string;
+  rateMicro: number;
+}
+
+// Devises sans centime (unité mineure = unité majeure) : XOF, XAF.
+const ZERO_DECIMAL_CURRENCIES = new Set(['XOF', 'XAF']);
+
+export function minorUnitDigits(currency: string): number {
+  return ZERO_DECIMAL_CURRENCIES.has(currency.toUpperCase()) ? 0 : 2;
+}
+
 export function formatMoney(minor: number, currency = 'USD'): string {
-  return `${(minor / 100).toFixed(2)} ${currency}`;
+  const digits = minorUnitDigits(currency);
+  const divisor = digits === 0 ? 1 : 100;
+  return `${(minor / divisor).toFixed(digits)} ${currency}`;
+}
+
+// Convertit une saisie en unité majeure (ex. "150.50") vers des unités mineures entières
+// en respectant le nombre de décimales de la devise (0 pour XOF/XAF, 2 sinon).
+export function toMinor(major: string | number, currency = 'USD'): number {
+  const value = typeof major === 'number' ? major : parseFloat(major || '0');
+  if (!Number.isFinite(value)) return 0;
+  const multiplier = minorUnitDigits(currency) === 0 ? 1 : 100;
+  return Math.round(value * multiplier);
 }
 
 // --- API PUBLIQUE (sans authentification) : liens de commande ---

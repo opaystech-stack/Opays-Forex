@@ -11,6 +11,7 @@ import { InvoicesModule } from './invoices/invoices.module';
 import { ProductsModule } from './products/products.module';
 import { SalesModule } from './sales/sales.module';
 import { StockModule } from './stock/stock.module';
+import { SyncModule } from './sync/sync.module';
 
 /**
  * Persistance : SQLite via sql.js (pur JS/WASM, sans compilation native ni Docker).
@@ -35,6 +36,7 @@ import { StockModule } from './stock/stock.module';
     CustomersModule,
     SalesModule,
     InvoicesModule,
+    SyncModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: JwtAuthGuard },

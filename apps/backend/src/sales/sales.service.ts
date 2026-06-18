@@ -1,4 +1,5 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { InjectRepository } from '@nestjs/typeorm';
 import { randomUUID } from 'node:crypto';
 import { DataSource, In, Repository } from 'typeorm';
@@ -19,6 +20,7 @@ export class SalesService {
     private readonly productsRepo: Repository<ProductEntity>,
     private readonly stock: StockService,
     private readonly dataSource: DataSource,
+    private readonly events: EventEmitter2,
   ) {}
 
   async create(tenantId: string, dto: CreateSaleDto): Promise<SaleEntity> {
@@ -53,7 +55,7 @@ export class SalesService {
     const computed = computeSale({ currency, lines, discountMinor: dto.discountMinor });
 
     // 3. Persistance atomique : vente + lignes + mouvements de stock OUT.
-    return this.dataSource.transaction(async (manager) => {
+    const savedSale = await this.dataSource.transaction(async (manager) => {
       const requested = new Map<string, number>();
       for (const l of computed.lines) {
         requested.set(l.productId, (requested.get(l.productId) ?? 0) + l.quantity);
@@ -103,6 +105,10 @@ export class SalesService {
 
       return saved;
     });
+
+    // Notification découplée (événementielle) — n'échoue jamais la vente.
+    await this.events.emitAsync('sale.created', { tenantId, saleId: savedSale.id });
+    return savedSale;
   }
 
   findAll(tenantId: string): Promise<SaleEntity[]> {

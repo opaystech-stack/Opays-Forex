@@ -69,3 +69,32 @@ export const api = {
 export function formatMoney(minor: number, currency = 'USD'): string {
   return `${(minor / 100).toFixed(2)} ${currency}`;
 }
+
+// --- API PUBLIQUE (sans authentification) : liens de commande ---
+
+export interface PublicLink {
+  linkId: string;
+  productName: string;
+  unitPriceMinor: number;
+  currency: string;
+  businessName: string;
+}
+
+export async function publicGetLink(linkId: string): Promise<PublicLink> {
+  const res = await fetch(`${BASE_URL}/public/order-links/${linkId}`);
+  if (!res.ok) throw new Error(`Lien introuvable (${res.status})`);
+  return (await res.json()) as PublicLink;
+}
+
+export async function publicSubmitOrder(
+  linkId: string,
+  body: { customerName: string; customerPhone: string; address?: string; quantity: number },
+): Promise<{ orderId: string; status: string }> {
+  const res = await fetch(`${BASE_URL}/public/orders/${linkId}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) throw new Error(`Échec de l'envoi (${res.status})`);
+  return (await res.json()) as { orderId: string; status: string };
+}

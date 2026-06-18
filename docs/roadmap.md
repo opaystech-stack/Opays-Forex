@@ -96,15 +96,25 @@ activables/désactivables par tenant, produisant des recommandations et actions 
 Succès : exécution d'un agent renvoyant des recommandations exploitables ; cycle marketplace
 (offre → parcours inter-tenant → commande) testé.
 
-### Phase 9 — API ouverte & écosystème
+### Phase 9 — Tunnels de commande WhatsApp & Agent IA Convertisseur
+**Objectif** : transformer WhatsApp en canal de vente. Un client envoie une commande en langage
+naturel sur WhatsApp ; l'IA la **parse** et la **rapproche du catalogue**, crée un **brouillon de
+commande** (panier) que le commerçant **confirme en un clic** → conversion en vente. Un **Agent
+Convertisseur** relance les commandes en attente (paniers abandonnés) pour maximiser la
+conversion. Succès : message WhatsApp → brouillon rapproché du catalogue → confirmation →
+vente créée ; relance des brouillons en attente testée.
+
+### Phase 10 — API ouverte & écosystème
 API publique versionnée + clés d'API pour intégrations tierces (comptables, livraison,
 paiement), webhooks sortants, documentation OpenAPI publique.
 
-### Phase 10 — Services financiers & expansion
+### Phase 11 — Services financiers & expansion
 Micro-crédit (scoring IA sur l'historique de vente), micro-assurance, multi-pays (langues
 locales : lingala, swahili, tshiluba), contenu éducatif personnalisé.
 
 **Avancement vision** :
 - ✅ Phase 8 — Agents IA autonomes (Conseiller/réappro, Commercial/clients inactifs,
   Recouvrement) & Marketplace B2B (offres inter-tenant + commandes) — livrée, testée
-- ⏭️ Phase suivante : **Phase 9** — API ouverte & écosystème
+- ✅ Phase 9 — Tunnels de commande WhatsApp & Agent IA Convertisseur (parsing/rapprochement,
+  brouillon → confirmation → vente, relance des paniers) — livrée, testée
+- ⏭️ Phase suivante : **Phase 10** — API ouverte & écosystème

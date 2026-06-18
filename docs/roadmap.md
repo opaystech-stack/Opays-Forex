@@ -72,4 +72,9 @@ audit de sécurité passé, rapports consolidés générés en < 3 s.
 ## Suivi
 - Périmètre hors MVP : voir `.kiro/steering/product.md` (« Hors périmètre MVP »).
 - Spécifications détaillées par phase : `docs/phase_<n>_spec.md`.
-- Phase courante : **Phase 1**.
+- **Avancement** :
+  - ✅ Phase 1 — Socle backend & domaine cœur (livrée, testée)
+  - ✅ Phase 2 — Auth JWT, multi-tenant & factures PDF (livrée, testée)
+  - ✅ Phase 3 — Sync offline-first (backend testé) + app mobile Flutter (échafaudée ;
+    compilation à valider après installation du SDK Flutter)
+  - ⏭️ Phase courante suivante : **Phase 4** — Multi-boutiques, employés & crédits clients

@@ -118,4 +118,6 @@ locales : lingala, swahili, tshiluba), contenu éducatif personnalisé.
 - ✅ Phase 9 — Tunnels de commande WhatsApp & Agent IA Convertisseur (parsing/rapprochement,
   brouillon → confirmation → vente, relance des paniers) + **liens de commande publics**
   (URL partageable → formulaire web Next.js → commande client) — livrée, testée
-- ⏭️ Phase suivante : **Phase 10** — API ouverte & écosystème
+- ✅ Phase 10 — API ouverte & écosystème : clés d'API (hachées, révocables), webhooks sortants
+  (event-driven, livraisons tracées), Swagger `/docs`, section Développeurs web — livrée, testée
+- ⏭️ Phase suivante : **Phase 11** — Services financiers & expansion

@@ -109,8 +109,15 @@ API publique versionnée + clés d'API pour intégrations tierces (comptables, l
 paiement), webhooks sortants, documentation OpenAPI publique.
 
 ### Phase 11 — Services financiers & expansion
-Micro-crédit (scoring IA sur l'historique de vente), micro-assurance, multi-pays (langues
-locales : lingala, swahili, tshiluba), contenu éducatif personnalisé.
+**Objectif** : étendre OpaysBiz aux services financiers et à l'expansion régionale.
+**Micro-crédit** avec moteur de **scoring IA déterministe et explicable** (santé financière du
+tenant : régularité/tendance des ventes, retours, ruptures de stock, historique de remboursement)
+hébergé côté service IA et **répliqué offline** côté NestJS (parité testée). **Micro-assurance**
+(couvertures, calcul de prime déterministe, souscription). **Multi-pays & multi-devises** :
+USD/CDF/XOF/XAF/NGN/GHS (unités mineures, devises sans centime gérées), conversion sans dérive de
+flottant, référentiel pays (devise, langue, fuseau IANA, TVA), bornes de « jour commercial »
+par fuseau. Succès : parité score IA↔NestJS, conversion exacte, demande de crédit + souscription
+d'assurance fonctionnelles, isolation multi-tenant testée, monorepo buildé et testé.
 
 **Avancement vision** :
 - ✅ Phase 8 — Agents IA autonomes (Conseiller/réappro, Commercial/clients inactifs,
@@ -120,4 +127,7 @@ locales : lingala, swahili, tshiluba), contenu éducatif personnalisé.
   (URL partageable → formulaire web Next.js → commande client) — livrée, testée
 - ✅ Phase 10 — API ouverte & écosystème : clés d'API (hachées, révocables), webhooks sortants
   (event-driven, livraisons tracées), Swagger `/docs`, section Développeurs web — livrée, testée
-- ⏭️ Phase suivante : **Phase 11** — Services financiers & expansion
+- 🚧 Phase 11 — Services financiers & expansion : micro-crédit (scoring IA déterministe/explicable,
+  parité service IA ↔ NestJS offline), micro-assurance (prime déterministe + souscription),
+  multi-pays & multi-devises (USD/CDF/XOF/XAF/NGN/GHS, conversion sans dérive, référentiel pays
+  TVA/fuseau) — en cours

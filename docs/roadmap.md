@@ -82,3 +82,29 @@ audit de sécurité passé, rapports consolidés générés en < 3 s.
   - ✅ Phase 6 — IA : saisie vocale (NLU FR), OCR factures, assistant — microservice FastAPI + intégration NestJS, testés (mocks/NLU pur)
   - ✅ Phase 7 — Web responsive Next.js, prévisions de vente & durcissement (helmet, throttler) — livrée, testée
   - 🎉 **MVP 3 mois complet** — backend (NestJS), IA (FastAPI), web (Next.js) buildés et testés ; app mobile (Flutter) échafaudée et compilée.
+
+---
+
+## Vision long terme (au-delà du MVP)
+Après le MVP, OpaysBiz évolue vers le « système d'exploitation du commerce africain ».
+
+### Phase 8 — Agents IA autonomes & Marketplace B2B
+**Objectif** : transformer l'app en plateforme proactive. Framework d'**agents IA** modulaires,
+activables/désactivables par tenant, produisant des recommandations et actions autonomes
+(Recouvrement, Conseiller/réapprovisionnement, Commercial/clients inactifs). Amorçage de la
+**marketplace B2B** : un commerçant publie des offres, d'autres parcourent et commandent.
+Succès : exécution d'un agent renvoyant des recommandations exploitables ; cycle marketplace
+(offre → parcours inter-tenant → commande) testé.
+
+### Phase 9 — API ouverte & écosystème
+API publique versionnée + clés d'API pour intégrations tierces (comptables, livraison,
+paiement), webhooks sortants, documentation OpenAPI publique.
+
+### Phase 10 — Services financiers & expansion
+Micro-crédit (scoring IA sur l'historique de vente), micro-assurance, multi-pays (langues
+locales : lingala, swahili, tshiluba), contenu éducatif personnalisé.
+
+**Avancement vision** :
+- ✅ Phase 8 — Agents IA autonomes (Conseiller/réappro, Commercial/clients inactifs,
+  Recouvrement) & Marketplace B2B (offres inter-tenant + commandes) — livrée, testée
+- ⏭️ Phase suivante : **Phase 9** — API ouverte & écosystème

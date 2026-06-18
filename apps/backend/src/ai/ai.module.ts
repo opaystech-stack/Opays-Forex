@@ -20,5 +20,6 @@ import { MockAiProvider } from './mock-ai.provider';
       inject: [MockAiProvider, HttpAiProvider],
     },
   ],
+  exports: [AI_PROVIDER],
 })
 export class AiModule {}

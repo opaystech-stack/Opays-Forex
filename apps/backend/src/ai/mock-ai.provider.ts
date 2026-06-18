@@ -5,10 +5,13 @@ import { SaleEntity } from '../sales/sale.entity';
 import {
   AiProvider,
   AssistantAnswer,
+  CreditScoreFeaturesInput,
+  CreditScoreResult,
   OcrInvoiceResult,
   UploadedFileLike,
   VoiceSaleResult,
 } from './ai-provider';
+import { scoreCredit } from '../credit-scoring/domain/credit-score';
 
 /**
  * Provider IA in-process (tests / MVP local) : résultats déterministes pour l'OCR et la
@@ -72,5 +75,14 @@ export class MockAiProvider implements AiProvider {
       };
     }
     return { answer: "Je n'ai pas encore la réponse à cette question (assistant en cours d'enrichissement)." };
+  }
+
+  /** Scoring de crédit hors-ligne : appelle le domaine pur TS (déterministe, parité Python). */
+  async scoreCredit(features: CreditScoreFeaturesInput): Promise<CreditScoreResult> {
+    try {
+      return scoreCredit(features);
+    } catch (e) {
+      throw new BadRequestException((e as Error).message);
+    }
   }
 }

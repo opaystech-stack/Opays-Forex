@@ -2,6 +2,8 @@ import { Injectable } from '@nestjs/common';
 import {
   AiProvider,
   AssistantAnswer,
+  CreditScoreFeaturesInput,
+  CreditScoreResult,
   OcrInvoiceResult,
   UploadedFileLike,
   VoiceSaleResult,
@@ -71,5 +73,35 @@ export class HttpAiProvider implements AiProvider {
     });
     if (!res.ok) throw new Error(`AI assistant a échoué (${res.status})`);
     return (await res.json()) as AssistantAnswer;
+  }
+
+  /** Relaie POST /credit/score (mapping snake_case ↔ camelCase). */
+  async scoreCredit(features: CreditScoreFeaturesInput): Promise<CreditScoreResult> {
+    const res = await fetch(`${this.baseUrl}/credit/score`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        monthly_sales_minor: features.monthlySalesMinor,
+        returns_rate: features.returnsRate,
+        stockout_rate: features.stockoutRate,
+        credit_repayment_rate: features.creditRepaymentRate,
+        months_active: features.monthsActive,
+        currency: features.currency,
+      }),
+    });
+    if (!res.ok) throw new Error(`AI credit score a échoué (${res.status})`);
+    const raw: any = await res.json();
+    return {
+      score: raw.score,
+      grade: raw.grade,
+      riskBand: raw.risk_band,
+      maxLoanMinor: raw.max_loan_minor,
+      recommendedTermDays: raw.recommended_term_days,
+      factors: (raw.factors ?? []).map((f: any) => ({
+        name: f.name,
+        impact: f.impact,
+        value: f.value,
+      })),
+    };
   }
 }

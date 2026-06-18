@@ -4,9 +4,37 @@
  * Les montants sont manipulés en ENTIERS dans la plus petite unité (ex. cents) pour éviter
  * les erreurs d'arrondi des flottants binaires (règle OHADA / steering finance).
  */
-export type Currency = 'USD' | 'CDF';
+export type Currency = 'USD' | 'CDF' | 'XOF' | 'XAF' | 'NGN' | 'GHS';
 
-export const SUPPORTED_CURRENCIES: readonly Currency[] = ['USD', 'CDF'];
+export const SUPPORTED_CURRENCIES: readonly Currency[] = [
+  'USD',
+  'CDF',
+  'XOF',
+  'XAF',
+  'NGN',
+  'GHS',
+];
+
+/**
+ * Nombre de décimales (digits de l'unité mineure) de chaque devise.
+ * Les francs CFA (XOF/XAF) n'ont pas de centime → 0 ; les autres en ont 2.
+ */
+export function minorUnitDigits(currency: Currency): number {
+  switch (currency) {
+    case 'XOF':
+    case 'XAF':
+      return 0;
+    case 'USD':
+    case 'CDF':
+    case 'NGN':
+    case 'GHS':
+      return 2;
+    default: {
+      const exhaustive: never = currency;
+      throw new Error(`Devise non supportée: ${String(exhaustive)}`);
+    }
+  }
+}
 
 export class Money {
   private constructor(
@@ -64,4 +92,17 @@ export class Money {
   equals(other: Money): boolean {
     return this.currency === other.currency && this.amountMinor === other.amountMinor;
   }
+}
+
+/**
+ * Formate un montant en unités mineures vers une chaîne lisible tenant compte des décimales
+ * de la devise (0 pour XOF/XAF, 2 sinon). Ex. 170000 XOF → "170000 XOF" ; 2500 USD → "25.00 USD".
+ */
+export function formatMoney(amountMinor: number, currency: Currency): string {
+  const digits = minorUnitDigits(currency);
+  if (digits === 0) {
+    return `${amountMinor} ${currency}`;
+  }
+  const divisor = 10 ** digits;
+  return `${(amountMinor / divisor).toFixed(digits)} ${currency}`;
 }

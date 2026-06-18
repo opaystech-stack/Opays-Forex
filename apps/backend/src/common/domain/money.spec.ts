@@ -1,4 +1,4 @@
-import { Money } from './money';
+import { Money, formatMoney, minorUnitDigits } from './money';
 
 describe('Money', () => {
   it('crée un montant entier et le lit', () => {
@@ -38,5 +38,27 @@ describe('Money', () => {
   it('compare par valeur et devise', () => {
     expect(Money.of(100, 'USD').equals(Money.of(100, 'USD'))).toBe(true);
     expect(Money.of(100, 'USD').equals(Money.of(100, 'CDF'))).toBe(false);
+  });
+
+  it('supporte les nouvelles devises cibles', () => {
+    for (const c of ['XOF', 'XAF', 'NGN', 'GHS'] as const) {
+      expect(Money.of(1000, c).currency).toBe(c);
+    }
+  });
+
+  it('expose les digits de l\'unité mineure par devise', () => {
+    expect(minorUnitDigits('XOF')).toBe(0);
+    expect(minorUnitDigits('XAF')).toBe(0);
+    expect(minorUnitDigits('USD')).toBe(2);
+    expect(minorUnitDigits('CDF')).toBe(2);
+    expect(minorUnitDigits('NGN')).toBe(2);
+    expect(minorUnitDigits('GHS')).toBe(2);
+  });
+
+  it('formate en tenant compte des décimales de la devise', () => {
+    expect(formatMoney(2500, 'USD')).toBe('25.00 USD');
+    expect(formatMoney(170000, 'XOF')).toBe('170000 XOF');
+    expect(formatMoney(170000, 'XAF')).toBe('170000 XAF');
+    expect(formatMoney(12345, 'NGN')).toBe('123.45 NGN');
   });
 });

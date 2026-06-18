@@ -1,8 +1,12 @@
 import { Module } from '@nestjs/common';
+import type { MiddlewareConsumer, NestModule } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
 import { EventEmitterModule } from '@nestjs/event-emitter';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import helmet from 'helmet';
+import { AnalyticsModule } from './analytics/analytics.module';
 import { AuthModule } from './auth/auth.module';
 import { AiModule } from './ai/ai.module';
 import { JwtAuthGuard } from './common/auth/jwt-auth.guard';
@@ -30,6 +34,13 @@ import { TransfersModule } from './transfers/transfers.module';
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
     EventEmitterModule.forRoot(),
+    ThrottlerModule.forRoot([
+      {
+        ttl: 60000,
+        // Limite élevée en test pour ne pas perturber les suites e2e ; 120 req/min en prod.
+        limit: process.env.NODE_ENV === 'test' ? 100000 : 120,
+      },
+    ]),
     TypeOrmModule.forRoot({
       type: 'sqljs',
       location: process.env.NODE_ENV === 'test' ? undefined : 'opaysbiz.dev.sqlite',
@@ -51,10 +62,17 @@ import { TransfersModule } from './transfers/transfers.module';
     CreditsModule,
     NotificationsModule,
     AiModule,
+    AnalyticsModule,
   ],
   providers: [
+    { provide: APP_GUARD, useClass: ThrottlerGuard },
     { provide: APP_GUARD, useClass: JwtAuthGuard },
     { provide: APP_GUARD, useClass: RolesGuard },
   ],
 })
-export class AppModule {}
+export class AppModule implements NestModule {
+  configure(consumer: MiddlewareConsumer): void {
+    // En-têtes de sécurité HTTP (actifs aussi en test). CSP désactivée pour une API JSON.
+    consumer.apply(helmet({ contentSecurityPolicy: false })).forRoutes('*');
+  }
+}

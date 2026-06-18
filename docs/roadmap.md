@@ -1,0 +1,75 @@
+# OpaysBiz — Feuille de route de développement (MVP 3 mois)
+
+Ce document définit le découpage **d'ingénierie** du MVP et l'**objectif précis et mesurable**
+de chaque phase. Il raffine les 3 jalons produit (voir `.kiro/steering/product.md`) en phases
+techniques livrables et vérifiables.
+
+## Principe de découpage
+On construit de l'intérieur vers l'extérieur : d'abord le **domaine métier** (la logique de
+valeur, testable et indépendante de l'UI), puis l'**API**, puis la **synchronisation offline**
+et les **clients** (mobile/web), puis l'**IA** et **WhatsApp**. Chaque phase produit un livrable
+exécutable et testé.
+
+| Jalon produit | Phases d'ingénierie |
+|---------------|---------------------|
+| **Jalon 1** (S1-4) — Vendre & gérer | Phases 1, 2, 3 |
+| **Jalon 2** (S5-8) — Piloter à distance | Phases 4, 5 |
+| **Jalon 3** (S9-12) — Intelligence | Phases 6, 7 |
+
+---
+
+## Phase 1 — Socle backend & domaine métier cœur
+**Objectif (mesurable)** : disposer d'une **API NestJS exécutable et testée** capable de gérer
+le catalogue produit, les mouvements de stock et **d'enregistrer une vente avec un total exact
+et une valorisation de stock correcte (FIFO/CMUP)**. Critère de succès : `npm run build` passe,
+la suite de tests unitaires du domaine (calcul de vente, valorisation, mouvements de stock) est
+**verte avec couverture ≥ 85 %** sur la logique métier, et les endpoints CRUD produits + création
+de vente répondent correctement (tests e2e).
+
+Périmètre : modules `products`, `stock`, `sales`, `customers` ; persistance locale SQLite
+(swappable PostgreSQL) ; logique métier pure isolée et testée. Pas d'auth réseau ni d'UI ici.
+
+## Phase 2 — Authentification, multi-tenant & API complète
+**Objectif** : sécuriser et compléter l'API. Auth JWT (access + refresh) avec inscription par
+téléphone + OTP, RBAC 7 rôles, isolation multi-tenant (par tenant et magasin) vérifiée par
+tests, factures (numérotation séquentielle par tenant + PDF), contrats OpenAPI publiés.
+Succès : un utilisateur d'un tenant ne peut jamais accéder aux données d'un autre (test
+d'isolation vert) ; génération de facture PDF fonctionnelle.
+
+## Phase 3 — Synchronisation offline-first & app mobile (Flutter)
+**Objectif** : app Flutter Android opérationnelle **100 % hors ligne** avec base locale chiffrée
+(Drift/SQLCipher), file de sync et résolution de conflits selon les règles métier. Parcours de
+vente **< 10 s** sur appareil milieu de gamme. Succès : test d'intégration sync offline→online
+(1000 transactions < 30 s sur 3G simulée) vert ; les 3 parcours critiques (vente, stock, ajout
+produit) fonctionnent sans réseau.
+
+## Phase 4 — Multi-boutiques, employés & crédits clients
+**Objectif** : vue consolidée multi-magasins, transferts inter-magasins avec workflow de
+validation, gestion des employés, suivi des crédits clients avec échéancier. Succès : un
+transfert déduit d'un magasin arrive bien dans l'autre (intégrité transactionnelle testée) ;
+tableau de bord consolidé multi-magasins.
+
+## Phase 5 — WhatsApp & notifications (Agent Crédit / Agent Patron)
+**Objectif** : canal WhatsApp via `WhatsAppProvider` (OpenWA en proto, Business API en cible) :
+notifications de vente/stock/paiement, relances de crédit automatiques, résumé journalier.
+Succès : scénario complet vente → notification → relance crédit en retard, livré avec retry et
+file persistante ; taux de livraison des messages mesuré.
+
+## Phase 6 — IA : saisie vocale, OCR & assistant (Agent Caissier / Conseiller)
+**Objectif** : microservices IA (FastAPI) opérationnels — saisie vocale (Whisper + NLU)
+créant une vente, OCR de facture (PaddleOCR) créant une entrée de stock, assistant
+conversationnel (LLM + RAG) répondant aux questions chiffrées. Succès : accuracy vocale > 90 %
+et extraction OCR > 85 % sur jeux de test ; création d'une vente par la voix de bout en bout.
+
+## Phase 7 — Web responsive, prévisions & durcissement
+**Objectif** : interface web Next.js responsive (mobile↔desktop) avec dashboards et rapports ;
+prévisions de stock/réapprovisionnement (Agent Stock) ; recommandations (Agent Conseiller) ;
+durcissement sécurité (audit OWASP, pentest auth) et performance. Succès : MVP déployable,
+audit de sécurité passé, rapports consolidés générés en < 3 s.
+
+---
+
+## Suivi
+- Périmètre hors MVP : voir `.kiro/steering/product.md` (« Hors périmètre MVP »).
+- Spécifications détaillées par phase : `docs/phase_<n>_spec.md`.
+- Phase courante : **Phase 1**.

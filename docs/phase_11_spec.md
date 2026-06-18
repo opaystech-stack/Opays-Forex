@@ -260,15 +260,18 @@ max_loan_minor       = floor(mean(monthly_sales_minor) * gradeMult)
 recommended_term_days= { A:90, B:60, C:30, D:0, E:0 }[grade]
 ```
 
-### Vecteurs de parité (entrées → sorties attendues)
-Ces cas servent de tests partagés (Python + TS). Calculer et figer les valeurs lors de
-l'implémentation, puis les asserter des deux côtés (le même `score` entier DOIT sortir).
+### Vecteurs de parité (entrées → sorties EXACTES, figées)
+Ces cas servent de tests partagés (Python + TS). Les valeurs ci-dessous sont **canoniques** :
+les deux implémentations DOIVENT produire **exactement** ces sorties.
 
 - **V1 commerçant sain** : `monthly_sales_minor=[100000,110000,105000,120000,115000,130000]`,
   `returns_rate=0.03`, `stockout_rate=0.05`, `credit_repayment_rate=0.95`, `months_active=12`,
-  `currency="USD"` ⇒ grade attendu **A ou B** (`score` figé au 1er calcul).
+  `currency="USD"`
+  ⇒ `score=868`, `grade="A"`, `risk_band="low"`, `max_loan_minor=170000`, `recommended_term_days=90`.
 - **V2 jeune/instable** : `monthly_sales_minor=[0,50000,0,80000]`, `returns_rate=0.20`,
-  `stockout_rate=0.30`, `credit_repayment_rate=0.50`, `months_active=4` ⇒ grade attendu **D/E**.
-- **V3 limites** : `monthly_sales_minor=[100000]*6`, taux tous à `0` sauf
-  `credit_repayment_rate=1.0`, `months_active=24` ⇒ régularité=1, retours=1, rupture=1 ⇒ **A**.
+  `stockout_rate=0.30`, `credit_repayment_rate=0.50`, `months_active=4`
+  ⇒ `score=323`, `grade="E"`, `risk_band="high"`, `max_loan_minor=0`, `recommended_term_days=0`.
+- **V3 limites** : `monthly_sales_minor=[100000,100000,100000,100000,100000,100000]`,
+  `returns_rate=0.0`, `stockout_rate=0.0`, `credit_repayment_rate=1.0`, `months_active=24`
+  ⇒ `score=900`, `grade="A"`, `risk_band="low"`, `max_loan_minor=150000`, `recommended_term_days=90`.
 - **Invalide** : `returns_rate=1.5` ou `monthly_sales_minor=[]` ⇒ erreur (ValueError / 400).

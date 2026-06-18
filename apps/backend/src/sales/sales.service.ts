@@ -1,0 +1,109 @@
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { randomUUID } from 'node:crypto';
+import { DataSource, In, Repository } from 'typeorm';
+import { Currency } from '../common/domain/money';
+import { ProductEntity } from '../products/product.entity';
+import { StockService } from '../stock/stock.service';
+import { computeSale, SaleLineInput } from './domain/sale-calculator';
+import { CreateSaleDto } from './dto/create-sale.dto';
+import { SaleLineEntity } from './sale-line.entity';
+import { SaleEntity } from './sale.entity';
+
+@Injectable()
+export class SalesService {
+  constructor(
+    @InjectRepository(SaleEntity)
+    private readonly salesRepo: Repository<SaleEntity>,
+    @InjectRepository(ProductEntity)
+    private readonly productsRepo: Repository<ProductEntity>,
+    private readonly stock: StockService,
+    private readonly dataSource: DataSource,
+  ) {}
+
+  async create(dto: CreateSaleDto): Promise<SaleEntity> {
+    const currency = (dto.currency ?? 'USD') as Currency;
+
+    // 1. Vérifier l'existence et la cohérence de devise des produits.
+    const productIds = [...new Set(dto.lines.map((l) => l.productId))];
+    const products = await this.productsRepo.find({ where: { id: In(productIds) } });
+    const byId = new Map(products.map((p) => [p.id, p]));
+    for (const id of productIds) {
+      const product = byId.get(id);
+      if (!product) {
+        throw new NotFoundException(`Produit introuvable: ${id}`);
+      }
+      if (product.currency !== currency) {
+        throw new BadRequestException(
+          `Incohérence de devise pour le produit ${id}: ${product.currency} vs ${currency}`,
+        );
+      }
+    }
+
+    // 2. Calcul des totaux (logique pure).
+    const lines: SaleLineInput[] = dto.lines.map((l) => ({
+      productId: l.productId,
+      quantity: l.quantity,
+      unitPriceMinor: l.unitPriceMinor,
+      lineDiscountMinor: l.lineDiscountMinor,
+    }));
+    const computed = computeSale({ currency, lines, discountMinor: dto.discountMinor });
+
+    // 3. Persistance atomique : vente + lignes + mouvements de stock OUT.
+    return this.dataSource.transaction(async (manager) => {
+      // Quantités demandées agrégées par produit (un produit peut apparaître sur 2 lignes).
+      const requested = new Map<string, number>();
+      for (const l of computed.lines) {
+        requested.set(l.productId, (requested.get(l.productId) ?? 0) + l.quantity);
+      }
+      for (const [productId, qty] of requested) {
+        const available = await this.stock.getQuantityTx(manager, productId);
+        if (available < qty) {
+          throw new BadRequestException(
+            `Stock insuffisant pour ${productId}: disponible ${available}, demandé ${qty}`,
+          );
+        }
+      }
+
+      const saleId = randomUUID();
+      const sale = manager.create(SaleEntity, {
+        id: saleId,
+        customerId: dto.customerId ?? null,
+        currency: computed.currency,
+        subtotalMinor: computed.subtotalMinor,
+        discountMinor: computed.discountMinor,
+        totalMinor: computed.totalMinor,
+        lines: computed.lines.map((l) =>
+          manager.create(SaleLineEntity, {
+            id: randomUUID(),
+            saleId,
+            productId: l.productId,
+            quantity: l.quantity,
+            unitPriceMinor: l.unitPriceMinor,
+            lineDiscountMinor: l.lineDiscountMinor,
+            lineTotalMinor: l.lineTotalMinor,
+          }),
+        ),
+      });
+      const saved = await manager.save(sale);
+
+      for (const [productId, qty] of requested) {
+        await this.stock.recordSaleOut(manager, productId, qty, saleId);
+      }
+
+      return saved;
+    });
+  }
+
+  findAll(): Promise<SaleEntity[]> {
+    return this.salesRepo.find({ order: { createdAt: 'DESC' } });
+  }
+
+  async findOne(id: string): Promise<SaleEntity> {
+    const sale = await this.salesRepo.findOne({ where: { id } });
+    if (!sale) {
+      throw new NotFoundException(`Vente introuvable: ${id}`);
+    }
+    return sale;
+  }
+}

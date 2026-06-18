@@ -2,16 +2,21 @@ import {
   Column,
   CreateDateColumn,
   Entity,
+  Index,
   PrimaryColumn,
   UpdateDateColumn,
 } from 'typeorm';
 
 @Entity('products')
+@Index(['tenantId', 'sku'], { unique: true })
 export class ProductEntity {
   @PrimaryColumn('varchar')
   id: string;
 
-  @Column({ type: 'varchar', unique: true })
+  @Column('varchar')
+  tenantId: string;
+
+  @Column('varchar')
   sku: string;
 
   @Column('varchar')

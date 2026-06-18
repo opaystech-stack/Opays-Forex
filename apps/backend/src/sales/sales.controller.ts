@@ -1,4 +1,6 @@
 import { Body, Controller, Get, Param, Post } from '@nestjs/common';
+import { Roles, TenantId } from '../common/auth/decorators';
+import { Role } from '../common/auth/roles.enum';
 import { CreateSaleDto } from './dto/create-sale.dto';
 import { SalesService } from './sales.service';
 
@@ -7,17 +9,18 @@ export class SalesController {
   constructor(private readonly sales: SalesService) {}
 
   @Post()
-  create(@Body() dto: CreateSaleDto) {
-    return this.sales.create(dto);
+  @Roles(Role.PROPRIETAIRE, Role.GESTIONNAIRE, Role.CAISSIER, Role.COMMERCIAL)
+  create(@TenantId() tenantId: string, @Body() dto: CreateSaleDto) {
+    return this.sales.create(tenantId, dto);
   }
 
   @Get()
-  findAll() {
-    return this.sales.findAll();
+  findAll(@TenantId() tenantId: string) {
+    return this.sales.findAll(tenantId);
   }
 
   @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.sales.findOne(id);
+  findOne(@TenantId() tenantId: string, @Param('id') id: string) {
+    return this.sales.findOne(tenantId, id);
   }
 }

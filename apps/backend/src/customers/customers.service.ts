@@ -12,9 +12,10 @@ export class CustomersService {
     private readonly repo: Repository<CustomerEntity>,
   ) {}
 
-  create(dto: CreateCustomerDto): Promise<CustomerEntity> {
+  create(tenantId: string, dto: CreateCustomerDto): Promise<CustomerEntity> {
     const entity = this.repo.create({
       id: randomUUID(),
+      tenantId,
       name: dto.name,
       phone: dto.phone ?? null,
       note: dto.note ?? null,
@@ -22,12 +23,12 @@ export class CustomersService {
     return this.repo.save(entity);
   }
 
-  findAll(): Promise<CustomerEntity[]> {
-    return this.repo.find({ order: { createdAt: 'DESC' } });
+  findAll(tenantId: string): Promise<CustomerEntity[]> {
+    return this.repo.find({ where: { tenantId }, order: { createdAt: 'DESC' } });
   }
 
-  async findOne(id: string): Promise<CustomerEntity> {
-    const customer = await this.repo.findOne({ where: { id } });
+  async findOne(tenantId: string, id: string): Promise<CustomerEntity> {
+    const customer = await this.repo.findOne({ where: { id, tenantId } });
     if (!customer) {
       throw new NotFoundException(`Client introuvable: ${id}`);
     }

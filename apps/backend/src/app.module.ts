@@ -1,15 +1,22 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
+import { APP_GUARD } from '@nestjs/core';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { AuthModule } from './auth/auth.module';
+import { JwtAuthGuard } from './common/auth/jwt-auth.guard';
+import { RolesGuard } from './common/auth/roles.guard';
 import { CustomersModule } from './customers/customers.module';
 import { HealthModule } from './health/health.module';
+import { InvoicesModule } from './invoices/invoices.module';
 import { ProductsModule } from './products/products.module';
 import { SalesModule } from './sales/sales.module';
 import { StockModule } from './stock/stock.module';
 
 /**
- * Persistance Phase 1 : SQLite via sql.js (pur JS/WASM, sans compilation native ni Docker).
+ * Persistance : SQLite via sql.js (pur JS/WASM, sans compilation native ni Docker).
  * En production, basculer vers PostgreSQL (driver `postgres`) sans changer le code métier.
+ *
+ * Sécurité : JwtAuthGuard global (routes ouvertes via @Public()), puis RolesGuard (@Roles()).
  */
 @Module({
   imports: [
@@ -21,11 +28,17 @@ import { StockModule } from './stock/stock.module';
       autoLoadEntities: true,
       synchronize: true,
     }),
+    AuthModule,
     HealthModule,
     ProductsModule,
     StockModule,
     CustomersModule,
     SalesModule,
+    InvoicesModule,
+  ],
+  providers: [
+    { provide: APP_GUARD, useClass: JwtAuthGuard },
+    { provide: APP_GUARD, useClass: RolesGuard },
   ],
 })
 export class AppModule {}

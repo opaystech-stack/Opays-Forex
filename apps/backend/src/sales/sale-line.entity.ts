@@ -6,6 +6,9 @@ export class SaleLineEntity {
   @PrimaryColumn('varchar')
   id: string;
 
+  @Column('varchar')
+  tenantId: string;
+
   @ManyToOne(() => SaleEntity, (sale) => sale.lines, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'saleId' })
   sale: SaleEntity;

@@ -8,7 +8,7 @@ import {
 import { MovementType } from './domain/valuation';
 
 @Entity('stock_movements')
-@Index(['productId', 'seq'])
+@Index(['tenantId', 'productId', 'seq'])
 export class StockMovementEntity {
   /** Séquence auto-incrémentée garantissant l'ordre chronologique d'insertion (clé primaire). */
   @PrimaryGeneratedColumn()
@@ -17,6 +17,9 @@ export class StockMovementEntity {
   /** Identifiant métier (UUID). */
   @Column({ type: 'varchar', unique: true })
   id: string;
+
+  @Column('varchar')
+  tenantId: string;
 
   @Column('varchar')
   productId: string;

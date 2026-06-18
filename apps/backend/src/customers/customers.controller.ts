@@ -1,4 +1,5 @@
 import { Body, Controller, Get, Post } from '@nestjs/common';
+import { TenantId } from '../common/auth/decorators';
 import { CustomersService } from './customers.service';
 import { CreateCustomerDto } from './dto/create-customer.dto';
 
@@ -7,12 +8,12 @@ export class CustomersController {
   constructor(private readonly customers: CustomersService) {}
 
   @Post()
-  create(@Body() dto: CreateCustomerDto) {
-    return this.customers.create(dto);
+  create(@TenantId() tenantId: string, @Body() dto: CreateCustomerDto) {
+    return this.customers.create(tenantId, dto);
   }
 
   @Get()
-  findAll() {
-    return this.customers.findAll();
+  findAll(@TenantId() tenantId: string) {
+    return this.customers.findAll(tenantId);
   }
 }

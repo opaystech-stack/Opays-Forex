@@ -23,9 +23,10 @@ export class ProductsService {
     return `${slug || 'PRD'}-${suffix}`;
   }
 
-  async create(dto: CreateProductDto): Promise<ProductEntity> {
+  async create(tenantId: string, dto: CreateProductDto): Promise<ProductEntity> {
     const entity = this.repo.create({
       id: randomUUID(),
+      tenantId,
       name: dto.name,
       sku: dto.sku?.trim() || this.generateSku(dto.name, dto.category),
       description: dto.description ?? null,
@@ -38,26 +39,26 @@ export class ProductsService {
     return this.repo.save(entity);
   }
 
-  findAll(): Promise<ProductEntity[]> {
-    return this.repo.find({ order: { createdAt: 'DESC' } });
+  findAll(tenantId: string): Promise<ProductEntity[]> {
+    return this.repo.find({ where: { tenantId }, order: { createdAt: 'DESC' } });
   }
 
-  async findOne(id: string): Promise<ProductEntity> {
-    const product = await this.repo.findOne({ where: { id } });
+  async findOne(tenantId: string, id: string): Promise<ProductEntity> {
+    const product = await this.repo.findOne({ where: { id, tenantId } });
     if (!product) {
       throw new NotFoundException(`Produit introuvable: ${id}`);
     }
     return product;
   }
 
-  async update(id: string, dto: UpdateProductDto): Promise<ProductEntity> {
-    const product = await this.findOne(id);
+  async update(tenantId: string, id: string, dto: UpdateProductDto): Promise<ProductEntity> {
+    const product = await this.findOne(tenantId, id);
     Object.assign(product, dto);
     return this.repo.save(product);
   }
 
-  async remove(id: string): Promise<void> {
-    const product = await this.findOne(id);
+  async remove(tenantId: string, id: string): Promise<void> {
+    const product = await this.findOne(tenantId, id);
     await this.repo.remove(product);
   }
 }

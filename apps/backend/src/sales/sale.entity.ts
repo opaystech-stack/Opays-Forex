@@ -2,15 +2,20 @@ import {
   Column,
   CreateDateColumn,
   Entity,
+  Index,
   OneToMany,
   PrimaryColumn,
 } from 'typeorm';
 import { SaleLineEntity } from './sale-line.entity';
 
 @Entity('sales')
+@Index(['tenantId'])
 export class SaleEntity {
   @PrimaryColumn('varchar')
   id: string;
+
+  @Column('varchar')
+  tenantId: string;
 
   @Column({ type: 'varchar', nullable: true })
   customerId?: string | null;

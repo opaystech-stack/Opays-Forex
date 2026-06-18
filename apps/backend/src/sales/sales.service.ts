@@ -21,12 +21,14 @@ export class SalesService {
     private readonly dataSource: DataSource,
   ) {}
 
-  async create(dto: CreateSaleDto): Promise<SaleEntity> {
+  async create(tenantId: string, dto: CreateSaleDto): Promise<SaleEntity> {
     const currency = (dto.currency ?? 'USD') as Currency;
 
-    // 1. Vérifier l'existence et la cohérence de devise des produits.
+    // 1. Vérifier l'existence (DANS LE TENANT) et la cohérence de devise des produits.
     const productIds = [...new Set(dto.lines.map((l) => l.productId))];
-    const products = await this.productsRepo.find({ where: { id: In(productIds) } });
+    const products = await this.productsRepo.find({
+      where: { id: In(productIds), tenantId },
+    });
     const byId = new Map(products.map((p) => [p.id, p]));
     for (const id of productIds) {
       const product = byId.get(id);
@@ -51,13 +53,12 @@ export class SalesService {
 
     // 3. Persistance atomique : vente + lignes + mouvements de stock OUT.
     return this.dataSource.transaction(async (manager) => {
-      // Quantités demandées agrégées par produit (un produit peut apparaître sur 2 lignes).
       const requested = new Map<string, number>();
       for (const l of computed.lines) {
         requested.set(l.productId, (requested.get(l.productId) ?? 0) + l.quantity);
       }
       for (const [productId, qty] of requested) {
-        const available = await this.stock.getQuantityTx(manager, productId);
+        const available = await this.stock.getQuantityTx(manager, tenantId, productId);
         if (available < qty) {
           throw new BadRequestException(
             `Stock insuffisant pour ${productId}: disponible ${available}, demandé ${qty}`,
@@ -68,6 +69,7 @@ export class SalesService {
       const saleId = randomUUID();
       const sale = manager.create(SaleEntity, {
         id: saleId,
+        tenantId,
         customerId: dto.customerId ?? null,
         currency: computed.currency,
         subtotalMinor: computed.subtotalMinor,
@@ -77,6 +79,7 @@ export class SalesService {
           manager.create(SaleLineEntity, {
             id: randomUUID(),
             saleId,
+            tenantId,
             productId: l.productId,
             quantity: l.quantity,
             unitPriceMinor: l.unitPriceMinor,
@@ -88,19 +91,19 @@ export class SalesService {
       const saved = await manager.save(sale);
 
       for (const [productId, qty] of requested) {
-        await this.stock.recordSaleOut(manager, productId, qty, saleId);
+        await this.stock.recordSaleOut(manager, tenantId, productId, qty, saleId);
       }
 
       return saved;
     });
   }
 
-  findAll(): Promise<SaleEntity[]> {
-    return this.salesRepo.find({ order: { createdAt: 'DESC' } });
+  findAll(tenantId: string): Promise<SaleEntity[]> {
+    return this.salesRepo.find({ where: { tenantId }, order: { createdAt: 'DESC' } });
   }
 
-  async findOne(id: string): Promise<SaleEntity> {
-    const sale = await this.salesRepo.findOne({ where: { id } });
+  async findOne(tenantId: string, id: string): Promise<SaleEntity> {
+    const sale = await this.salesRepo.findOne({ where: { id, tenantId } });
     if (!sale) {
       throw new NotFoundException(`Vente introuvable: ${id}`);
     }

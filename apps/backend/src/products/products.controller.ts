@@ -9,8 +9,10 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
-import { StockService } from '../stock/stock.service';
+import { Roles, TenantId } from '../common/auth/decorators';
+import { Role } from '../common/auth/roles.enum';
 import { ValuationMethod } from '../stock/domain/valuation';
+import { StockService } from '../stock/stock.service';
 import { CreateProductDto } from './dto/create-product.dto';
 import { UpdateProductDto } from './dto/update-product.dto';
 import { ProductsService } from './products.service';
@@ -23,38 +25,46 @@ export class ProductsController {
   ) {}
 
   @Post()
-  create(@Body() dto: CreateProductDto) {
-    return this.products.create(dto);
+  @Roles(Role.PROPRIETAIRE, Role.GESTIONNAIRE)
+  create(@TenantId() tenantId: string, @Body() dto: CreateProductDto) {
+    return this.products.create(tenantId, dto);
   }
 
   @Get()
-  findAll() {
-    return this.products.findAll();
+  findAll(@TenantId() tenantId: string) {
+    return this.products.findAll(tenantId);
   }
 
   @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.products.findOne(id);
+  findOne(@TenantId() tenantId: string, @Param('id') id: string) {
+    return this.products.findOne(tenantId, id);
   }
 
   @Patch(':id')
-  update(@Param('id') id: string, @Body() dto: UpdateProductDto) {
-    return this.products.update(id, dto);
+  @Roles(Role.PROPRIETAIRE, Role.GESTIONNAIRE)
+  update(
+    @TenantId() tenantId: string,
+    @Param('id') id: string,
+    @Body() dto: UpdateProductDto,
+  ) {
+    return this.products.update(tenantId, id, dto);
   }
 
   @Delete(':id')
+  @Roles(Role.PROPRIETAIRE, Role.GESTIONNAIRE)
   @HttpCode(204)
-  remove(@Param('id') id: string) {
-    return this.products.remove(id);
+  remove(@TenantId() tenantId: string, @Param('id') id: string) {
+    return this.products.remove(tenantId, id);
   }
 
   @Get(':id/stock')
   async getStock(
+    @TenantId() tenantId: string,
     @Param('id') id: string,
     @Query('method') method?: string,
   ) {
-    await this.products.findOne(id); // 404 si inexistant
+    await this.products.findOne(tenantId, id); // 404 si hors tenant
     const valuationMethod: ValuationMethod = method === 'fifo' ? 'fifo' : 'cmup';
-    return this.stock.getStockSummary(id, valuationMethod);
+    return this.stock.getStockSummary(tenantId, id, valuationMethod);
   }
 }

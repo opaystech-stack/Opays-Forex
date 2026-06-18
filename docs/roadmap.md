@@ -77,4 +77,5 @@ audit de sécurité passé, rapports consolidés générés en < 3 s.
   - ✅ Phase 2 — Auth JWT, multi-tenant & factures PDF (livrée, testée)
   - ✅ Phase 3 — Sync offline-first (backend testé) + app mobile Flutter (échafaudée ;
     compilation à valider après installation du SDK Flutter)
-  - ⏭️ Phase courante suivante : **Phase 4** — Multi-boutiques, employés & crédits clients
+  - ✅ Phase 4 — Multi-boutiques, transferts inter-magasins, employés & crédits clients (livrée, testée)
+  - ⏭️ Phase courante suivante : **Phase 5** — WhatsApp & notifications (Agents Crédit/Patron)

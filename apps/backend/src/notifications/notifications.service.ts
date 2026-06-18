@@ -51,6 +51,18 @@ export class NotificationsService {
     return owner?.phone ?? null;
   }
 
+  /** Envoie une notification au propriétaire du tenant (si numéro connu). */
+  async notifyOwner(
+    tenantId: string,
+    kind: NotificationKind,
+    body: string,
+    relatedId?: string,
+  ): Promise<void> {
+    const to = await this.ownerPhone(tenantId);
+    if (!to) return;
+    await this.sendRaw(tenantId, to, kind, body, relatedId);
+  }
+
   async sendRaw(
     tenantId: string,
     to: string,

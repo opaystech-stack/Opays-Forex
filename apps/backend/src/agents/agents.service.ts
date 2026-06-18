@@ -10,6 +10,7 @@ import { NotificationsService } from '../notifications/notifications.service';
 import { ProductEntity } from '../products/product.entity';
 import { SaleEntity } from '../sales/sale.entity';
 import { StockService } from '../stock/stock.service';
+import { WhatsAppFunnelService } from '../whatsapp/whatsapp-funnel.service';
 import { AgentConfigEntity } from './agent-config.entity';
 import { findInactiveCustomers, recommendReorderQty } from './domain/recommendations';
 
@@ -42,6 +43,11 @@ const AGENTS: Array<Omit<AgentInfo, 'enabled'>> = [
     name: 'Agent Recouvrement',
     description: 'Relance automatiquement les crédits clients en retard.',
   },
+  {
+    key: 'whatsapp-converter',
+    name: 'Agent Convertisseur',
+    description: 'Relance les commandes WhatsApp en attente pour augmenter la conversion.',
+  },
 ];
 
 @Injectable()
@@ -57,6 +63,7 @@ export class AgentsService {
     private readonly customers: Repository<CustomerEntity>,
     private readonly stock: StockService,
     private readonly notifications: NotificationsService,
+    private readonly whatsapp: WhatsAppFunnelService,
   ) {}
 
   private assertKnown(key: string): void {
@@ -101,6 +108,8 @@ export class AgentsService {
         return this.runInactiveCustomers(tenantId);
       case 'credit-recovery':
         return { agent: key, ...(await this.notifications.runCreditReminders(tenantId)) };
+      case 'whatsapp-converter':
+        return { agent: key, ...(await this.whatsapp.runConverter(tenantId)) };
       default:
         throw new BadRequestException(`Agent inconnu: ${key}`);
     }

@@ -25,6 +25,7 @@ import { StockModule } from './stock/stock.module';
 import { StoresModule } from './stores/stores.module';
 import { SyncModule } from './sync/sync.module';
 import { TransfersModule } from './transfers/transfers.module';
+import { WhatsAppModule } from './whatsapp/whatsapp.module';
 
 /**
  * Persistance : SQLite via sql.js (pur JS/WASM, sans compilation native ni Docker).
@@ -67,6 +68,7 @@ import { TransfersModule } from './transfers/transfers.module';
     AnalyticsModule,
     AgentsModule,
     MarketplaceModule,
+    WhatsAppModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: ThrottlerGuard },

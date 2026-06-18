@@ -5,7 +5,9 @@ export type NotificationKind =
   | 'LOW_STOCK'
   | 'PAYMENT'
   | 'CREDIT_REMINDER'
-  | 'DAILY_SUMMARY';
+  | 'DAILY_SUMMARY'
+  | 'WHATSAPP_ORDER'
+  | 'WHATSAPP_FOLLOWUP';
 
 export type NotificationStatus = 'SENT' | 'FAILED';
 

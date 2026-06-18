@@ -46,7 +46,7 @@ describe('OpaysBiz backend — Agents IA & Marketplace B2B (e2e)', () => {
         .send({ currency: 'USD', lines: [{ productId: product.id, quantity: 15, unitPriceMinor: 1000 }] }).expect(201);
 
       const list = (await request(server()).get('/agents').set(auth).expect(200)).body;
-      expect(list).toHaveLength(3);
+      expect(list).toHaveLength(4);
       expect(list.every((a: any) => a.enabled === true)).toBe(true);
 
       const run = (await request(server()).post('/agents/restock-advisor/run').set(auth).expect(200)).body;

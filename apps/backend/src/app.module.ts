@@ -19,6 +19,7 @@ import { HealthModule } from './health/health.module';
 import { InvoicesModule } from './invoices/invoices.module';
 import { MarketplaceModule } from './marketplace/marketplace.module';
 import { NotificationsModule } from './notifications/notifications.module';
+import { OrderLinksModule } from './order-links/order-links.module';
 import { ProductsModule } from './products/products.module';
 import { SalesModule } from './sales/sales.module';
 import { StockModule } from './stock/stock.module';
@@ -69,6 +70,7 @@ import { WhatsAppModule } from './whatsapp/whatsapp.module';
     AgentsModule,
     MarketplaceModule,
     WhatsAppModule,
+    OrderLinksModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: ThrottlerGuard },

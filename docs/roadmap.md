@@ -116,5 +116,6 @@ locales : lingala, swahili, tshiluba), contenu éducatif personnalisé.
 - ✅ Phase 8 — Agents IA autonomes (Conseiller/réappro, Commercial/clients inactifs,
   Recouvrement) & Marketplace B2B (offres inter-tenant + commandes) — livrée, testée
 - ✅ Phase 9 — Tunnels de commande WhatsApp & Agent IA Convertisseur (parsing/rapprochement,
-  brouillon → confirmation → vente, relance des paniers) — livrée, testée
+  brouillon → confirmation → vente, relance des paniers) + **liens de commande publics**
+  (URL partageable → formulaire web Next.js → commande client) — livrée, testée
 - ⏭️ Phase suivante : **Phase 10** — API ouverte & écosystème

@@ -5,7 +5,7 @@ import { Repository } from 'typeorm';
 import { NotificationsService } from '../notifications/notifications.service';
 import { ProductEntity } from '../products/product.entity';
 import { SalesService } from '../sales/sales.service';
-import { CatalogProduct, matchItems, parseOrderItems } from './domain/order-parser';
+import { CatalogProduct, matchItems, MatchedItem, parseOrderItems } from './domain/order-parser';
 import { InboundMessageDto } from './dto/whatsapp.dto';
 import { WhatsAppOrderEntity, WhatsAppOrderStatus } from './whatsapp-order.entity';
 
@@ -56,6 +56,38 @@ export class WhatsAppFunnelService {
       order.id,
     );
 
+    return order;
+  }
+
+  /** Crée un brouillon à partir d'items déjà connus (ex. lien de commande public). */
+  async createDraftFromItems(
+    tenantId: string,
+    params: {
+      customerPhone: string;
+      items: MatchedItem[];
+      currency: string;
+      rawMessage: string;
+    },
+  ): Promise<WhatsAppOrderEntity> {
+    const totalMinor = params.items.reduce((s, i) => s + i.unitPriceMinor * i.quantity, 0);
+    const order = await this.orders.save(
+      this.orders.create({
+        id: randomUUID(),
+        tenantId,
+        customerPhone: params.customerPhone,
+        rawMessage: params.rawMessage,
+        items: params.items,
+        currency: params.currency,
+        totalMinor,
+        status: 'DRAFT',
+      }),
+    );
+    await this.notifications.notifyOwner(
+      tenantId,
+      'WHATSAPP_ORDER',
+      `Nouvelle commande via lien de ${params.customerPhone} : ${(totalMinor / 100).toFixed(2)} ${params.currency}. À confirmer.`,
+      order.id,
+    );
     return order;
   }
 

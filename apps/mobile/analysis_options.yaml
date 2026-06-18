@@ -7,4 +7,12 @@ analyzer:
 
 linter:
   rules:
+    # Le projet OpaysBiz utilise une largeur de 100 caractères (cf. .prettierrc.json).
+    lines_longer_than_80_chars: false
     public_member_api_docs: false
+    # On autorise les imports relatifs intra-couche (domaine).
+    always_use_package_imports: false
+    # pubspec.yaml regroupé logiquement (avec commentaires) plutôt qu'alphabétique.
+    sort_pub_dependencies: false
+    # Value objects immuables avec == / hashCode (ex. Money).
+    avoid_equals_and_hash_code_on_mutable_classes: false

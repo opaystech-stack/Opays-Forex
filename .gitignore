@@ -45,6 +45,11 @@ apps/mobile/.pub/
 *.iml
 *.lock.bak
 
+# Code généré Dart/Flutter (régénéré par build_runner)
+*.g.dart
+*.freezed.dart
+*.config.dart
+
 # Modèles IA (volumineux — ne pas committer)
 services/ai/models/
 *.gguf

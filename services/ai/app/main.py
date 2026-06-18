@@ -1,13 +1,14 @@
 """OpaysBiz — microservice IA (FastAPI) : OCR factures, saisie vocale (STT+NLU), assistant."""
 from __future__ import annotations
 
-from typing import Optional
+from typing import List, Optional
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from pydantic import BaseModel
 
 from .config import get_ocr_provider, get_stt_provider
 from .nlu import parse_sale_command
+from .scoring import score_credit
 
 app = FastAPI(title="OpaysBiz AI Service", version="0.1.0")
 
@@ -57,3 +58,28 @@ def assistant_ask(query: AssistantQuery) -> dict:
     if not q:
         raise HTTPException(status_code=400, detail="Question vide")
     return {"answer": f"Question reçue : « {q} ». Réponse détaillée fournie par l'assistant métier."}
+
+
+class CreditScoreRequest(BaseModel):
+    monthly_sales_minor: List[int]
+    returns_rate: float
+    stockout_rate: float
+    credit_repayment_rate: float
+    months_active: int
+    currency: str = "USD"
+
+
+@app.post("/credit/score")
+def credit_score(req: CreditScoreRequest) -> dict:
+    # Scoring déterministe et explicable (parité avec le domaine NestJS).
+    try:
+        return score_credit(
+            monthly_sales_minor=req.monthly_sales_minor,
+            returns_rate=req.returns_rate,
+            stockout_rate=req.stockout_rate,
+            credit_repayment_rate=req.credit_repayment_rate,
+            months_active=req.months_active,
+            currency=req.currency,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))

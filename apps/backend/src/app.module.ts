@@ -8,6 +8,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import helmet from 'helmet';
 import { AnalyticsModule } from './analytics/analytics.module';
 import { AgentsModule } from './agents/agents.module';
+import { ApiKeysModule } from './api-keys/api-keys.module';
 import { AuthModule } from './auth/auth.module';
 import { AiModule } from './ai/ai.module';
 import { JwtAuthGuard } from './common/auth/jwt-auth.guard';
@@ -26,6 +27,7 @@ import { StockModule } from './stock/stock.module';
 import { StoresModule } from './stores/stores.module';
 import { SyncModule } from './sync/sync.module';
 import { TransfersModule } from './transfers/transfers.module';
+import { WebhooksModule } from './webhooks/webhooks.module';
 import { WhatsAppModule } from './whatsapp/whatsapp.module';
 
 /**
@@ -71,6 +73,8 @@ import { WhatsAppModule } from './whatsapp/whatsapp.module';
     MarketplaceModule,
     WhatsAppModule,
     OrderLinksModule,
+    ApiKeysModule,
+    WebhooksModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: ThrottlerGuard },

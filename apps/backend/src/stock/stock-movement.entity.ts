@@ -24,6 +24,10 @@ export class StockMovementEntity {
   @Column('varchar')
   productId: string;
 
+  /** Magasin concerné (null = non affecté / consolidé). */
+  @Column({ type: 'varchar', nullable: true })
+  storeId?: string | null;
+
   @Column('varchar')
   type: MovementType;
 

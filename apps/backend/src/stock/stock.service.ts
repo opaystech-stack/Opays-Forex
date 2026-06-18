@@ -1,12 +1,13 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { randomUUID } from 'node:crypto';
-import { EntityManager, Repository } from 'typeorm';
+import { EntityManager, FindOptionsWhere, IsNull, Repository } from 'typeorm';
 import { ProductEntity } from '../products/product.entity';
 import { CreateMovementDto } from './dto/create-movement.dto';
 import {
   currentQuantity,
   InventoryMovement,
+  MovementType,
   valuate,
   ValuationMethod,
 } from './domain/valuation';
@@ -14,11 +15,23 @@ import { StockMovementEntity } from './stock-movement.entity';
 
 export interface StockSummary {
   productId: string;
+  storeId?: string | null;
   quantity: number;
   method: ValuationMethod;
   remainingValueMinor: number;
   avgUnitCostMinor: number;
   cogsMinor: number;
+}
+
+export interface RecordMovementTxParams {
+  tenantId: string;
+  productId: string;
+  storeId?: string | null;
+  type: MovementType;
+  quantity: number;
+  unitCostMinor?: number | null;
+  reason?: string | null;
+  saleId?: string | null;
 }
 
 @Injectable()
@@ -36,6 +49,18 @@ export class StockService {
       quantity: r.quantity,
       unitCostMinor: r.unitCostMinor ?? undefined,
     }));
+  }
+
+  private where(
+    tenantId: string,
+    productId: string,
+    storeId?: string | null,
+  ): FindOptionsWhere<StockMovementEntity> {
+    const w: FindOptionsWhere<StockMovementEntity> = { tenantId, productId };
+    if (storeId !== undefined) {
+      w.storeId = storeId === null ? IsNull() : storeId;
+    }
+    return w;
   }
 
   private async assertProductInTenant(tenantId: string, productId: string): Promise<void> {
@@ -57,12 +82,16 @@ export class StockService {
     }
   }
 
-  async getMovements(tenantId: string, productId: string): Promise<StockMovementEntity[]> {
-    return this.repo.find({ where: { tenantId, productId }, order: { seq: 'ASC' } });
+  async getMovements(
+    tenantId: string,
+    productId: string,
+    storeId?: string | null,
+  ): Promise<StockMovementEntity[]> {
+    return this.repo.find({ where: this.where(tenantId, productId, storeId), order: { seq: 'ASC' } });
   }
 
-  async getQuantity(tenantId: string, productId: string): Promise<number> {
-    const rows = await this.getMovements(tenantId, productId);
+  async getQuantity(tenantId: string, productId: string, storeId?: string | null): Promise<number> {
+    const rows = await this.getMovements(tenantId, productId, storeId);
     return currentQuantity(this.toDomain(rows));
   }
 
@@ -70,11 +99,13 @@ export class StockService {
     tenantId: string,
     productId: string,
     method: ValuationMethod = 'cmup',
+    storeId?: string | null,
   ): Promise<StockSummary> {
-    const rows = await this.getMovements(tenantId, productId);
+    const rows = await this.getMovements(tenantId, productId, storeId);
     const v = valuate(this.toDomain(rows), method);
     return {
       productId,
+      storeId,
       quantity: v.remainingQty,
       method,
       remainingValueMinor: v.remainingValueMinor,
@@ -88,7 +119,7 @@ export class StockService {
     await this.assertProductInTenant(tenantId, dto.productId);
 
     if (dto.type === 'OUT' || (dto.type === 'ADJUSTMENT' && dto.quantity < 0)) {
-      const available = await this.getQuantity(tenantId, dto.productId);
+      const available = await this.getQuantity(tenantId, dto.productId, dto.storeId ?? undefined);
       if (available < Math.abs(dto.quantity)) {
         throw new BadRequestException(
           `Stock insuffisant pour ${dto.productId}: disponible ${available}, demandé ${Math.abs(dto.quantity)}`,
@@ -100,6 +131,7 @@ export class StockService {
       id: randomUUID(),
       tenantId,
       productId: dto.productId,
+      storeId: dto.storeId ?? null,
       type: dto.type,
       quantity: dto.quantity,
       unitCostMinor: dto.unitCostMinor ?? null,
@@ -108,36 +140,69 @@ export class StockService {
     return this.repo.save(entity);
   }
 
-  /** Enregistre une sortie (OUT) liée à une vente, dans une transaction existante. */
+  // ---- Helpers transactionnels (utilisés par ventes et transferts) ----
+
+  async getQuantityTx(
+    manager: EntityManager,
+    tenantId: string,
+    productId: string,
+    storeId?: string | null,
+  ): Promise<number> {
+    const rows = await manager.find(StockMovementEntity, {
+      where: this.where(tenantId, productId, storeId),
+      order: { seq: 'ASC' },
+    });
+    return currentQuantity(this.toDomain(rows));
+  }
+
+  async getAvgUnitCostTx(
+    manager: EntityManager,
+    tenantId: string,
+    productId: string,
+    storeId?: string | null,
+  ): Promise<number> {
+    const rows = await manager.find(StockMovementEntity, {
+      where: this.where(tenantId, productId, storeId),
+      order: { seq: 'ASC' },
+    });
+    return valuate(this.toDomain(rows), 'cmup').avgUnitCostMinor;
+  }
+
+  async recordMovementTx(
+    manager: EntityManager,
+    params: RecordMovementTxParams,
+  ): Promise<void> {
+    const entity = manager.create(StockMovementEntity, {
+      id: randomUUID(),
+      tenantId: params.tenantId,
+      productId: params.productId,
+      storeId: params.storeId ?? null,
+      type: params.type,
+      quantity: params.quantity,
+      unitCostMinor: params.unitCostMinor ?? null,
+      reason: params.reason ?? null,
+      saleId: params.saleId ?? null,
+    });
+    await manager.save(entity);
+  }
+
+  /** Sortie liée à une vente (conserve la signature simple utilisée par SalesService). */
   async recordSaleOut(
     manager: EntityManager,
     tenantId: string,
     productId: string,
     quantity: number,
     saleId: string,
+    storeId?: string | null,
   ): Promise<void> {
-    const entity = manager.create(StockMovementEntity, {
-      id: randomUUID(),
+    await this.recordMovementTx(manager, {
       tenantId,
       productId,
+      storeId: storeId ?? null,
       type: 'OUT',
       quantity,
       reason: 'Vente',
       saleId,
     });
-    await manager.save(entity);
-  }
-
-  /** Quantité courante calculée via un EntityManager transactionnel. */
-  async getQuantityTx(
-    manager: EntityManager,
-    tenantId: string,
-    productId: string,
-  ): Promise<number> {
-    const rows = await manager.find(StockMovementEntity, {
-      where: { tenantId, productId },
-      order: { seq: 'ASC' },
-    });
-    return currentQuantity(this.toDomain(rows));
   }
 }

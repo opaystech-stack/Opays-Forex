@@ -5,6 +5,10 @@ export class CreateMovementDto {
   @IsString()
   productId: string;
 
+  @IsOptional()
+  @IsString()
+  storeId?: string;
+
   @IsIn(['IN', 'OUT', 'ADJUSTMENT'])
   type: MovementType;
 

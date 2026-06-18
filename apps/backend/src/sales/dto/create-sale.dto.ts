@@ -35,6 +35,10 @@ export class CreateSaleDto {
   customerId?: string;
 
   @IsOptional()
+  @IsString()
+  storeId?: string;
+
+  @IsOptional()
   @IsIn(SUPPORTED_CURRENCIES as unknown as string[])
   currency?: string;
 

@@ -18,6 +18,9 @@ export class SaleEntity {
   tenantId: string;
 
   @Column({ type: 'varchar', nullable: true })
+  storeId?: string | null;
+
+  @Column({ type: 'varchar', nullable: true })
   customerId?: string | null;
 
   @Column('varchar')

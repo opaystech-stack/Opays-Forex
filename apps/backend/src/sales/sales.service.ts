@@ -23,6 +23,7 @@ export class SalesService {
 
   async create(tenantId: string, dto: CreateSaleDto): Promise<SaleEntity> {
     const currency = (dto.currency ?? 'USD') as Currency;
+    const storeId = dto.storeId ?? null;
 
     // 1. Vérifier l'existence (DANS LE TENANT) et la cohérence de devise des produits.
     const productIds = [...new Set(dto.lines.map((l) => l.productId))];
@@ -58,7 +59,12 @@ export class SalesService {
         requested.set(l.productId, (requested.get(l.productId) ?? 0) + l.quantity);
       }
       for (const [productId, qty] of requested) {
-        const available = await this.stock.getQuantityTx(manager, tenantId, productId);
+        const available = await this.stock.getQuantityTx(
+          manager,
+          tenantId,
+          productId,
+          storeId ?? undefined,
+        );
         if (available < qty) {
           throw new BadRequestException(
             `Stock insuffisant pour ${productId}: disponible ${available}, demandé ${qty}`,
@@ -70,6 +76,7 @@ export class SalesService {
       const sale = manager.create(SaleEntity, {
         id: saleId,
         tenantId,
+        storeId,
         customerId: dto.customerId ?? null,
         currency: computed.currency,
         subtotalMinor: computed.subtotalMinor,
@@ -91,7 +98,7 @@ export class SalesService {
       const saved = await manager.save(sale);
 
       for (const [productId, qty] of requested) {
-        await this.stock.recordSaleOut(manager, tenantId, productId, qty, saleId);
+        await this.stock.recordSaleOut(manager, tenantId, productId, qty, saleId, storeId);
       }
 
       return saved;

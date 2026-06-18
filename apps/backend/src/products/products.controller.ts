@@ -62,9 +62,10 @@ export class ProductsController {
     @TenantId() tenantId: string,
     @Param('id') id: string,
     @Query('method') method?: string,
+    @Query('storeId') storeId?: string,
   ) {
     await this.products.findOne(tenantId, id); // 404 si hors tenant
     const valuationMethod: ValuationMethod = method === 'fifo' ? 'fifo' : 'cmup';
-    return this.stock.getStockSummary(tenantId, id, valuationMethod);
+    return this.stock.getStockSummary(tenantId, id, valuationMethod, storeId);
   }
 }

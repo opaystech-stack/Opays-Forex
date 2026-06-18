@@ -5,13 +5,17 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { AuthModule } from './auth/auth.module';
 import { JwtAuthGuard } from './common/auth/jwt-auth.guard';
 import { RolesGuard } from './common/auth/roles.guard';
+import { CreditsModule } from './credits/credits.module';
 import { CustomersModule } from './customers/customers.module';
+import { EmployeesModule } from './employees/employees.module';
 import { HealthModule } from './health/health.module';
 import { InvoicesModule } from './invoices/invoices.module';
 import { ProductsModule } from './products/products.module';
 import { SalesModule } from './sales/sales.module';
 import { StockModule } from './stock/stock.module';
+import { StoresModule } from './stores/stores.module';
 import { SyncModule } from './sync/sync.module';
+import { TransfersModule } from './transfers/transfers.module';
 
 /**
  * Persistance : SQLite via sql.js (pur JS/WASM, sans compilation native ni Docker).
@@ -37,6 +41,10 @@ import { SyncModule } from './sync/sync.module';
     SalesModule,
     InvoicesModule,
     SyncModule,
+    StoresModule,
+    TransfersModule,
+    EmployeesModule,
+    CreditsModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: JwtAuthGuard },

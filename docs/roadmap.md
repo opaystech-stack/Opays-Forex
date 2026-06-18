@@ -80,4 +80,5 @@ audit de sécurité passé, rapports consolidés générés en < 3 s.
   - ✅ Phase 4 — Multi-boutiques, transferts inter-magasins, employés & crédits clients (livrée, testée)
   - ✅ Phase 5 — WhatsApp & notifications (vente, stock faible, relances crédit, résumé patron) — backend livré, testé (provider `log`)
   - ✅ Phase 6 — IA : saisie vocale (NLU FR), OCR factures, assistant — microservice FastAPI + intégration NestJS, testés (mocks/NLU pur)
-  - ⏭️ Phase courante suivante : **Phase 7** — Web responsive, prévisions & durcissement
+  - ✅ Phase 7 — Web responsive Next.js, prévisions de vente & durcissement (helmet, throttler) — livrée, testée
+  - 🎉 **MVP 3 mois complet** — backend (NestJS), IA (FastAPI), web (Next.js) buildés et testés ; app mobile (Flutter) échafaudée et compilée.

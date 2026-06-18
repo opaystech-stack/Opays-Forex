@@ -79,4 +79,5 @@ audit de sécurité passé, rapports consolidés générés en < 3 s.
     compilation à valider après installation du SDK Flutter)
   - ✅ Phase 4 — Multi-boutiques, transferts inter-magasins, employés & crédits clients (livrée, testée)
   - ✅ Phase 5 — WhatsApp & notifications (vente, stock faible, relances crédit, résumé patron) — backend livré, testé (provider `log`)
-  - ⏭️ Phase courante suivante : **Phase 6** — IA : saisie vocale, OCR & assistant
+  - ✅ Phase 6 — IA : saisie vocale (NLU FR), OCR factures, assistant — microservice FastAPI + intégration NestJS, testés (mocks/NLU pur)
+  - ⏭️ Phase courante suivante : **Phase 7** — Web responsive, prévisions & durcissement

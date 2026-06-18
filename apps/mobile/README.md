@@ -41,11 +41,29 @@ lib/
     sync/
       sync_models.dart         # SyncChange / SyncChangeResult (alignés backend)
       sync_client.dart         # push/pull + sync opportuniste (connectivity_plus)
-  features/              # écrans par domaine (à venir)
-  main.dart
+    providers.dart             # providers Riverpod partagés (ApiClient, base URL)
+  features/              # écrans par domaine (Clean Architecture data/domain/presentation)
+    financing/                 # Phase 11 : score IA + demande de micro-crédit
+      domain/credit_score.dart       # modèles immuables (CreditScore, LoanApplication)
+      data/financing_repository.dart # REST (offline-first, stub déterministe)
+      presentation/financing_screen.dart
+    insurance/                 # Phase 11 : catalogue couvertures + souscription
+      domain/insurance.dart
+      data/insurance_repository.dart
+      presentation/insurance_screen.dart
+    profile/                   # Phase 11 : sélection pays / langue / devise
+      domain/country_profile.dart    # registre statique CD/CI/SN/CM/NG/GH
+      presentation/country_screen.dart
+  main.dart                # navigation (routes /financing, /insurance, /country)
 test/
   sale_calculator_test.dart    # parité de calcul offline/online
+  financial_services_test.dart # registre pays + devis assurance déterministe
 ```
+
+> **Phase 11** : les écrans de services financiers (financement, assurance, pays) sont
+> échafaudés et **validés par `flutter analyze` (propre) et `flutter test` (12 tests verts)**
+> avec le SDK Flutter 3.44 installé localement. La couche `data` suit le pattern offline-first :
+> appel REST avec repli sur un stub local déterministe si le réseau est indisponible.
 
 ## Offline-first (rappel)
 - Toute opération s'écrit d'abord en local (voir `.kiro/steering/offline-first.md`).

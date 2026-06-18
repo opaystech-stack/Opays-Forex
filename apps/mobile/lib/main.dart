@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'features/financing/presentation/financing_screen.dart';
+import 'features/insurance/presentation/insurance_screen.dart';
+import 'features/profile/presentation/country_screen.dart';
+
 void main() {
   runApp(const ProviderScope(child: OpaysBizApp()));
 }
@@ -17,27 +21,80 @@ class OpaysBizApp extends StatelessWidget {
         useMaterial3: true,
         colorSchemeSeed: const Color(0xFF0F2A36),
       ),
-      home: const _HomePlaceholder(),
+      routes: {
+        '/financing': (_) => const FinancingScreen(),
+        '/insurance': (_) => const InsuranceScreen(),
+        '/country': (_) => const CountryScreen(),
+      },
+      home: const _HomeScreen(),
     );
   }
 }
 
-class _HomePlaceholder extends StatelessWidget {
-  const _HomePlaceholder();
+class _HomeScreen extends StatelessWidget {
+  const _HomeScreen();
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('OpaysBiz')),
-      body: const Center(
-        child: Padding(
-          padding: EdgeInsets.all(24),
-          child: Text(
-            'OpaysBiz — socle mobile offline-first (Phase 3).\n'
-            'Parlez. Vendez. Gérez.',
-            textAlign: TextAlign.center,
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: const [
+          Padding(
+            padding: EdgeInsets.symmetric(vertical: 16),
+            child: Text(
+              'OpaysBiz — services financiers (Phase 11).\n'
+              'Parlez. Vendez. Gérez.',
+              textAlign: TextAlign.center,
+            ),
           ),
-        ),
+          _NavTile(
+            icon: Icons.savings_outlined,
+            title: 'Financement',
+            subtitle: 'Score IA + demande de micro-crédit',
+            route: '/financing',
+          ),
+          _NavTile(
+            icon: Icons.shield_outlined,
+            title: 'Assurance',
+            subtitle: 'Couvertures & souscription',
+            route: '/insurance',
+          ),
+          _NavTile(
+            icon: Icons.public,
+            title: 'Pays & préférences',
+            subtitle: 'Pays / langue / devise',
+            route: '/country',
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _NavTile extends StatelessWidget {
+  const _NavTile({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.route,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final String route;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: ListTile(
+        leading: Icon(icon),
+        title: Text(title),
+        subtitle: Text(subtitle),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => Navigator.of(context).pushNamed(route),
       ),
     );
   }

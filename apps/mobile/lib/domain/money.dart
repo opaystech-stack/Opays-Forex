@@ -2,7 +2,14 @@
 ///
 /// Montants en ENTIERS dans la plus petite unité (ex. cents) pour éviter les erreurs
 /// d'arrondi des flottants. Doit produire des résultats identiques au backend.
-enum Currency { usd, cdf }
+///
+/// Devises cibles de l'expansion multi-pays (cf. phase_11_spec §1.1) :
+/// USD, CDF, NGN, GHS ont 2 décimales (subdivision 100) ; XOF et XAF n'ont pas de
+/// centime (subdivision 1, 0 décimale).
+enum Currency { usd, cdf, xof, xaf, ngn, ghs }
+
+/// Toutes les devises supportées (miroir de `SUPPORTED_CURRENCIES`).
+const List<Currency> supportedCurrencies = Currency.values;
 
 Currency currencyFromCode(String code) {
   switch (code.toUpperCase()) {
@@ -10,12 +17,69 @@ Currency currencyFromCode(String code) {
       return Currency.usd;
     case 'CDF':
       return Currency.cdf;
+    case 'XOF':
+      return Currency.xof;
+    case 'XAF':
+      return Currency.xaf;
+    case 'NGN':
+      return Currency.ngn;
+    case 'GHS':
+      return Currency.ghs;
     default:
       throw ArgumentError('Devise non supportée: $code');
   }
 }
 
-String currencyCode(Currency c) => c == Currency.usd ? 'USD' : 'CDF';
+String currencyCode(Currency c) {
+  switch (c) {
+    case Currency.usd:
+      return 'USD';
+    case Currency.cdf:
+      return 'CDF';
+    case Currency.xof:
+      return 'XOF';
+    case Currency.xaf:
+      return 'XAF';
+    case Currency.ngn:
+      return 'NGN';
+    case Currency.ghs:
+      return 'GHS';
+  }
+}
+
+/// Nombre de décimales (chiffres en unités mineures) de la devise.
+/// 0 pour XOF/XAF (pas de centime), 2 sinon.
+int minorUnitDigits(Currency c) {
+  switch (c) {
+    case Currency.xof:
+    case Currency.xaf:
+      return 0;
+    case Currency.usd:
+    case Currency.cdf:
+    case Currency.ngn:
+    case Currency.ghs:
+      return 2;
+  }
+}
+
+/// Formate un montant en unités mineures vers une chaîne lisible, en tenant
+/// compte du nombre de décimales de la devise (XOF/XAF sans centime).
+/// Ex. `formatMoney(123456, Currency.usd)` ⇒ `"1234.56 USD"`.
+String formatMoney(int amountMinor, Currency currency) {
+  final digits = minorUnitDigits(currency);
+  final code = currencyCode(currency);
+  if (digits == 0) {
+    return '$amountMinor $code';
+  }
+  final divisor = digits == 2 ? 100 : 1;
+  final negative = amountMinor < 0;
+  final abs = amountMinor.abs();
+  final major = abs ~/ divisor;
+  final minor = abs % divisor;
+  final minorStr = minor.toString().padLeft(digits, '0');
+  final sign = negative ? '-' : '';
+  return '$sign$major.$minorStr $code';
+}
 
 class Money {
   const Money._(this.amountMinor, this.currency);

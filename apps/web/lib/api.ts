@@ -64,6 +64,20 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ question }),
     }),
+  // --- Développeurs : clés d'API & webhooks ---
+  createApiKey: (name: string) =>
+    request<{ id: string; name: string; prefix: string; key: string }>('/api-keys', {
+      method: 'POST',
+      body: JSON.stringify({ name }),
+    }),
+  listApiKeys: () =>
+    request<Array<{ id: string; name: string; prefix: string; revoked: boolean }>>('/api-keys'),
+  revokeApiKey: (id: string) =>
+    request(`/api-keys/${id}/revoke`, { method: 'POST' }),
+  createWebhook: (url: string, events: string[]) =>
+    request('/webhooks', { method: 'POST', body: JSON.stringify({ url, events }) }),
+  listWebhooks: () =>
+    request<Array<{ id: string; url: string; events: string[]; active: boolean }>>('/webhooks'),
 };
 
 export function formatMoney(minor: number, currency = 'USD'): string {

@@ -1,0 +1,7 @@
+# Dépendances légères pour le développement et les tests (sans modèles lourds).
+fastapi
+uvicorn[standard]
+pydantic
+python-multipart
+httpx
+pytest

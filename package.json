@@ -1,0 +1,24 @@
+{
+  "name": "opaysbiz",
+  "version": "0.0.0",
+  "private": true,
+  "description": "OpaysBiz — plateforme SaaS de gestion commerciale intelligente (mobile-first, offline-first, IA-first, WhatsApp-natif)",
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=20"
+  },
+  "packageManager": "npm@10.0.0",
+  "workspaces": [
+    "apps/web",
+    "apps/backend",
+    "packages/design-system",
+    "packages/shared-types"
+  ],
+  "scripts": {
+    "format": "prettier --write \"**/*.{ts,tsx,js,jsx,json,md,yml,yaml}\"",
+    "format:check": "prettier --check \"**/*.{ts,tsx,js,jsx,json,md,yml,yaml}\""
+  },
+  "devDependencies": {
+    "prettier": "^3.3.0"
+  }
+}

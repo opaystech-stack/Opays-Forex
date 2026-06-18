@@ -1,0 +1,20 @@
+# Normalisation des fins de ligne
+* text=auto eol=lf
+
+# Fichiers binaires (pas de conversion)
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.pdf binary
+*.ico binary
+*.gguf binary
+*.onnx binary
+*.bin binary
+*.pt binary
+*.safetensors binary
+
+# Scripts Windows en CRLF
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf

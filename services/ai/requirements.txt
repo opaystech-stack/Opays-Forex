@@ -1,0 +1,24 @@
+# OpaysBiz — services IA (squelette ; versions à figer au moment de l'implémentation)
+# Serveur
+fastapi
+uvicorn[standard]
+pydantic
+python-multipart
+
+# OCR
+paddleocr
+paddlepaddle
+pillow
+opencv-python-headless
+
+# Vocal (STT)
+openai-whisper
+
+# Assistant / RAG (à activer en Phase 3)
+# sentence-transformers
+# qdrant-client
+# transformers
+
+# Outillage
+python-dotenv
+httpx

@@ -1,0 +1,76 @@
+# Dependencies
+node_modules/
+.pnp/
+.pnp.js
+
+# Environnement / secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Builds
+dist/
+build/
+out/
+.next/
+*.tsbuildinfo
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Flutter / Dart
+apps/mobile/.dart_tool/
+apps/mobile/.flutter-plugins
+apps/mobile/.flutter-plugins-dependencies
+apps/mobile/build/
+apps/mobile/.pub-cache/
+apps/mobile/.pub/
+*.iml
+*.lock.bak
+
+# Modèles IA (volumineux — ne pas committer)
+services/ai/models/
+*.gguf
+*.onnx
+*.bin
+*.pt
+*.safetensors
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Stockage local / données
+*.sqlite
+*.sqlite3
+*.db
+minio-data/
+uploads/
+
+# Couverture / tests
+coverage/
+.nyc_output/
+
+# Divers temporaires
+tmp/
+.tmp/
+_*.tmp

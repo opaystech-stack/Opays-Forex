@@ -1,0 +1,10 @@
+node_modules/
+dist/
+build/
+out/
+.next/
+coverage/
+apps/mobile/
+services/ai/
+*.lock
+package-lock.json

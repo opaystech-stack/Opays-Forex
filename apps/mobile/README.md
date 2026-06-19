@@ -100,3 +100,31 @@ test/
 ## Stack
 Flutter 3.22+ · Drift + SQLCipher · Riverpod · Freezed · Dio · connectivity_plus ·
 mobile_scanner · speech_to_text / flutter_tts.
+
+## Démarrage Android & connexion au backend local
+1. **Démarrer le backend** sur le PC (port 3000) — voir `README.md` racine (seed puis `npm run start:dev`).
+2. **Lancer un émulateur Android** (Android Studio → Device Manager) ou brancher un appareil
+   physique (mode développeur + débogage USB), puis vérifier : `flutter devices`.
+3. **Préparer et lancer l'app** :
+   ```powershell
+   cd apps\mobile
+   flutter pub get
+   dart run build_runner build --delete-conflicting-outputs   # genere app_database.g.dart
+   flutter run
+   ```
+
+### URL de l'API
+La base de l'API est définie dans **`lib/core/providers.dart`** (constante `kApiBaseUrl`).
+Valeur par défaut : `http://10.0.2.2:3000` — adresse spéciale qui, **depuis l'émulateur Android**,
+pointe vers le `localhost` du PC (donc le backend NestJS). Aucune modification n'est nécessaire
+pour l'émulateur. Surcharge possible sans éditer le code :
+```powershell
+flutter run --dart-define=API_BASE_URL=http://10.0.2.2:3000
+```
+- **Appareil physique** (sur le même Wi-Fi) : remplacer par l'IP LAN du PC, ex.
+  `--dart-define=API_BASE_URL=http://192.168.1.20:3000` (récupérer l'IP via `ipconfig`, et
+  autoriser le port 3000 dans le pare-feu Windows).
+
+### Compte de connexion conseillé
+- **Caissier** : `+243810000002` / `Caisse@2024` (espace de vente restreint — usage type caisse).
+- ou **Propriétaire** : `+243810000001` / `Patron@2024` (accès complet).

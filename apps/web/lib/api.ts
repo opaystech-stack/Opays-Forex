@@ -114,6 +114,28 @@ export const api = {
   listCountries: () => request<CountryProfile[]>('/reference/countries'),
   getFxRate: (from: string, to: string) =>
     request<FxRate>(`/reference/fx?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`),
+
+  // --- Phase 12 : abonnements (Merchant Admin) ---
+  listPlans: () => request<PlanDefinition[]>('/subscription/plans'),
+  getSubscription: () => request<SubscriptionOverview>('/subscription'),
+  changePlan: (planCode: string) =>
+    request<SubscriptionOverview>('/subscription/change', {
+      method: 'POST',
+      body: JSON.stringify({ planCode }),
+    }),
+
+  // --- Phase 12 : administration plateforme (Super Admin) ---
+  platformStats: () => request<PlatformStats>('/platform/stats'),
+  platformTenants: () => request<PlatformTenant[]>('/platform/tenants'),
+  platformSetPlan: (id: string, planCode: string) =>
+    request<PlatformTenant>(`/platform/tenants/${id}/plan`, {
+      method: 'POST',
+      body: JSON.stringify({ planCode }),
+    }),
+  platformSuspend: (id: string) =>
+    request<PlatformTenant>(`/platform/tenants/${id}/suspend`, { method: 'POST' }),
+  platformActivate: (id: string) =>
+    request<PlatformTenant>(`/platform/tenants/${id}/activate`, { method: 'POST' }),
 };
 
 // --- Types Phase 11 (alignés sur les contrats backend, section 1-3 du spec) ---
@@ -194,6 +216,59 @@ export interface FxRate {
   to: string;
   rateMicro: number;
 }
+
+// --- Types Phase 12 : abonnements & administration ---
+
+export interface PlanDefinition {
+  code: string;
+  name: string;
+  priceMonthlyMinor: number;
+  currency: string;
+  features: string[];
+  maxStores: number;
+  maxUsers: number;
+  maxApiKeys: number;
+}
+
+export interface SubscriptionOverview {
+  planCode: string;
+  plan: PlanDefinition;
+  status: 'ACTIVE' | 'SUSPENDED';
+  usage: { stores: number; users: number };
+  currentPeriodEnd?: string | null;
+}
+
+export interface PlatformTenant {
+  id: string;
+  name: string;
+  status: 'ACTIVE' | 'SUSPENDED';
+  planCode: string;
+  userCount: number;
+  storeCount: number;
+  createdAt: string;
+}
+
+export interface PlatformStats {
+  tenantCount: number;
+  userCount: number;
+  storeCount: number;
+  suspendedCount: number;
+  planDistribution: Record<string, number>;
+}
+
+// Libellés des fonctionnalités (alignés sur le backend, pour l'affichage du gating).
+export const FEATURE_LABELS: Record<string, string> = {
+  multi_store: 'Multi-boutiques',
+  ai_assistant: 'Assistant IA',
+  ai_agents: 'Agents IA autonomes',
+  whatsapp: 'Canal WhatsApp',
+  public_api: 'API publique & clés',
+  webhooks: 'Webhooks sortants',
+  financial_services: 'Services financiers',
+  advanced_reports: 'Rapports avancés',
+};
+
+export const ALL_FEATURE_KEYS = Object.keys(FEATURE_LABELS);
 
 // Devises sans centime (unité mineure = unité majeure) : XOF, XAF.
 const ZERO_DECIMAL_CURRENCIES = new Set(['XOF', 'XAF']);

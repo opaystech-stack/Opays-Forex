@@ -7,6 +7,13 @@ import { AppModule } from './app.module';
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
 
+  // CORS : autorise le frontend web (origine configurable) à appeler l'API depuis le navigateur.
+  // En production, restreindre via CORS_ORIGIN (liste d'origines de confiance).
+  app.enableCors({
+    origin: process.env.CORS_ORIGIN ?? true,
+    credentials: true,
+  });
+
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,

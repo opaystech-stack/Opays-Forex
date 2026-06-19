@@ -5,6 +5,7 @@ import { APP_GUARD } from '@nestjs/core';
 import { EventEmitterModule } from '@nestjs/event-emitter';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import type { TypeOrmModuleOptions } from '@nestjs/typeorm';
 import helmet from 'helmet';
 import { AnalyticsModule } from './analytics/analytics.module';
 import { AgentsModule } from './agents/agents.module';
@@ -37,11 +38,36 @@ import { WebhooksModule } from './webhooks/webhooks.module';
 import { WhatsAppModule } from './whatsapp/whatsapp.module';
 
 /**
- * Persistance : SQLite via sql.js (pur JS/WASM, sans compilation native ni Docker).
- * En production, basculer vers PostgreSQL (driver `postgres`) sans changer le code métier.
+ * Persistance : SQLite via sql.js (pur JS/WASM, sans compilation native ni Docker) en
+ * dev/test ; PostgreSQL en production (DB_TYPE=postgres) sans changer le code métier.
  *
- * Sécurité : JwtAuthGuard global (routes ouvertes via @Public()), puis RolesGuard (@Roles()).
+ * Sécurité : JwtAuthGuard global (routes ouvertes via @Public()), puis RolesGuard (@Roles()),
+ * puis FeatureGuard (@RequiresFeature()).
  */
+function buildTypeOrmOptions(): TypeOrmModuleOptions {
+  if (process.env.DB_TYPE === 'postgres') {
+    return {
+      type: 'postgres',
+      host: process.env.DB_HOST ?? 'localhost',
+      port: Number(process.env.DB_PORT ?? 5432),
+      username: process.env.DB_USERNAME ?? 'opaysbiz',
+      password: process.env.DB_PASSWORD ?? '',
+      database: process.env.DB_DATABASE ?? 'opaysbiz',
+      autoLoadEntities: true,
+      // En production, préférer des migrations versionnées (DB_SYNCHRONIZE=false).
+      synchronize: process.env.DB_SYNCHRONIZE === 'true',
+      ssl: process.env.DB_SSL === 'true' ? { rejectUnauthorized: false } : undefined,
+    };
+  }
+  return {
+    type: 'sqljs',
+    location: process.env.NODE_ENV === 'test' ? undefined : 'opaysbiz.dev.sqlite',
+    autoSave: process.env.NODE_ENV !== 'test',
+    autoLoadEntities: true,
+    synchronize: true,
+  };
+}
+
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
@@ -53,13 +79,7 @@ import { WhatsAppModule } from './whatsapp/whatsapp.module';
         limit: process.env.NODE_ENV === 'test' ? 100000 : 120,
       },
     ]),
-    TypeOrmModule.forRoot({
-      type: 'sqljs',
-      location: process.env.NODE_ENV === 'test' ? undefined : 'opaysbiz.dev.sqlite',
-      autoSave: process.env.NODE_ENV !== 'test',
-      autoLoadEntities: true,
-      synchronize: true,
-    }),
+    TypeOrmModule.forRoot(buildTypeOrmOptions()),
     AuthModule,
     HealthModule,
     ProductsModule,

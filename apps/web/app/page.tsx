@@ -119,6 +119,7 @@ export default function LandingPage() {
           <a href="#features">Fonctionnalités</a>
           <a href="#how">Comment ça marche</a>
           <a href="#pricing">Tarifs</a>
+          <Link href="/developers">Développeurs</Link>
         </nav>
         <div className={styles.navActions}>
           <Link href="/login" className={styles.btnGhost}>
@@ -284,6 +285,87 @@ export default function LandingPage() {
               </Link>
             </div>
           ))}
+        </div>
+      </section>
+
+      {/* Développeurs / Intégrations */}
+      <section id="developers" className={`${styles.section} ${styles.sectionAlt}`}>
+        <div className={styles.sectionHead}>
+          <span className={styles.kicker}>Développeurs</span>
+          <h2 className={styles.sectionTitle}>Intégrations &amp; automatisation</h2>
+          <p className={styles.sectionLead}>
+            Connectez vos outils existants (sites e-commerce, ERP, logiciels comptables) et
+            automatisez vos flux grâce à nos clés d&apos;API sécurisées et nos webhooks sortants.
+          </p>
+        </div>
+        <div className={styles.devGrid}>
+          <div>
+            <ul className={styles.devList}>
+              <li>
+                <span className={styles.devDot} aria-hidden="true">
+                  🔑
+                </span>
+                <div>
+                  <strong>Clés d&apos;API sécurisées</strong>
+                  <p>
+                    Générez et révoquez des clés (hachées en base) pour authentifier vos
+                    intégrations machine en toute sécurité.
+                  </p>
+                </div>
+              </li>
+              <li>
+                <span className={styles.devDot} aria-hidden="true">
+                  🔔
+                </span>
+                <div>
+                  <strong>Webhooks sortants</strong>
+                  <p>
+                    Recevez les événements clés en temps réel (vente créée, stock bas) sur vos
+                    propres systèmes, avec livraisons tracées.
+                  </p>
+                </div>
+              </li>
+              <li>
+                <span className={styles.devDot} aria-hidden="true">
+                  📚
+                </span>
+                <div>
+                  <strong>API REST documentée (OpenAPI)</strong>
+                  <p>
+                    Une API claire et versionnée, documentée via Swagger, pour brancher
+                    OpaysBiz à votre écosystème.
+                  </p>
+                </div>
+              </li>
+            </ul>
+            <div style={{ marginTop: 26 }}>
+              <Link href="/developers" className={styles.btnPrimary}>
+                Accéder à l&apos;espace développeurs
+              </Link>
+            </div>
+          </div>
+
+          <div className={styles.codeCard}>
+            <div className={styles.codeBar}>
+              <i className={styles.codeDotR} />
+              <i className={styles.codeDotY} />
+              <i className={styles.codeDotG} />
+              <span>Enregistrer une vente via l&apos;API</span>
+            </div>
+            <pre className={styles.codeBlock}>
+              <code>
+                <span className={styles.cmt}># Créer une vente avec votre clé d&apos;API</span>
+                {'\n'}
+                <span className={styles.tok}>curl</span> -X POST
+                https://api.opays.io/api/v1/sales {'\\'}
+                {'\n  '}-H <span className={styles.str}>&quot;x-api-key: opb_live_••••••&quot;</span> {'\\'}
+                {'\n  '}-H <span className={styles.str}>&quot;Content-Type: application/json&quot;</span> {'\\'}
+                {'\n  '}-d <span className={styles.str}>&apos;{'{'} &quot;currency&quot;: &quot;USD&quot;,
+                &quot;lines&quot;: [{'{'} &quot;productId&quot;: &quot;prd_123&quot;,
+                &quot;quantity&quot;: 2, &quot;unitPriceMinor&quot;: 2500 {'}'}] {'}'}&apos;</span>
+              </code>
+            </pre>
+          </div>
         </div>
       </section>
 

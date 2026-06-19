@@ -620,6 +620,114 @@
   }
 }
 
+/* ---------- Développeurs / Intégrations ---------- */
+.devGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 40px;
+  align-items: center;
+}
+
+.devList {
+  list-style: none;
+  padding: 0;
+  margin: 22px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.devList li {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+}
+
+.devList li strong {
+  color: var(--opb-primary);
+}
+
+.devList li p {
+  margin: 2px 0 0;
+  color: var(--opb-muted);
+  font-size: 0.95rem;
+}
+
+.devDot {
+  flex: 0 0 auto;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: var(--lp-grad);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.1rem;
+}
+
+.codeCard {
+  background: #0b1f29;
+  border-radius: 18px;
+  box-shadow: 0 24px 60px rgba(15, 42, 54, 0.35);
+  overflow: hidden;
+  border: 1px solid rgba(42, 157, 143, 0.25);
+}
+
+.codeBar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  background: rgba(255, 255, 255, 0.04);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.codeBar i {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.codeDotR { background: #ff5f56; }
+.codeDotY { background: #ffbd2e; }
+.codeDotG { background: #27c93f; }
+
+.codeBar span {
+  margin-left: 8px;
+  color: rgba(207, 232, 227, 0.7);
+  font-size: 0.8rem;
+  font-family: ui-monospace, "Cascadia Code", "Fira Code", Consolas, monospace;
+}
+
+.codeBlock {
+  margin: 0;
+  padding: 20px;
+  overflow-x: auto;
+  color: #d6f3ee;
+  font-family: ui-monospace, "Cascadia Code", "Fira Code", Consolas, monospace;
+  font-size: 0.86rem;
+  line-height: 1.7;
+}
+
+.codeBlock .tok {
+  color: #6fd3c4;
+}
+
+.codeBlock .str {
+  color: #e9c46a;
+}
+
+.codeBlock .cmt {
+  color: rgba(207, 232, 227, 0.5);
+}
+
+@media (min-width: 920px) {
+  .devGrid {
+    grid-template-columns: 1fr 1.1fr;
+  }
+}
+
 /* ---------- Footer ---------- */
 .footer {
   background: var(--opb-primary);

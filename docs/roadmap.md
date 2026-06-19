@@ -131,3 +131,18 @@ d'assurance fonctionnelles, isolation multi-tenant testée, monorepo buildé et 
   parité service IA ↔ NestJS offline), micro-assurance (prime déterministe + souscription),
   multi-pays & multi-devises (USD/CDF/XOF/XAF/NGN/GHS, conversion sans dérive, référentiel pays
   TVA/fuseau) — en cours
+- ✅ Phase 12 — Espace Admin & Abonnements : Merchant Admin (gestion de l'abonnement), Super Admin
+  plateforme (pilotage des tenants & stats globales, sans données financières), feature flagging
+  par plan Free/Pro/Enterprise (`FeatureGuard` + `@RequiresFeature` côté NestJS, gating reflété
+  côté web/mobile) — livrée, testée (unit + e2e backend, build web, analyze + tests Flutter)
+
+### Phase 12 — Espace Admin & Abonnements
+**Objectif** : doter OpaysBiz d'une couche d'administration et d'une gestion d'abonnements/licences
+pour la commercialisation SaaS. **Merchant Admin** (le commerçant gère boutiques, employés,
+agents IA et **son abonnement**). **Super Admin / Platform Admin** (équipe OpaysBiz : pilotage de
+tous les tenants, statistiques globales, gestion des plans — **sans accès aux données financières**
+des commerces). **Feature Flagging / Licensing** : restriction des fonctionnalités payantes (IA,
+WhatsApp, API publique, agents, services financiers, webhooks, multi-boutiques) selon le plan
+(Free / Pro / Enterprise), côté NestJS (`FeatureGuard` + `@RequiresFeature`) et frontend. Succès :
+un tenant FREE est bloqué (403) sur une route gatée et autorisé (200) en ENTERPRISE ; le Super
+Admin liste les tenants/stats sans aucune donnée financière ; suspension/réactivation testées.

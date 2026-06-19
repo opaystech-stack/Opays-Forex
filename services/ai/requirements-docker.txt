@@ -1,0 +1,10 @@
+# OpaysBiz — dependances RUNTIME du service IA (image legere par defaut).
+# Providers OCR/STT en MOCK par defaut (cf. app/config.py) : aucun modele lourd requis.
+# Pour activer le vrai OCR/STT en production, installer aussi requirements.txt
+# (paddleocr, paddlepaddle, openai-whisper, ...) et definir AI_OCR_PROVIDER=real / AI_STT_PROVIDER=real.
+fastapi
+uvicorn[standard]
+pydantic
+python-multipart
+python-dotenv
+httpx

@@ -1,0 +1,18 @@
+# Contexte de build (racine) — exclure ce qui n'est pas necessaire aux images.
+**/node_modules
+**/dist
+**/.next
+**/build
+**/coverage
+**/.venv
+**/__pycache__
+**/.pytest_cache
+apps/mobile
+**/*.sqlite
+**/*.log
+.git
+.github
+docs
+*.md
+**/test-results
+**/playwright-report

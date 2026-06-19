@@ -1,0 +1,95 @@
+# OpaysBiz — orchestration des services (deploiement KVM mono-hote).
+# Variables sensibles : voir .env (copier depuis .env.example). NE PAS committer .env.
+#
+# Demarrage :  docker compose up -d --build
+# Seeding   :  docker compose exec backend npm run seed:prod
+# Voir docs/deployment_kvm.md pour le guide complet.
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USERNAME:-opaysbiz}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-change_me}
+      POSTGRES_DB: ${DB_DATABASE:-opaysbiz}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-opaysbiz} -d ${DB_DATABASE:-opaysbiz}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks: [opaysbiz]
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--save", "60", "1", "--appendonly", "no"]
+    volumes:
+      - redisdata:/data
+    networks: [opaysbiz]
+
+  backend:
+    build:
+      context: .
+      dockerfile: apps/backend/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      BACKEND_PORT: "3000"
+      DB_TYPE: postgres
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_USERNAME: ${DB_USERNAME:-opaysbiz}
+      DB_PASSWORD: ${DB_PASSWORD:-change_me}
+      DB_DATABASE: ${DB_DATABASE:-opaysbiz}
+      # En production : false + migrations. true accepte au demarrage initial du pilote.
+      DB_SYNCHRONIZE: ${DB_SYNCHRONIZE:-true}
+      DB_SSL: "false"
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?Definir JWT_ACCESS_SECRET}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?Definir JWT_REFRESH_SECRET}
+      AI_SERVICE_URL: http://ai:8000
+      CORS_ORIGIN: ${CORS_ORIGIN:-*}
+      SUPER_ADMIN_PHONE: ${SUPER_ADMIN_PHONE:-+243990000000}
+      SUPER_ADMIN_PASSWORD: ${SUPER_ADMIN_PASSWORD:-change_me}
+      SUPER_ADMIN_NAME: ${SUPER_ADMIN_NAME:-Super Admin OpaysBiz}
+    ports:
+      - "3000:3000"
+    networks: [opaysbiz]
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        # URL PUBLIQUE de l'API, joignable par le navigateur (pas le nom de service Docker).
+        NEXT_PUBLIC_API_URL: ${PUBLIC_API_URL:-http://localhost:3000}
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "3100:3000"
+    networks: [opaysbiz]
+
+  ai:
+    build:
+      context: ./services/ai
+    restart: unless-stopped
+    environment:
+      AI_OCR_PROVIDER: ${AI_OCR_PROVIDER:-mock}
+      AI_STT_PROVIDER: ${AI_STT_PROVIDER:-mock}
+    expose:
+      - "8000"
+    networks: [opaysbiz]
+
+volumes:
+  pgdata:
+  redisdata:
+
+networks:
+  opaysbiz:
+    driver: bridge

@@ -1,4 +1,20 @@
+import 'dart:convert';
+
 import '../../../domain/money.dart';
+
+/// Désérialise une liste de facteurs qui peut arriver soit comme liste JSON
+/// (`/credit-scoring/score`), soit comme chaîne JSON encodée (`factorsJson` de
+/// l'entité demande de crédit).
+List<CreditFactor> factorsFromWire(dynamic raw) {
+  if (raw == null) return const [];
+  final list = raw is String
+      ? (jsonDecode(raw) as List<dynamic>)
+      : raw as List<dynamic>;
+  return list
+      .cast<Map<String, dynamic>>()
+      .map(CreditFactor.fromJson)
+      .toList();
+}
 
 /// Facteur explicable contribuant au score de crédit (miroir du backend).
 ///
@@ -44,7 +60,9 @@ RiskBand riskBandFromWire(String value) {
     case 'high':
       return RiskBand.high;
     default:
-      throw ArgumentError('Bande de risque inconnue: $value');
+      // Valeur inattendue : on retombe sur « risque élevé » plutôt que de
+      // planter la désérialisation.
+      return RiskBand.high;
   }
 }
 
@@ -61,16 +79,14 @@ class CreditScore {
   });
 
   factory CreditScore.fromJson(Map<String, dynamic> json) => CreditScore(
-        score: json['score'] as int,
-        grade: json['grade'] as String,
-        riskBand: riskBandFromWire(json['risk_band'] as String? ?? 'high'),
-        maxLoanMinor: json['max_loan_minor'] as int,
-        recommendedTermDays: json['recommended_term_days'] as int,
+        score: (json['score'] as num?)?.toInt() ?? 0,
+        grade: json['grade'] as String? ?? '—',
+        riskBand: riskBandFromWire(json['riskBand'] as String? ?? 'high'),
+        maxLoanMinor: (json['maxLoanMinor'] as num?)?.toInt() ?? 0,
+        recommendedTermDays:
+            (json['recommendedTermDays'] as num?)?.toInt() ?? 0,
         currency: currencyFromCode(json['currency'] as String? ?? 'USD'),
-        factors: (json['factors'] as List<dynamic>? ?? const [])
-            .cast<Map<String, dynamic>>()
-            .map(CreditFactor.fromJson)
-            .toList(),
+        factors: factorsFromWire(json['factors']),
       );
 
   final int score;
@@ -117,17 +133,16 @@ class LoanApplication {
 
   factory LoanApplication.fromJson(Map<String, dynamic> json) => LoanApplication(
         id: json['id'] as String,
-        requestedAmountMinor: json['requestedAmountMinor'] as int,
+        requestedAmountMinor:
+            (json['requestedAmountMinor'] as num?)?.toInt() ?? 0,
         currency: currencyFromCode(json['currency'] as String? ?? 'USD'),
-        score: json['score'] as int,
-        grade: json['grade'] as String,
-        maxLoanMinor: json['maxLoanMinor'] as int,
-        recommendedTermDays: json['recommendedTermDays'] as int,
+        score: (json['score'] as num?)?.toInt() ?? 0,
+        grade: json['grade'] as String? ?? '—',
+        maxLoanMinor: (json['maxLoanMinor'] as num?)?.toInt() ?? 0,
+        recommendedTermDays:
+            (json['recommendedTermDays'] as num?)?.toInt() ?? 0,
         status: loanStatusFromWire(json['status'] as String),
-        factors: (json['factorsJson'] as List<dynamic>? ?? const [])
-            .cast<Map<String, dynamic>>()
-            .map(CreditFactor.fromJson)
-            .toList(),
+        factors: factorsFromWire(json['factorsJson'] ?? json['factors']),
         createdAt: DateTime.parse(json['createdAt'] as String),
       );
 

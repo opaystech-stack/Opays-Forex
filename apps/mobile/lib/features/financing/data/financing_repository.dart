@@ -19,7 +19,9 @@ class FinancingRepository {
       final res =
           await _api.dio.get<Map<String, dynamic>>('/credit-scoring/score');
       return CreditScore.fromJson(res.data ?? const {});
-    } on Exception {
+    } catch (_) {
+      // Repli déterministe : réseau indisponible OU contrat inattendu
+      // (parsing). On n'affiche jamais d'écran d'erreur bloquant.
       return _stubScore();
     }
   }
@@ -38,7 +40,7 @@ class FinancingRepository {
         },
       );
       return LoanApplication.fromJson(res.data ?? const {});
-    } on Exception {
+    } catch (_) {
       return _stubApplication(requestedAmountMinor, currency);
     }
   }
@@ -52,7 +54,7 @@ class FinancingRepository {
           .cast<Map<String, dynamic>>()
           .map(LoanApplication.fromJson)
           .toList();
-    } on Exception {
+    } catch (_) {
       return const [];
     }
   }

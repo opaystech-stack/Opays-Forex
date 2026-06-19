@@ -29,6 +29,32 @@ hors ligne avec synchronisation transparente. C'est le client principal d'OpaysB
    flutter analyze        # very_good_analysis
    ```
 
+## Test d'intégration (flux POS offline-first)
+Le test `integration_test/app_test.dart` simule un **flux utilisateur réel** : connexion →
+ajout de produits au panier → **création d'une vente en mode hors-ligne** (persistée localement
+et mise en file de synchronisation) → **déclenchement de la synchronisation**. Un second
+scénario vérifie le comportement **hors-ligne** (la vente reste en file tant que le réseau est
+indisponible).
+
+Les dépendances réseau (authentification, synchronisation) sont injectées via Riverpod et
+**surchargées par des doubles** dans le test, afin qu'il s'exécute sans backend.
+
+Pré-requis : un **émulateur Android démarré** ou un **appareil physique** branché (le package
+`integration_test` exécute le scénario sur un vrai moteur Flutter).
+
+```powershell
+# Lister les appareils/émulateurs disponibles
+flutter devices
+
+# Lancer le test d'intégration sur l'appareil/émulateur connecté
+flutter test integration_test/app_test.dart
+
+# (Optionnel) cibler un appareil précis
+flutter test integration_test/app_test.dart -d emulator-5554
+```
+> Sur poste de dev sans appareil, `flutter analyze` valide la compilation du test ; l'exécution
+> du scénario nécessite un émulateur/appareil.
+
 ## Structure (Clean Architecture)
 ```
 lib/

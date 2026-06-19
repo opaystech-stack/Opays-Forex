@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'features/auth/presentation/login_screen.dart';
 import 'features/financing/presentation/financing_screen.dart';
 import 'features/insurance/presentation/insurance_screen.dart';
+import 'features/pos/presentation/pos_screen.dart';
 import 'features/profile/presentation/country_screen.dart';
 import 'features/subscription/presentation/subscription_screen.dart';
 
@@ -23,12 +25,14 @@ class OpaysBizApp extends StatelessWidget {
         colorSchemeSeed: const Color(0xFF0F2A36),
       ),
       routes: {
+        '/pos': (_) => const PosScreen(),
+        '/home': (_) => const _HomeScreen(),
         '/financing': (_) => const FinancingScreen(),
         '/insurance': (_) => const InsuranceScreen(),
         '/country': (_) => const CountryScreen(),
         '/subscription': (_) => const SubscriptionScreen(),
       },
-      home: const _HomeScreen(),
+      home: const LoginScreen(),
     );
   }
 }
@@ -46,10 +50,16 @@ class _HomeScreen extends StatelessWidget {
           Padding(
             padding: EdgeInsets.symmetric(vertical: 16),
             child: Text(
-              'OpaysBiz — services financiers (Phase 11).\n'
+              'OpaysBiz — votre commerce, simplement.\n'
               'Parlez. Vendez. Gérez.',
               textAlign: TextAlign.center,
             ),
+          ),
+          _NavTile(
+            icon: Icons.point_of_sale,
+            title: 'Caisse',
+            subtitle: 'Vente rapide (offline-first)',
+            route: '/pos',
           ),
           _NavTile(
             icon: Icons.savings_outlined,

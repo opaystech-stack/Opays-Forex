@@ -1,9 +1,11 @@
 'use client';
 
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { api, setToken } from '../../lib/api';
 
 export default function LoginPage() {
+  const router = useRouter();
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [message, setMessage] = useState<string | null>(null);
@@ -16,7 +18,9 @@ export default function LoginPage() {
     try {
       const res = await api.login(phone, password);
       setToken(res.accessToken);
-      setMessage('Connecté. Vous pouvez accéder au tableau de bord.');
+      setMessage('Connecté. Redirection vers le tableau de bord…');
+      // Connexion réussie → redirection vers le tableau de bord.
+      router.push('/');
     } catch (err) {
       setMessage(`Échec de connexion : ${(err as Error).message}`);
     } finally {

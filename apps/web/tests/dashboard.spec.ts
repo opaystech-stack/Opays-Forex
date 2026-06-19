@@ -12,7 +12,7 @@ test.describe('Tableau de bord', () => {
       window.localStorage.setItem('opb_token', token as string);
     }, user.token);
 
-    await page.goto('/');
+    await page.goto('/dashboard');
 
     await expect(page.getByRole('heading', { name: 'Tableau de bord' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Ventes du jour' })).toBeVisible();

@@ -17,8 +17,8 @@ test.describe('Connexion', () => {
     await page.getByPlaceholder('Mot de passe').fill(user.password);
     await page.getByRole('button', { name: 'Se connecter' }).click();
 
-    // Connexion réussie → redirection vers le tableau de bord (/).
-    await page.waitForURL('**/');
+    // Connexion réussie → redirection vers le tableau de bord (/dashboard).
+    await page.waitForURL('**/dashboard');
     await expect(page.getByRole('heading', { name: 'Tableau de bord' })).toBeVisible();
   });
 

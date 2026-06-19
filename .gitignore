@@ -75,6 +75,11 @@ uploads/
 coverage/
 .nyc_output/
 
+# Playwright (rapports & artefacts ; navigateurs installés hors repo)
+playwright-report/
+test-results/
+.playwright/
+
 # Divers temporaires
 tmp/
 .tmp/

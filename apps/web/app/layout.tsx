@@ -1,31 +1,18 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import './globals.css';
+import AppShell from './components/AppShell';
 
 export const metadata: Metadata = {
-  title: 'OpaysBiz',
-  description: 'Gestion commerciale intelligente — OpaysBiz',
+  title: 'OpaysBiz — Gestion commerciale intelligente',
+  description:
+    'OpaysBiz : le SaaS de gestion commerciale offline-first et connecté à l\'IA pour les commerçants d\'Afrique. Parlez. Vendez. Gérez.',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="fr">
       <body>
-        <header className="opb-header">
-          <strong>OpaysBiz</strong>
-          <nav className="opb-nav">
-            <Link href="/">Tableau de bord</Link>
-            <Link href="/products">Produits</Link>
-            <Link href="/assistant">Assistant</Link>
-            <Link href="/financing">Financement</Link>
-            <Link href="/admin">Admin</Link>
-            <Link href="/platform">Plateforme</Link>
-            <Link href="/developers">Développeurs</Link>
-            <Link href="/settings">Paramètres</Link>
-            <Link href="/login">Connexion</Link>
-          </nav>
-        </header>
-        <main className="opb-container">{children}</main>
+        <AppShell>{children}</AppShell>
       </body>
     </html>
   );

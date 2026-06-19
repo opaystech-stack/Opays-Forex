@@ -1,77 +1,324 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { api, formatMoney } from '../lib/api';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { getToken } from '../lib/api';
+import styles from './landing.module.css';
 
-interface Dashboard {
-  todaySalesMinor: number;
-  todaySalesCount: number;
-  lowStockCount: number;
-  topProducts: Array<{ productId: string; name: string; quantity: number }>;
+const FEATURES = [
+  {
+    icon: '🛒',
+    title: 'Ventes & Stocks',
+    text: 'Encaissez en moins de 10 secondes et suivez votre stock en temps réel (valorisation FIFO/CMUP).',
+  },
+  {
+    icon: '📶',
+    title: 'Hors-ligne d\'abord',
+    text: 'Tout fonctionne sans Internet. Vos données se synchronisent automatiquement dès que le réseau revient.',
+  },
+  {
+    icon: '💬',
+    title: 'WhatsApp & IA',
+    text: 'Facturez sur WhatsApp, dictez vos ventes à la voix et laissez l\'OCR lire vos factures.',
+  },
+  {
+    icon: '🏪',
+    title: 'Multi-boutiques',
+    text: 'Pilotez plusieurs magasins, vos employés et leurs rôles depuis un seul tableau de bord.',
+  },
+];
+
+const STEPS = [
+  {
+    title: 'Créez votre profil',
+    text: 'Inscrivez-vous avec votre numéro de téléphone en quelques secondes.',
+  },
+  {
+    title: 'Configurez vos boutiques',
+    text: 'Ajoutez vos produits, vos magasins et invitez vos employés.',
+  },
+  {
+    title: 'Vendez & synchronisez',
+    text: 'Vendez même sans réseau ; la synchronisation se fait toute seule, en toute transparence.',
+  },
+];
+
+interface Plan {
+  name: string;
+  tag?: string;
+  price: string;
+  period: string;
+  featured?: boolean;
+  features: string[];
 }
 
-export default function DashboardPage() {
-  const [data, setData] = useState<Dashboard | null>(null);
-  const [forecast, setForecast] = useState<number[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
+const PLANS: Plan[] = [
+  {
+    name: 'Free',
+    price: '0 $',
+    period: '/ mois',
+    features: [
+      '1 boutique',
+      '2 utilisateurs',
+      'Ventes, stock & clients',
+      'Factures & tableau de bord',
+    ],
+  },
+  {
+    name: 'Pro',
+    tag: 'Le plus populaire',
+    price: '29 $',
+    period: '/ mois',
+    featured: true,
+    features: [
+      "Jusqu'à 5 boutiques",
+      "Jusqu'à 15 utilisateurs",
+      'Multi-boutiques & rapports avancés',
+      'Assistant IA & WhatsApp',
+    ],
+  },
+  {
+    name: 'Enterprise',
+    price: '99 $',
+    period: '/ mois',
+    features: [
+      'Boutiques & utilisateurs illimités',
+      'Agents IA autonomes',
+      'API publique & webhooks',
+      'Services financiers (crédit, assurance)',
+    ],
+  },
+];
+
+export default function LandingPage() {
+  const router = useRouter();
+  const [checking, setChecking] = useState(true);
 
   useEffect(() => {
-    api
-      .dashboard()
-      .then(setData)
-      .catch((e) => setError(e.message));
-    api
-      .forecast(7)
-      .then((f) => setForecast(f.predictions))
-      .catch(() => undefined);
-  }, []);
+    // Visiteur connecté → redirection vers son tableau de bord.
+    if (getToken()) {
+      router.replace('/dashboard');
+      return;
+    }
+    setChecking(false);
+  }, [router]);
 
-  if (error) {
-    return (
-      <p className="opb-error">
-        Impossible de charger le tableau de bord. Connectez-vous d&apos;abord. ({error})
-      </p>
-    );
-  }
-
-  if (!data) {
-    return <p>Chargement…</p>;
+  if (checking) {
+    return null;
   }
 
   return (
-    <section>
-      <h1>Tableau de bord</h1>
-      <div className="opb-grid">
-        <div className="opb-card">
-          <h3>Ventes du jour</h3>
-          <div className="opb-kpi">{formatMoney(data.todaySalesMinor)}</div>
+    <div className={styles.page}>
+      {/* Navbar */}
+      <header className={styles.nav}>
+        <div className={styles.brand}>
+          Opays<span>Biz</span>
         </div>
-        <div className="opb-card">
-          <h3>Transactions</h3>
-          <div className="opb-kpi">{data.todaySalesCount}</div>
+        <nav className={styles.navLinks}>
+          <a href="#features">Fonctionnalités</a>
+          <a href="#how">Comment ça marche</a>
+          <a href="#pricing">Tarifs</a>
+        </nav>
+        <div className={styles.navActions}>
+          <Link href="/login" className={styles.btnGhost}>
+            Se connecter
+          </Link>
+          <Link href="/register" className={styles.btnPrimary}>
+            Essayer gratuitement
+          </Link>
         </div>
-        <div className="opb-card">
-          <h3>Alertes stock</h3>
-          <div className="opb-kpi">{data.lowStockCount}</div>
-        </div>
-        <div className="opb-card">
-          <h3>Prévision (7 j)</h3>
-          <div className="opb-kpi">
-            {forecast ? formatMoney(forecast.reduce((a, b) => a + b, 0)) : '—'}
+      </header>
+
+      {/* Hero */}
+      <section className={styles.hero}>
+        <div className={styles.heroBlob} aria-hidden="true" />
+        <div>
+          <span className={styles.badge}>★ Nouveau · Gestion commerciale intelligente</span>
+          <h1 className={styles.heroTitle}>
+            Gérez votre commerce <em>aussi simplement qu&apos;un message WhatsApp</em>
+          </h1>
+          <p className={styles.heroSubtitle}>
+            OpaysBiz est le SaaS de gestion commerciale <strong>offline-first</strong> et{' '}
+            <strong>connecté à l&apos;IA</strong> pour les commerçants d&apos;Afrique. Parlez.
+            Vendez. Gérez. OpaysBiz s&apos;occupe du reste.
+          </p>
+          <div className={styles.heroCtas}>
+            <Link href="/register" className={`${styles.btnPrimary} ${styles.btnLg}`}>
+              Essayer gratuitement
+            </Link>
+            <a href="#how" className={`${styles.btnGhost} ${styles.btnLg}`}>
+              Voir la démo
+            </a>
+          </div>
+          <div className={styles.heroStats}>
+            <div className={styles.heroStat}>
+              <strong>100%</strong>
+              <span>Hors-ligne</span>
+            </div>
+            <div className={styles.heroStat}>
+              <strong>&lt; 10 s</strong>
+              <span>Pour une vente</span>
+            </div>
+            <div className={styles.heroStat}>
+              <strong>+80%</strong>
+              <span>De saisie en moins</span>
+            </div>
           </div>
         </div>
-      </div>
 
-      <h2 style={{ marginTop: 24 }}>Top produits (30 j)</h2>
-      <ul className="opb-list">
-        {data.topProducts.length === 0 && <li>Aucune vente récente.</li>}
-        {data.topProducts.map((p) => (
-          <li key={p.productId}>
-            <span>{p.name}</span>
-            <strong>{p.quantity}</strong>
-          </li>
-        ))}
-      </ul>
-    </section>
+        {/* Mockup téléphone (interface mobile) */}
+        <div className={styles.phoneWrap}>
+          <div className={styles.phone}>
+            <div className={styles.phoneNotch} />
+            <div className={styles.phoneScreen}>
+              <div className={styles.phoneTop}>
+                <small>Boutique Demo · aujourd&apos;hui</small>
+                <h4>Tableau de bord</h4>
+              </div>
+              <div className={styles.phoneKpi}>
+                <b>1 250,00 $</b>
+                <span>Ventes du jour</span>
+              </div>
+              <div className={styles.phoneRow}>
+                <span>Tissu wax (6 yards)</span>
+                <span>+25,00 $</span>
+              </div>
+              <div className={styles.phoneRow}>
+                <span>Collier en perles</span>
+                <span>+45,00 $</span>
+              </div>
+              <div className={styles.phoneRow}>
+                <span>Sac brodé</span>
+                <span>+80,00 $</span>
+              </div>
+              <div className={styles.phoneRow}>
+                <span>Synchronisation</span>
+                <span>✓ à jour</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Fonctionnalités */}
+      <section id="features" className={styles.section}>
+        <div className={styles.sectionHead}>
+          <span className={styles.kicker}>Fonctionnalités</span>
+          <h2 className={styles.sectionTitle}>Tout votre commerce, dans votre poche</h2>
+          <p className={styles.sectionLead}>
+            Une plateforme pensée pour les réalités du terrain : réseau intermittent, batterie
+            limitée, et besoin d&apos;aller vite.
+          </p>
+        </div>
+        <div className={styles.features}>
+          {FEATURES.map((f) => (
+            <article key={f.title} className={styles.featureCard}>
+              <div className={styles.featureIcon} aria-hidden="true">
+                {f.icon}
+              </div>
+              <h3>{f.title}</h3>
+              <p>{f.text}</p>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      {/* Comment ça marche */}
+      <section id="how" className={`${styles.section} ${styles.sectionAlt}`}>
+        <div className={styles.sectionHead}>
+          <span className={styles.kicker}>Comment ça marche</span>
+          <h2 className={styles.sectionTitle}>Démarrez en trois étapes</h2>
+        </div>
+        <div className={styles.howGrid}>
+          <div className={styles.steps}>
+            {STEPS.map((s, i) => (
+              <div key={s.title} className={styles.step}>
+                <div className={styles.stepNum}>{i + 1}</div>
+                <div>
+                  <h4>{s.title}</h4>
+                  <p>{s.text}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+          <div className={styles.videoCard}>
+            <button className={styles.playBtn} type="button" aria-label="Lire la démo">
+              <span />
+            </button>
+          </div>
+        </div>
+      </section>
+
+      {/* Tarifs */}
+      <section id="pricing" className={styles.section}>
+        <div className={styles.sectionHead}>
+          <span className={styles.kicker}>Tarifs</span>
+          <h2 className={styles.sectionTitle}>Un plan pour chaque étape</h2>
+          <p className={styles.sectionLead}>
+            Commencez gratuitement, passez à la vitesse supérieure quand vous grandissez.
+          </p>
+        </div>
+        <div className={styles.pricing}>
+          {PLANS.map((plan) => (
+            <div
+              key={plan.name}
+              className={`${styles.priceCard} ${plan.featured ? styles.priceFeatured : ''}`}
+            >
+              {plan.tag && <span className={styles.priceTag}>{plan.tag}</span>}
+              <h3 className={styles.priceName}>{plan.name}</h3>
+              <p className={styles.priceAmount}>
+                {plan.price} <small>{plan.period}</small>
+              </p>
+              <ul className={styles.priceList}>
+                {plan.features.map((feat) => (
+                  <li key={feat}>{feat}</li>
+                ))}
+              </ul>
+              <Link
+                href="/register"
+                className={plan.featured ? styles.btnGhost : styles.btnPrimary}
+                style={plan.featured ? { background: '#fff', color: 'var(--opb-primary)' } : undefined}
+              >
+                Choisir {plan.name}
+              </Link>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Footer */}
+      <footer className={styles.footer}>
+        <div className={styles.footerInner}>
+          <div className={styles.footerBrand}>
+            <div className={styles.brand} style={{ color: '#fff' }}>
+              Opays<span>Biz</span>
+            </div>
+            <p>Parlez. Vendez. Gérez. OpaysBiz s&apos;occupe du reste.</p>
+          </div>
+          <div className={styles.footerCol}>
+            <h5>Produit</h5>
+            <a href="#features">Fonctionnalités</a>
+            <a href="#pricing">Tarifs</a>
+            <Link href="/login">Se connecter</Link>
+          </div>
+          <div className={styles.footerCol}>
+            <h5>Entreprise</h5>
+            <a href="#how">Comment ça marche</a>
+            <a href="#">À propos</a>
+            <a href="#">Contact</a>
+          </div>
+          <div className={styles.footerCol}>
+            <h5>Légal</h5>
+            <a href="#">Conditions d&apos;utilisation</a>
+            <a href="#">Confidentialité</a>
+            <a href="#">Mentions légales</a>
+          </div>
+        </div>
+        <div className={styles.footerBottom}>
+          © {new Date().getFullYear()} OpaysBiz · opays.io — Tous droits réservés.
+        </div>
+      </footer>
+    </div>
   );
 }

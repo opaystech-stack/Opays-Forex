@@ -42,6 +42,11 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ phone, password }),
     }),
+  register: (body: { businessName: string; name: string; phone: string; password: string }) =>
+    request<{ accessToken: string }>('/auth/register', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
   dashboard: () =>
     request<{
       todaySalesMinor: number;

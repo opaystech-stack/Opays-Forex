@@ -20,7 +20,7 @@ export default function LoginPage() {
       setToken(res.accessToken);
       setMessage('Connecté. Redirection vers le tableau de bord…');
       // Connexion réussie → redirection vers le tableau de bord.
-      router.push('/');
+      router.push('/dashboard');
     } catch (err) {
       setMessage(`Échec de connexion : ${(err as Error).message}`);
     } finally {

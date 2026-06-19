@@ -34,9 +34,15 @@ async function bootstrap() {
   SwaggerModule.setup('docs', app, document);
 
   const port = Number(process.env.BACKEND_PORT ?? 3000);
-  await app.listen(port);
+  // Écoute sur 0.0.0.0 (toutes les interfaces) pour que les appareils du
+  // réseau Wi-Fi (téléphones de test) puissent joindre l'API, pas seulement
+  // localhost.
+  const host = process.env.BACKEND_HOST ?? '0.0.0.0';
+  await app.listen(port, host);
   // eslint-disable-next-line no-console
-  console.log(`OpaysBiz backend démarré sur http://localhost:${port} (docs: /docs)`);
+  console.log(
+    `OpaysBiz backend démarré sur http://${host}:${port} (docs: /docs)`,
+  );
 }
 
 bootstrap();

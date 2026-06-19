@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -40,10 +41,39 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       if (mounted) {
         await Navigator.of(context).pushReplacementNamed('/pos');
       }
-    } on Exception catch (e) {
-      if (mounted) setState(() => _error = 'Echec de connexion: $e');
+    } on DioException catch (e) {
+      if (mounted) setState(() => _error = _messageForDioError(e));
+    } catch (_) {
+      // Filet de sécurité : aucune erreur ne doit échouer silencieusement.
+      if (mounted) {
+        setState(() => _error =
+            'Une erreur inattendue est survenue. Veuillez réessayer.');
+      }
     } finally {
       if (mounted) setState(() => _submitting = false);
+    }
+  }
+
+  /// Traduit une [DioException] en message utilisateur clair (français).
+  String _messageForDioError(DioException e) {
+    switch (e.type) {
+      case DioExceptionType.connectionTimeout:
+      case DioExceptionType.sendTimeout:
+      case DioExceptionType.receiveTimeout:
+      case DioExceptionType.connectionError:
+        return 'Impossible de joindre le serveur. '
+            'Vérifiez votre connexion réseau.';
+      case DioExceptionType.badResponse:
+        if (e.response?.statusCode == 401) {
+          return 'Numéro de téléphone ou mot de passe incorrect';
+        }
+        return 'Erreur du serveur (${e.response?.statusCode ?? '??'}). '
+            'Veuillez réessayer.';
+      case DioExceptionType.badCertificate:
+      case DioExceptionType.cancel:
+      case DioExceptionType.unknown:
+        return 'Impossible de joindre le serveur. '
+            'Vérifiez votre connexion réseau.';
     }
   }
 

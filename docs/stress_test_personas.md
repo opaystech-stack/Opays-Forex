@@ -194,3 +194,87 @@ peu parlants pour le persona.
 > Bonne nouvelle : le **cloisonnement multi-tenant REST** et la **robustesse des clés d'API** sont
 > solides. Le risque le plus sérieux n'est pas une fuite inter-tenant mais l'**intégrité du chemin
 > de synchronisation** (2.2), à corriger avant l'ouverture large du canal offline et du micro-crédit.
+
+> **Mise à jour** : la faille 2.2 a été **corrigée** — `sync.service.ts` valide désormais
+> l'appartenance des produits au tenant et **recalcule les totaux côté serveur** (statut
+> `rejected` pour les produits hors tenant / ventes invalides ; `needsReview` si les totaux
+> client divergent). Couvert par 3 tests e2e (`sync.e2e-spec.ts`).
+
+---
+
+## 🧑‍🏭 Persona 4 — Le réfractaire à la saisie de données
+
+*Profil : ne veut **rien saisir**. Il vend, il parle, il photographie une facture — et le système
+doit se débrouiller. Tout temps passé à « configurer » est du temps perdu pour lui.*
+
+### 4.1 🔴 Vente à la volée d'un produit non enregistré (organic cold start)
+**Constat (code)** : `SalesService.create` (`sales/sales.service.ts`) **exige** que chaque
+`productId` existe déjà dans le tenant (`find … In(ids), tenantId` → 404 sinon) **et** vérifie le
+stock disponible (rejet si insuffisant). Idem côté sync durci (rejet si produit inconnu). Le tunnel
+WhatsApp (`matchItems`) laisse les articles non rapprochés en `matched:false` et **bloque la
+confirmation**. Conséquence : un commerçant qui démarre **catalogue vide** ne peut **rien vendre**
+tant qu'il n'a pas saisi ses produits → **blocage total au démarrage**.
+
+**Correction proposée (création à la volée)** :
+1. Nouveau mode `POST /sales` avec lignes **« ad hoc »** : si la ligne fournit un `productName`
+   (et pas de `productId` connu), le service **crée le produit à la volée** dans une transaction
+   (SKU auto `QUICK-xxxx`, prix = prix de vente saisi/dicté, `lowStockThreshold=0`) **avant** de
+   poser la vente.
+2. **Autoriser le stock négatif** pour ces ventes rapides (drapeau `allowNegativeStock` au niveau
+   tenant/plan) : on enregistre quand même un mouvement `OUT`, le stock devient négatif et est
+   **marqué `needsReview`** → l'utilisateur régularisera plus tard (réception fournisseur). La vente
+   ne doit JAMAIS être bloquée (pilier simplicité radicale + offline-first).
+3. **Offline-first** : côté mobile, ce produit créé à la volée part dans la file `pending_sync`
+   (entité `product` + `sale` + `stock_movement`) ; le serveur durci l'accepte car le produit est
+   poussé **avant** la vente dans le même lot (ordre déjà respecté par le `push`).
+4. Garde-fou anti-doublon : dédoublonnage flou des produits « quick » par nom normalisé lors d'une
+   passe de nettoyage (fusion proposée, jamais automatique destructive).
+
+### 4.2 🟠 Ingestion IA de factures fournisseur (photo / PDF / Excel)
+**Constat (code)** : `services/ai` expose déjà `POST /ocr/invoice` derrière `OcrProvider`
+(PaddleOCR en import paresseux, mock par défaut), mais la sortie **n'alimente pas** le catalogue ni
+le stock : il n'existe **aucun pipeline** OCR → produits/mouvements. Le `MockOcrProvider` renvoie une
+structure non branchée sur `ProductsService`/`StockService`.
+
+**Correction proposée (pipeline d'ingestion)** :
+1. **Extraction structurée** : `OcrProvider.extract_invoice` retourne des lignes
+   `{libellé, quantité, prix_unitaire, montant}` ; un **NLU de normalisation** (réutiliser/étendre
+   `nlu.py`) nettoie les libellés et déduit les quantités/prix.
+2. **Endpoint backend** `POST /ai/invoice/ingest` (NestJS) : pour chaque ligne extraite,
+   **rapprocher** du catalogue (réutiliser `matchItems`) ; si trouvé → **mouvement `IN`** au coût
+   facturé (met à jour la valorisation CMUP/FIFO) ; sinon → **création produit à la volée** + `IN`.
+3. **Validation humaine légère** : présenter un **récapitulatif pré-rempli** (écran de confirmation
+   1 clic) avant d'appliquer — l'utilisateur corrige seulement les exceptions, ne saisit rien.
+4. **Excel/CSV** : même pipeline via un parseur tabulaire (sans OCR) pour les fournisseurs qui
+   envoient des fichiers.
+5. **Offline** : OCR léger on-device (ML Kit, déjà au steering) pour une pré-extraction sans réseau ;
+   l'OCR serveur (PaddleOCR) affine en ligne.
+
+### 4.3 🟠 Recherche floue offline (Drift/SQLite) pour le rapprochement vocal
+**Constat (code)** : le rapprochement actuel (`order-parser.matchItems`) tourne **côté serveur** sur
+un **recouvrement exact de mots normalisés** (sensible aux fautes/transcriptions imparfaites) et
+n'existe **pas** côté mobile. Or le persona est souvent **hors-ligne** : il faut une recherche
+**locale et tolérante aux fautes** dans la base Drift (`Products`).
+
+**Correction proposée (fuzzy local)** :
+1. **Index de recherche local** : ajouter une **table FTS5** (SQLite full-text) ou une colonne
+   `nameNormalized` (minuscule, sans accents, sans pluriel) indexée dans Drift, alimentée à chaque
+   upsert produit.
+2. **Distance d'édition** : implémenter un **trigram / Levenshtein** Dart pur (`features/catalog/
+   domain/fuzzy_match.dart`, testable) pour classer les candidats par similarité ; seuil + top-N.
+3. **Désambiguïsation** (lien avec 1.2) : si plusieurs candidats proches, **proposer une liste**
+   (vocale ou visuelle) plutôt qu'un choix arbitraire ; si aucun candidat > seuil, proposer la
+   **création à la volée** (4.1).
+4. **Phonétique FR** (optionnel V2) : un Soundex/Metaphone adapté au français pour gérer les
+   homophones captés au micro (« pagne »/« pain »).
+
+### Récap Persona 4
+| # | Sévérité | Besoin | Solution |
+|---|----------|--------|----------|
+| 4.1 | 🔴 | Vendre sans catalogue | Création produit à la volée + stock négatif `needsReview`, offline-first |
+| 4.2 | 🟠 | Zéro saisie fournisseur | Pipeline OCR/NLU → catalogue + mouvements `IN`, confirmation 1 clic |
+| 4.3 | 🟠 | Match vocal imparfait offline | Recherche floue locale (FTS5 + Levenshtein), désambiguïsation |
+
+> Ces trois axes prolongent la correction 2.2 : la **création à la volée** s'appuie sur un chemin
+> de sync désormais **fiable** (produit poussé avant la vente, totaux recalculés), ce qui permet
+> d'ouvrir l'« organic cold start » sans rouvrir la faille d'intégrité.

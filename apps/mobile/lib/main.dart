@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'features/financing/presentation/financing_screen.dart';
 import 'features/insurance/presentation/insurance_screen.dart';
 import 'features/profile/presentation/country_screen.dart';
+import 'features/subscription/presentation/subscription_screen.dart';
 
 void main() {
   runApp(const ProviderScope(child: OpaysBizApp()));
@@ -25,6 +26,7 @@ class OpaysBizApp extends StatelessWidget {
         '/financing': (_) => const FinancingScreen(),
         '/insurance': (_) => const InsuranceScreen(),
         '/country': (_) => const CountryScreen(),
+        '/subscription': (_) => const SubscriptionScreen(),
       },
       home: const _HomeScreen(),
     );
@@ -66,6 +68,12 @@ class _HomeScreen extends StatelessWidget {
             title: 'Pays & préférences',
             subtitle: 'Pays / langue / devise',
             route: '/country',
+          ),
+          _NavTile(
+            icon: Icons.workspace_premium_outlined,
+            title: 'Abonnement',
+            subtitle: 'Plan, quotas & fonctionnalités',
+            route: '/subscription',
           ),
         ],
       ),

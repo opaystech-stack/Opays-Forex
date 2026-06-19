@@ -1,10 +1,12 @@
 import { Body, Controller, Get, HttpCode, Param, Post } from '@nestjs/common';
 import { Roles, TenantId } from '../common/auth/decorators';
 import { Role } from '../common/auth/roles.enum';
+import { RequiresFeature } from '../subscriptions/feature.decorator';
 import { AgentsService } from './agents.service';
 import { ToggleAgentDto } from './dto/agent.dto';
 
 @Controller('agents')
+@RequiresFeature('ai_agents')
 export class AgentsController {
   constructor(private readonly agents: AgentsService) {}
 

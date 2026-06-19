@@ -1,10 +1,12 @@
 import { Body, Controller, Get, Param, Post } from '@nestjs/common';
 import { Roles, TenantId } from '../common/auth/decorators';
 import { Role } from '../common/auth/roles.enum';
+import { RequiresFeature } from '../subscriptions/feature.decorator';
 import { QuoteDto, SubscribeDto } from './dto/insurance.dto';
 import { InsuranceService } from './insurance.service';
 
 @Controller('insurance')
+@RequiresFeature('financial_services')
 export class InsuranceController {
   constructor(private readonly insurance: InsuranceService) {}
 

@@ -1,11 +1,13 @@
 import { Body, Controller, Get, HttpCode, Param, Post, Query } from '@nestjs/common';
 import { Roles, TenantId } from '../common/auth/decorators';
 import { Role } from '../common/auth/roles.enum';
+import { RequiresFeature } from '../subscriptions/feature.decorator';
 import { InboundMessageDto } from './dto/whatsapp.dto';
 import { WhatsAppFunnelService } from './whatsapp-funnel.service';
 import { WhatsAppOrderStatus } from './whatsapp-order.entity';
 
 @Controller('whatsapp')
+@RequiresFeature('whatsapp')
 export class WhatsAppController {
   constructor(private readonly funnel: WhatsAppFunnelService) {}
 

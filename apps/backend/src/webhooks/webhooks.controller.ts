@@ -1,10 +1,12 @@
 import { Body, Controller, Get, HttpCode, Param, Post } from '@nestjs/common';
 import { Roles, TenantId } from '../common/auth/decorators';
 import { Role } from '../common/auth/roles.enum';
+import { RequiresFeature } from '../subscriptions/feature.decorator';
 import { CreateWebhookDto, ToggleWebhookDto } from './dto/webhook.dto';
 import { WebhooksService } from './webhooks.service';
 
 @Controller('webhooks')
+@RequiresFeature('webhooks')
 export class WebhooksController {
   constructor(private readonly webhooks: WebhooksService) {}
 

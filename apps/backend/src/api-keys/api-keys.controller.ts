@@ -9,6 +9,7 @@ import {
 } from '@nestjs/common';
 import { Public, Roles, TenantId } from '../common/auth/decorators';
 import { Role } from '../common/auth/roles.enum';
+import { RequiresFeature } from '../subscriptions/feature.decorator';
 import { ProductsService } from '../products/products.service';
 import { ApiKeyGuard } from './api-key.guard';
 import { ApiKeysService } from './api-keys.service';
@@ -16,6 +17,7 @@ import { CreateApiKeyDto } from './dto/api-key.dto';
 
 /** Gestion des clés d'API par le commerçant (authentification JWT). */
 @Controller('api-keys')
+@RequiresFeature('public_api')
 export class ApiKeysController {
   constructor(private readonly apiKeys: ApiKeysService) {}
 

@@ -23,11 +23,14 @@ import { InvoicesModule } from './invoices/invoices.module';
 import { MarketplaceModule } from './marketplace/marketplace.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { OrderLinksModule } from './order-links/order-links.module';
+import { PlatformAdminModule } from './platform-admin/platform-admin.module';
 import { ProductsModule } from './products/products.module';
 import { ReferenceModule } from './reference/reference.module';
 import { SalesModule } from './sales/sales.module';
 import { StockModule } from './stock/stock.module';
 import { StoresModule } from './stores/stores.module';
+import { SubscriptionsModule } from './subscriptions/subscriptions.module';
+import { FeatureGuard } from './subscriptions/feature.guard';
 import { SyncModule } from './sync/sync.module';
 import { TransfersModule } from './transfers/transfers.module';
 import { WebhooksModule } from './webhooks/webhooks.module';
@@ -81,11 +84,14 @@ import { WhatsAppModule } from './whatsapp/whatsapp.module';
     OrderLinksModule,
     ApiKeysModule,
     WebhooksModule,
+    SubscriptionsModule,
+    PlatformAdminModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: ThrottlerGuard },
     { provide: APP_GUARD, useClass: JwtAuthGuard },
     { provide: APP_GUARD, useClass: RolesGuard },
+    { provide: APP_GUARD, useClass: FeatureGuard },
   ],
 })
 export class AppModule implements NestModule {

@@ -1,10 +1,12 @@
 import { Body, Controller, Get, Post } from '@nestjs/common';
 import { Roles, TenantId } from '../common/auth/decorators';
 import { Role } from '../common/auth/roles.enum';
+import { RequiresFeature } from '../subscriptions/feature.decorator';
 import { CreditScoringService } from './credit-scoring.service';
 import { CreateLoanApplicationDto } from './dto/credit-scoring.dto';
 
 @Controller('credit-scoring')
+@RequiresFeature('financial_services')
 export class CreditScoringController {
   constructor(private readonly creditScoring: CreditScoringService) {}
 

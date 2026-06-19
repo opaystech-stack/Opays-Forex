@@ -2,6 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { randomUUID } from 'node:crypto';
 import { Repository } from 'typeorm';
+import { SubscriptionsService } from '../subscriptions/subscriptions.service';
 import { CreateStoreDto, UpdateStoreDto } from './dto/store.dto';
 import { StoreEntity } from './store.entity';
 
@@ -10,9 +11,12 @@ export class StoresService {
   constructor(
     @InjectRepository(StoreEntity)
     private readonly repo: Repository<StoreEntity>,
+    private readonly subscriptions: SubscriptionsService,
   ) {}
 
-  create(tenantId: string, dto: CreateStoreDto): Promise<StoreEntity> {
+  async create(tenantId: string, dto: CreateStoreDto): Promise<StoreEntity> {
+    // Quota de boutiques selon le plan d'abonnement (multi-boutiques = fonctionnalité payante).
+    await this.subscriptions.assertStoreQuota(tenantId);
     return this.repo.save(
       this.repo.create({
         id: randomUUID(),

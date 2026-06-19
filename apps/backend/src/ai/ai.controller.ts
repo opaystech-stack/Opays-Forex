@@ -9,10 +9,12 @@ import {
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { TenantId } from '../common/auth/decorators';
+import { RequiresFeature } from '../subscriptions/feature.decorator';
 import { AI_PROVIDER, AiProvider, UploadedFileLike } from './ai-provider';
 import { AssistantAskDto, VoiceSaleDto } from './dto/assistant.dto';
 
 @Controller('ai')
+@RequiresFeature('ai_assistant')
 export class AiController {
   constructor(@Inject(AI_PROVIDER) private readonly ai: AiProvider) {}
 

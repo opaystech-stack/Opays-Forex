@@ -21,7 +21,7 @@ jamais `--watch`).
 
 ## Tasks
 
-- [-] 1. Établir la base de référence et l'outillage du processus
+- [x] 1. Établir la base de référence et l'outillage du processus
   - Exécuter `npm run typecheck` puis `npm test` dans `apps/mobile` (PowerShell, run once, séparateur `;`) et consigner l'Etat_Reference_Tests observé : 104 suites, 471 passed, 0 failed, nombre de skip de référence, sortie 0.
   - Créer un commit d'ancrage propre (arbre de travail vierge) servant de point de restauration du premier Lot.
   - Vérifier la disponibilité des outils de détection : `npx ts-prune`, `npx depcheck`, recherche de références (ripgrep/grep) ; documenter la commande exacte de chacun.
@@ -29,22 +29,22 @@ jamais `--watch`).
   - _Requirements: 8.1, 8.2, 8.7, 1.5_
 
 - [ ] 2. Poser les filets de sécurité par property-based tests (invariants à préserver)
-  - [ ]* 2.1 Vérifier/compléter le property test des validateurs OHADA
+  - [x]* 2.1 Vérifier/compléter le property test des validateurs OHADA
     - **Property 1: Validateurs OHADA — bornes exactes et distinction préservées**
     - Dans `apps/mobile/src/domain/money.property.test.ts`, garantir un test fast-check (`numRuns: 100`) couvrant entiers, flottants, négatifs, hors plage, `NaN`, `Infinity` ; asserter que `isValidAmount(n)` ⟺ entier ∈ [1, 999 999 999 999], `isValidAmountMinor(n)` ⟺ entier ∈ [0, 999 999 999 999], et la divergence exacte en `n = 0`.
     - Tag : `// Feature: mobile-code-cleanup, Property 1: ...` ; ne pas remplacer les tests OHADA existants.
     - **Validates: Requirements 2.4, 2.5, 5.4**
-  - [ ]* 2.2 Vérifier/compléter le property test d'arithmétique monétaire et de formatage
+  - [x]* 2.2 Vérifier/compléter le property test d'arithmétique monétaire et de formatage
     - **Property 2: Arithmétique monétaire non signée et formatage préservant l'entier**
     - Dans un `apps/mobile/src/domain/*.node.test.ts` (ex. `money.property.test.ts` / `__tests__/add-money.property.test.ts`), asserter (`numRuns: 100`) : `addMoney`/`subMoney` jamais négatifs (`subMoney` lève sous zéro), `mulMoney` rejette `qty < 0`, arithmétique inter-devises rejetée, et `formatAmountMinor` préserve exactement l'entier source (chiffres sans séparateurs == décimale entière, aucun flottant/arrondi).
     - Tag : `// Feature: mobile-code-cleanup, Property 2: ...`.
     - **Validates: Requirements 2.6, 5.4**
-  - [ ]* 2.3 Vérifier/compléter le property test de robustesse du résolveur de tokens
+  - [x]* 2.3 Vérifier/compléter le property test de robustesse du résolveur de tokens
     - **Property 3: Robustesse du résolveur de Jeton_Design (seam d'unification)**
     - Dans `apps/mobile/src/presentation/token-resolver.node.test.ts`, asserter (`numRuns: 100`) : pour toute clé absente + repli arbitraire, `resolveToken(key, fallback) === fallback` sans jamais lever ; pour toute clé présente, renvoie la valeur du token.
     - Tag : `// Feature: mobile-code-cleanup, Property 3: ...`.
     - **Validates: Requirements 4.1, 4.2, 4.3**
-  - [~] 2.4 Exécuter les portes après ajout des filets et confirmer l'Etat_Reference_Tests
+  - [-] 2.4 Exécuter les portes après ajout des filets et confirmer l'Etat_Reference_Tests
     - Lancer `npm run typecheck ; npm test` dans `apps/mobile` ; confirmer 104 suites / 471+ passed / 0 failed / 0 skip ajouté / sortie 0 (le nombre de tests peut augmenter si des property tests sont ajoutés, jamais diminuer).
     - Commiter le Lot des filets de sécurité.
     - _Requirements: 8.1, 8.2, 8.3, 8.6_

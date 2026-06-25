@@ -267,3 +267,94 @@ describe('Money OHADA (Coquille_Maps) — montants non signés', () => {
     );
   });
 });
+
+/* ==========================================================================
+ * Phase_Nettoyage — filet de sécurité golden des validateurs OHADA (Property 1)
+ *
+ * Feature: mobile-code-cleanup
+ *
+ * Ce filet protège l'invariant transverse du refactoring iso-fonctionnel : le
+ * durcissement du typage ou tout autre Lot ne doit JAMAIS fusionner les deux
+ * validateurs OHADA ni déplacer leurs bornes. Il complète (sans les remplacer)
+ * les propriétés existantes (Property 25 / Property 10) en éprouvant les DEUX
+ * validateurs sur le MÊME échantillon de nombres et en asseyant explicitement
+ * leur divergence exacte en n = 0.
+ * ========================================================================== */
+
+/**
+ * Générateur de nombres couvrant toutes les catégories pertinentes pour les
+ * bornes OHADA : entiers valides [1, MAX], zéro (point de divergence), entiers
+ * négatifs, entiers au-delà du plafond, flottants quelconques et contraints
+ * dans la plage, et valeurs non finies (`NaN`, `±Infinity`, `-0`).
+ */
+const ohadaNumberArb: fc.Arbitrary<number> = fc.oneof(
+  // Entiers dans la plage de vente [1, MAX] → valides pour les deux validateurs.
+  fc.integer({ min: MIN_AMOUNT_MINOR, max: MAX_AMOUNT_MINOR }),
+  // Zéro et -0 : seuls points où les deux validateurs divergent.
+  fc.constantFrom(0, -0),
+  // Entiers strictement négatifs → rejetés par les deux.
+  fc.integer({ min: Number.MIN_SAFE_INTEGER, max: -1 }),
+  // Entiers au-delà du plafond → rejetés par les deux.
+  fc.integer({ min: MAX_AMOUNT_MINOR + 1, max: Number.MAX_SAFE_INTEGER }),
+  // Flottants quelconques (entiers ou non, négatifs, hors plage, ±0, ±Infinity, NaN).
+  fc.double(),
+  // Flottants non entiers contraints dans la plage → rejetés (jamais d'entier).
+  fc
+    .tuple(
+      fc.integer({ min: MIN_AMOUNT_MINOR, max: MAX_AMOUNT_MINOR - 1 }),
+      fc.integer({ min: 1, max: 99 }),
+    )
+    .map(([whole, frac]) => whole + frac / 100)
+    .filter((value) => !Number.isInteger(value)),
+  // Valeurs non finies explicites.
+  fc.constantFrom(NaN, Infinity, -Infinity),
+);
+
+describe('Money OHADA (Phase_Nettoyage) — bornes exactes et distinction des validateurs', () => {
+  // Feature: mobile-code-cleanup, Property 1: Validateurs OHADA — bornes exactes et distinction préservées
+  it('Property 1 — isValidAmount ⟺ entier ∈ [1, MAX], isValidAmountMinor ⟺ entier ∈ [0, MAX], divergence exacte en n = 0', () => {
+    fc.assert(
+      fc.property(ohadaNumberArb, (n) => {
+        // Oracle indépendant des bornes (jamais un flottant, NaN ni Infinity).
+        const isInt = Number.isInteger(n);
+        const expectedAmount = isInt && n >= 1 && n <= MAX_AMOUNT_MINOR;
+        const expectedMinor = isInt && n >= 0 && n <= MAX_AMOUNT_MINOR;
+
+        // Chaque validateur respecte exactement sa borne basse (1 vs 0).
+        expect(isValidAmount(n)).toBe(expectedAmount);
+        expect(isValidAmountMinor(n)).toBe(expectedMinor);
+
+        // Distinction préservée : les deux validateurs divergent EXACTEMENT en
+        // n === 0 (et -0, car -0 === 0), et concordent partout ailleurs. C'est
+        // la garantie qu'ils restent deux fonctions distinctes, non fusionnées.
+        if (n === 0) {
+          expect(isValidAmount(n)).toBe(false);
+          expect(isValidAmountMinor(n)).toBe(true);
+        } else {
+          expect(isValidAmount(n)).toBe(isValidAmountMinor(n));
+        }
+      }),
+      { numRuns: 100 },
+    );
+  });
+
+  // Feature: mobile-code-cleanup, Property 1: Validateurs OHADA — bornes exactes et distinction préservées
+  it('Property 1 (exemples) — divergence en 0 et concordance aux bornes', () => {
+    // Divergence exacte en 0.
+    expect(isValidAmount(0)).toBe(false);
+    expect(isValidAmountMinor(0)).toBe(true);
+    // Borne basse de vente.
+    expect(isValidAmount(1)).toBe(true);
+    expect(isValidAmountMinor(1)).toBe(true);
+    // Borne haute partagée.
+    expect(isValidAmount(MAX_AMOUNT_MINOR)).toBe(true);
+    expect(isValidAmountMinor(MAX_AMOUNT_MINOR)).toBe(true);
+    expect(isValidAmount(MAX_AMOUNT_MINOR + 1)).toBe(false);
+    expect(isValidAmountMinor(MAX_AMOUNT_MINOR + 1)).toBe(false);
+    // Flottant et non finis rejetés par les deux.
+    expect(isValidAmount(1.5)).toBe(false);
+    expect(isValidAmountMinor(1.5)).toBe(false);
+    expect(isValidAmount(Number.NaN)).toBe(false);
+    expect(isValidAmountMinor(Number.POSITIVE_INFINITY)).toBe(false);
+  });
+});

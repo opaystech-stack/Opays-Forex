@@ -105,3 +105,82 @@ describe('Property 51 — Résolution de token avec repli (Req. 18.3)', () => {
     setTokenAnomalyLogger();
   });
 });
+
+/**
+ * Référence indépendante : couples (clé pointée présente → valeur du token). Construit par un
+ * parcours récursif distinct du `lookup` interne du résolveur, afin d'asserter « renvoie la valeur
+ * du token » sans dupliquer la logique testée. Inclut feuilles ET nœuds intermédiaires (objets).
+ */
+function collectEntries(node: unknown, prefix = ''): Array<readonly [string, unknown]> {
+  if (node === null || typeof node !== 'object') {
+    return [];
+  }
+  const entries: Array<readonly [string, unknown]> = [];
+  for (const [k, v] of Object.entries(node as Record<string, unknown>)) {
+    const path = prefix ? `${prefix}.${k}` : k;
+    entries.push([path, v] as const);
+    entries.push(...collectEntries(v, path));
+  }
+  return entries;
+}
+
+const PRESENT_ENTRIES: ReadonlyArray<readonly [string, unknown]> = collectEntries(tokens);
+
+/** Sentinelle de repli unique : ne peut égaler aucune valeur de token (vérifie « pas de repli »). */
+const SENTINEL_FALLBACK = Symbol('repli-sentinelle');
+
+/** Clés présentes avec leur valeur attendue. */
+const presentEntryArb: fc.Arbitrary<readonly [string, unknown]> = fc.constantFrom(
+  ...PRESENT_ENTRIES,
+);
+
+/** Clés garanties ABSENTES : clés arbitraires filtrées contre l'ensemble des clés présentes. */
+const absentKeyArb: fc.Arbitrary<string> = randomKeyArb.filter((k) => !PRESENT_SET.has(k));
+
+describe('Property 3 — Robustesse du résolveur de Jeton_Design (Req. 4.1, 4.2, 4.3)', () => {
+  // Feature: mobile-code-cleanup, Property 3: Robustesse du résolveur de Jeton_Design (seam d'unification)
+  it('clé absente + repli arbitraire → renvoie exactement le repli, sans jamais lever', () => {
+    fc.assert(
+      fc.property(absentKeyArb, fallbackArb, (key, fallback) => {
+        // Journal capturé pour ne pas polluer la sortie (la clé est absente → anomalie attendue).
+        setTokenAnomalyLogger(() => {});
+
+        let result: unknown;
+        // Ne lève jamais : un écran ne peut pas crasher sur une clé manquante.
+        expect(() => {
+          result = resolveToken(key, fallback);
+        }).not.toThrow();
+
+        // Le repli fourni est renvoyé à l'identique (égalité référentielle stricte).
+        expect(result).toBe(fallback);
+      }),
+      { numRuns: NUM_RUNS },
+    );
+
+    setTokenAnomalyLogger();
+  });
+
+  // Feature: mobile-code-cleanup, Property 3: Robustesse du résolveur de Jeton_Design (seam d'unification)
+  it('clé présente → renvoie la valeur du token (jamais le repli), sans jamais lever', () => {
+    fc.assert(
+      fc.property(presentEntryArb, ([key, expectedValue]) => {
+        const messages: string[] = [];
+        setTokenAnomalyLogger((message) => messages.push(message));
+
+        let result: unknown;
+        expect(() => {
+          // Repli sentinelle distinct de toute valeur de token : si renvoyé, c'est un échec.
+          result = resolveToken(key, SENTINEL_FALLBACK);
+        }).not.toThrow();
+
+        // Renvoie la valeur du token (et non le repli sentinelle), sans journaliser d'anomalie.
+        expect(result).toBe(expectedValue);
+        expect(result).not.toBe(SENTINEL_FALLBACK);
+        expect(messages).toHaveLength(0);
+      }),
+      { numRuns: NUM_RUNS },
+    );
+
+    setTokenAnomalyLogger();
+  });
+});

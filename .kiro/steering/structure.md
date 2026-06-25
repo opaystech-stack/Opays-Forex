@@ -4,7 +4,7 @@
 ```
 opaysbiz/
 ├── apps/
-│   ├── mobile/        # Flutter (Android d'abord, offline-first)
+│   ├── mobile/        # React Native via Expo (Android d'abord, offline-first)
 │   ├── web/           # Next.js (responsive desktop + mobile)
 │   └── backend/       # NestJS (API REST, sync, PDF, providers WhatsApp/Billing)
 ├── services/
@@ -18,14 +18,14 @@ opaysbiz/
 ```
 
 ## Conventions de nommage
-- Dossiers/fichiers : `kebab-case` (TS/Dart : fichiers en `snake_case` pour Dart, `kebab-case` pour TS).
+- Dossiers/fichiers : `kebab-case` (fichiers TypeScript en `kebab-case`).
 - Branches git : `feat/...`, `fix/...`, `chore/...`, `docs/...`.
 - Commits : format conventionnel — `feat(ventes): ...`, `fix(sync): ...`.
 - Variables d'environnement : `SCREAMING_SNAKE_CASE`, jamais commitées (voir `.env.example`).
 
 ## Architecture applicative
-- **Mobile (Flutter)** : Clean Architecture — couches `data / domain / presentation`,
-  state management Riverpod ou BLoC, modèles immuables (Freezed).
+- **Mobile (React Native via Expo)** : Clean Architecture — couches `data / domain / presentation`,
+  navigation Expo Router, état applicatif Zustand, modèles immuables (types `readonly` TypeScript).
 - **Backend (NestJS)** : modules par domaine métier (products, stock, sales, customers,
   invoices, users, sync, whatsapp, ...). Un module = responsabilité claire (SOLID).
 - **IA (FastAPI)** : un service par capacité (`ocr-service`, `voice-service`, `assistant-service`),

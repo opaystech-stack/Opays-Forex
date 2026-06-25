@@ -11,7 +11,7 @@ import {
 import { SyncEntity } from '../domain/policy';
 
 export class SyncChangeDto {
-  @IsIn(['product', 'customer', 'sale', 'stock_movement'])
+  @IsIn(['product', 'customer', 'sale', 'stock_movement', 'expense'])
   entity: SyncEntity;
 
   @IsString()

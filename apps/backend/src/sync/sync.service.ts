@@ -9,6 +9,7 @@ import { SaleEntity } from '../sales/sale.entity';
 import { computeSale } from '../sales/domain/sale-calculator';
 import { Currency } from '../common/domain/money';
 import { StockMovementEntity } from '../stock/stock-movement.entity';
+import { ExpensesService } from '../expenses/expenses.service';
 import { SyncChangeDto, SyncPushDto } from './dto/sync.dto';
 import { mergeRecords } from './domain/merge';
 
@@ -36,6 +37,7 @@ export class SyncService {
     private readonly saleLines: Repository<SaleLineEntity>,
     @InjectRepository(StockMovementEntity)
     private readonly movements: Repository<StockMovementEntity>,
+    private readonly expensesService: ExpensesService,
   ) {}
 
   async push(tenantId: string, dto: SyncPushDto) {
@@ -54,6 +56,10 @@ export class SyncService {
           break;
         case 'stock_movement':
           results.push(await this.insertMovement(tenantId, change));
+          break;
+        case 'expense':
+          // Réception d'une Depense (R1.3/R1.4) : insertion idempotente, scopée au tenant du token.
+          results.push(await this.expensesService.applyFromSync(tenantId, change));
           break;
       }
     }
@@ -307,7 +313,7 @@ export class SyncService {
 
   async pull(tenantId: string, since?: string) {
     const sinceDate = since ? new Date(since) : new Date(0);
-    const [products, customers, sales, stockMovements] = await Promise.all([
+    const [products, customers, sales, stockMovements, expenses] = await Promise.all([
       this.products.find({ where: { tenantId, updatedAt: MoreThan(sinceDate) } }),
       this.customers.find({ where: { tenantId, updatedAt: MoreThan(sinceDate) } }),
       this.sales.find({ where: { tenantId, createdAt: MoreThan(sinceDate) } }),
@@ -315,6 +321,7 @@ export class SyncService {
         where: { tenantId, createdAt: MoreThan(sinceDate) },
         order: { seq: 'ASC' },
       }),
+      this.expensesService.pull(tenantId, sinceDate),
     ]);
     return {
       serverTime: new Date().toISOString(),
@@ -322,6 +329,7 @@ export class SyncService {
       customers,
       sales,
       stockMovements,
+      expenses,
     };
   }
 }

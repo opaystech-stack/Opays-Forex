@@ -5,7 +5,9 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { AppModule } from './app.module';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  // `rawBody: true` conserve le corps brut des requêtes (Buffer `req.rawBody`), nécessaire à la
+  // vérification de signature HMAC des webhooks WhatsApp entrants (R13.1) sans altérer le parsing.
+  const app = await NestFactory.create(AppModule, { rawBody: true });
 
   // CORS : autorise le frontend web (origine configurable) à appeler l'API depuis le navigateur.
   // En production, restreindre via CORS_ORIGIN (liste d'origines de confiance).

@@ -3,15 +3,15 @@
 ## Stack validée (MVP 3 mois)
 | Couche | Techno | Notes |
 |--------|--------|-------|
-| Mobile | **Flutter (Dart)** | Android prioritaire, offline-first, source de vérité locale |
+| Mobile | **React Native via Expo (TypeScript)** | Android prioritaire, offline-first, source de vérité locale |
 | Web | **Next.js (React + TS)** | Responsive complet (mobile↔desktop), pas un simple admin |
 | Backend API | **NestJS (Node.js + TS)** | Modulaire, REST + OpenAPI |
 | BDD cloud | **PostgreSQL 15+** | Multi-tenant, JSONB |
-| BDD locale | **SQLite + Drift** | Chiffrée via SQLCipher |
+| BDD locale | **Expo SQLite + Drizzle ORM** | Chiffrée via SQLCipher |
 | Cache / Queue | **Redis + BullMQ** | Sessions, sync, tâches async |
 | IA / ML | **Python 3.11 + FastAPI** | Microservices indépendants |
 | OCR | **PaddleOCR** (serveur) + **ML Kit** (on-device) | Factures/reçus |
-| Vocal | **Whisper** (STT) + **flutter_tts** (TTS natif au MVP) | VoxCPM différé en V2 |
+| Vocal | **Whisper** (STT) + **expo-speech** (TTS natif au MVP) | VoxCPM différé en V2 |
 | Assistant | **LLM open-source** (Llama/Mistral) + **RAG** (Qdrant/ChromaDB) | |
 | WhatsApp | **Business API officielle** (360dialog/Twilio) | OpenWA = proto dev seulement |
 | Stockage | **MinIO / S3** | Photos produits, factures, reçus |
@@ -25,7 +25,7 @@
 
 ## Environnement local détecté
 Windows · PowerShell · Python 3.11.6 · Node.js v24.15.0.
-À installer au moment voulu : Flutter SDK, Docker Desktop, gestionnaire de paquets (npm fourni).
+À installer au moment voulu : Expo CLI / EAS CLI, Docker Desktop, gestionnaire de paquets (npm fourni).
 
 ## Gestionnaire de paquets JS
 **npm** (workspaces) par défaut. Ne pas mélanger plusieurs gestionnaires.
@@ -36,11 +36,11 @@ Windows · PowerShell · Python 3.11.6 · Node.js v24.15.0.
 
 - Backend (NestJS) : `npm run start:dev` (dans `apps/backend`)
 - Web (Next.js) : `npm run dev` (dans `apps/web`)
-- Mobile (Flutter) : `flutter run` (dans `apps/mobile`)
+- Mobile (React Native/Expo) : `npx expo start` (dans `apps/mobile`)
 - IA (FastAPI) : `uvicorn app.main:app --reload` (dans `services/ai`)
 
 ## Règles d'exécution (Windows)
 - Shell = PowerShell : séparateur de commandes `;` (jamais `&&`).
-- Les serveurs de dev (npm run dev, flutter run, uvicorn --reload) NE doivent PAS être lancés
+- Les serveurs de dev (npm run dev, expo start, uvicorn --reload) NE doivent PAS être lancés
   en commande bloquante par l'agent : les lancer en process d'arrière-plan ou laisser l'humain.
 - Tests : privilégier le mode « run once » (ex. `--run`) plutôt que `--watch`.

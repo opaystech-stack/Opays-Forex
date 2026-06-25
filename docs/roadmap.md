@@ -36,9 +36,10 @@ tests, factures (numérotation séquentielle par tenant + PDF), contrats OpenAPI
 Succès : un utilisateur d'un tenant ne peut jamais accéder aux données d'un autre (test
 d'isolation vert) ; génération de facture PDF fonctionnelle.
 
-## Phase 3 — Synchronisation offline-first & app mobile (Flutter)
-**Objectif** : app Flutter Android opérationnelle **100 % hors ligne** avec base locale chiffrée
-(Drift/SQLCipher), file de sync et résolution de conflits selon les règles métier. Parcours de
+## Phase 3 — Synchronisation offline-first & app mobile (React Native via Expo)
+**Objectif** : app **React Native (Expo)** Android opérationnelle **100 % hors ligne** avec base
+locale chiffrée (Drizzle ORM + Expo SQLite/SQLCipher), file de sync et résolution de conflits selon
+les règles métier. Parcours de
 vente **< 10 s** sur appareil milieu de gamme. Succès : test d'intégration sync offline→online
 (1000 transactions < 30 s sur 3G simulée) vert ; les 3 parcours critiques (vente, stock, ajout
 produit) fonctionnent sans réseau.
@@ -75,13 +76,14 @@ audit de sécurité passé, rapports consolidés générés en < 3 s.
 - **Avancement** :
   - ✅ Phase 1 — Socle backend & domaine cœur (livrée, testée)
   - ✅ Phase 2 — Auth JWT, multi-tenant & factures PDF (livrée, testée)
-  - ✅ Phase 3 — Sync offline-first (backend testé) + app mobile Flutter (échafaudée ;
-    compilation à valider après installation du SDK Flutter)
+  - ✅ Phase 3 — Sync offline-first (backend testé) + app mobile **React Native via Expo**
+    (réécrite depuis Flutter : TypeScript, Expo Router, Drizzle ORM + Expo SQLite/SQLCipher,
+    Zustand, `expo-secure-store` ; suite Jest + fast-check verte)
   - ✅ Phase 4 — Multi-boutiques, transferts inter-magasins, employés & crédits clients (livrée, testée)
   - ✅ Phase 5 — WhatsApp & notifications (vente, stock faible, relances crédit, résumé patron) — backend livré, testé (provider `log`)
   - ✅ Phase 6 — IA : saisie vocale (NLU FR), OCR factures, assistant — microservice FastAPI + intégration NestJS, testés (mocks/NLU pur)
   - ✅ Phase 7 — Web responsive Next.js, prévisions de vente & durcissement (helmet, throttler) — livrée, testée
-  - 🎉 **MVP 3 mois complet** — backend (NestJS), IA (FastAPI), web (Next.js) buildés et testés ; app mobile (Flutter) échafaudée et compilée.
+  - 🎉 **MVP 3 mois complet** — backend (NestJS), IA (FastAPI), web (Next.js) buildés et testés ; app mobile (React Native via Expo) réécrite, typecheck propre et suite Jest/fast-check verte.
 
 ---
 
@@ -127,14 +129,23 @@ d'assurance fonctionnelles, isolation multi-tenant testée, monorepo buildé et 
   (URL partageable → formulaire web Next.js → commande client) — livrée, testée
 - ✅ Phase 10 — API ouverte & écosystème : clés d'API (hachées, révocables), webhooks sortants
   (event-driven, livraisons tracées), Swagger `/docs`, section Développeurs web — livrée, testée
-- 🚧 Phase 11 — Services financiers & expansion : micro-crédit (scoring IA déterministe/explicable,
+- ✅ Phase 11 — Services financiers & expansion : micro-crédit (scoring IA déterministe/explicable,
   parité service IA ↔ NestJS offline), micro-assurance (prime déterministe + souscription),
   multi-pays & multi-devises (USD/CDF/XOF/XAF/NGN/GHS, conversion sans dérive, référentiel pays
-  TVA/fuseau) — en cours
+  TVA/fuseau) — **livrée, testée**
 - ✅ Phase 12 — Espace Admin & Abonnements : Merchant Admin (gestion de l'abonnement), Super Admin
   plateforme (pilotage des tenants & stats globales, sans données financières), feature flagging
   par plan Free/Pro/Enterprise (`FeatureGuard` + `@RequiresFeature` côté NestJS, gating reflété
-  côté web/mobile) — livrée, testée (unit + e2e backend, build web, analyze + tests Flutter)
+  côté web/mobile) — livrée, testée (unit + e2e backend, build web, typecheck + tests Jest/fast-check mobile)
+- ✅ Phase 13 — Couche Intelligence (RAG, OCR, multi-boutiques) : RAG vectoriel (import de
+  Document_Entreprise → chunking + embeddings PGVector, recherche sémantique vocale) et RAG
+  structuré (NL → SQL paramétré en lecture seule), **cloisonnement hermétique** double niveau
+  `(tenant_id == Boss_ID) AND (store_id == active_store_id)`, alimentation du stock par OCR
+  (mobile + WhatsApp entrant → brouillon → Lien_Confirmation à usage unique → Mouvement_Stock_IN),
+  onboarding documentaire, gating `rag_vectoriel` (Free/Pro 50 Mo/Enterprise illimité) — livrée,
+  testée (24 propriétés PBT + unit/composants/e2e ; backend 228 unit + 73 e2e verts ; feature mobile
+  `intelligence` réécrite en React Native/Expo, typecheck propre). Voir `.kiro/specs/intelligent-stock-rag-ocr/` et
+  `docs/final_project_summary.md`.
 
 ### Phase 12 — Espace Admin & Abonnements
 **Objectif** : doter OpaysBiz d'une couche d'administration et d'une gestion d'abonnements/licences

@@ -7,6 +7,7 @@
 export const FEATURE_KEYS = [
   'multi_store',
   'ai_assistant',
+  'rag_vectoriel',
   'ai_agents',
   'whatsapp',
   'public_api',
@@ -21,6 +22,7 @@ export type FeatureKey = (typeof FEATURE_KEYS)[number];
 export const FEATURE_LABELS: Record<FeatureKey, string> = {
   multi_store: 'Multi-boutiques',
   ai_assistant: 'Assistant IA',
+  rag_vectoriel: 'RAG vectoriel (documents)',
   ai_agents: 'Agents IA autonomes',
   whatsapp: 'Canal WhatsApp',
   public_api: 'API publique & clés',

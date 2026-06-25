@@ -1,20 +1,67 @@
-/* OpaysBiz — tokens de design partagés (source de vérité mobile ↔ web). */
+/* OpaysBiz — tokens de design partagés (source de vérité mobile ↔ web).
+ * Miroir CSS de `tokens.ts`. Charte_Visuelle Teal / Blanc / Navy. */
 :root {
-  /* Couleurs de marque (dérivées du logo OpaysBiz). */
-  --opb-primary: #0f2a36;
-  --opb-primary-600: #16404f;
-  --opb-accent: #2a9d8f;
-  --opb-bg: #f7f7f5;
-  --opb-surface: #ffffff;
-  --opb-text: #1a1a1a;
-  --opb-muted: #6b7280;
+  /* Palette de marque Teal / Blanc / Navy. */
+  --opb-teal-500: #2a9d8f;
+  --opb-teal-600: #21867a;
+  --opb-teal-700: #1b6f65;
+  --opb-navy-700: #16404f;
+  --opb-navy-800: #123443;
+  --opb-navy-900: #0f2a36;
+  --opb-white-pure: #ffffff;
+  --opb-white-off: #f7f7f5;
+  --opb-neutral-ink: #1a1a1a;
+  --opb-neutral-muted: #6b7280;
+
+  /* Couleurs sémantiques (dérivées de la palette). */
+  --opb-primary: var(--opb-navy-900);
+  --opb-primary-600: var(--opb-navy-700);
+  /* Accent / action — Teal 700 pour garantir un contraste ≥ 4.5:1 du texte (Req. 18.4). */
+  --opb-accent: var(--opb-teal-700);
+  --opb-accent-600: var(--opb-teal-600);
+  --opb-bg: var(--opb-white-off);
+  --opb-surface: var(--opb-white-pure);
+  --opb-text: var(--opb-neutral-ink);
+  --opb-muted: var(--opb-neutral-muted);
   --opb-danger: #c0392b;
   --opb-success: #2e7d32;
+  --opb-on-accent: var(--opb-white-pure);
+  --opb-on-primary: var(--opb-white-pure);
+  /* Scrim du Mode_Vocal — dérivé du Navy. */
+  --opb-overlay: rgba(15, 42, 54, 0.72);
 
-  /* Typographie & espacements. */
+  /* Typographie. */
   --opb-font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --opb-radius: 12px;
-  --opb-space: 16px;
-  /* Zone de toucher minimale (accessibilité mobile). */
+  --opb-font-caption: 13px;
+  --opb-font-label: 14px;
+  --opb-font-body: 16px;
+  --opb-font-subtitle: 18px;
+  --opb-font-title: 28px;
+  --opb-font-display: 34px;
+
+  /* Espacements (pas de base 16). */
+  --opb-space-xs: 4px;
+  --opb-space-sm: 8px;
+  --opb-space-md: 16px;
+  --opb-space-lg: 24px;
+  --opb-space-xl: 32px;
+  --opb-space-xxl: 48px;
+  --opb-space: var(--opb-space-md);
+
+  /* Rayons. */
+  --opb-radius-sm: 8px;
+  --opb-radius-md: 12px;
+  --opb-radius-lg: 20px;
+  --opb-radius-pill: 999px;
+  --opb-radius: var(--opb-radius-md);
+
+  /* Élévations. */
+  --opb-elevation-low: 0 1px 2px rgba(15, 42, 54, 0.12);
+  --opb-elevation-medium: 0 2px 6px rgba(15, 42, 54, 0.16);
+  --opb-elevation-high: 0 4px 12px rgba(15, 42, 54, 0.22);
+
+  /* Zones de toucher minimales (accessibilité mobile). */
   --opb-touch: 48px;
+  --opb-touch-spacing: 8px;
+  --opb-touch-mic: 96px;
 }

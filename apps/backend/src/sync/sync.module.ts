@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { CustomerEntity } from '../customers/customer.entity';
+import { ExpensesModule } from '../expenses/expenses.module';
 import { ProductEntity } from '../products/product.entity';
 import { SaleLineEntity } from '../sales/sale-line.entity';
 import { SaleEntity } from '../sales/sale.entity';
@@ -17,6 +18,7 @@ import { SyncService } from './sync.service';
       SaleLineEntity,
       StockMovementEntity,
     ]),
+    ExpensesModule,
   ],
   controllers: [SyncController],
   providers: [SyncService],

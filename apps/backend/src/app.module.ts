@@ -18,6 +18,7 @@ import { CreditsModule } from './credits/credits.module';
 import { CreditScoringModule } from './credit-scoring/credit-scoring.module';
 import { CustomersModule } from './customers/customers.module';
 import { EmployeesModule } from './employees/employees.module';
+import { ExpensesModule } from './expenses/expenses.module';
 import { HealthModule } from './health/health.module';
 import { InsuranceModule } from './insurance/insurance.module';
 import { InvoicesModule } from './invoices/invoices.module';
@@ -26,6 +27,7 @@ import { NotificationsModule } from './notifications/notifications.module';
 import { OrderLinksModule } from './order-links/order-links.module';
 import { PlatformAdminModule } from './platform-admin/platform-admin.module';
 import { ProductsModule } from './products/products.module';
+import { RagModule } from './rag/rag.module';
 import { ReferenceModule } from './reference/reference.module';
 import { SalesModule } from './sales/sales.module';
 import { StockModule } from './stock/stock.module';
@@ -106,6 +108,8 @@ function buildTypeOrmOptions(): TypeOrmModuleOptions {
     WebhooksModule,
     SubscriptionsModule,
     PlatformAdminModule,
+    RagModule,
+    ExpensesModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: ThrottlerGuard },

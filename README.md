@@ -18,7 +18,7 @@ d'ingénierie : [`docs/roadmap.md`](docs/roadmap.md).
 ## Structure du monorepo
 ```
 apps/
-  mobile/      Flutter (Android, offline-first, Drift/SQLCipher)
+  mobile/      React Native via Expo (Router) — Android, offline-first, Drizzle ORM + Expo SQLite/SQLCipher
   web/         Next.js (responsive desktop + mobile)
   backend/     NestJS (API REST, sync, providers, abonnements, admin)
 services/
@@ -33,7 +33,7 @@ docs/          Documentation technique (specs par phase, synthese finale, handov
 ## Prérequis
 - **Node.js 20+** (détecté : v24.15.0) · **npm** (gestionnaire par défaut, workspaces)
 - **Python 3.11+** (détecté : 3.11.6)
-- **Flutter SDK** (installé localement, ex. `C:\flutter`)
+- **Expo CLI / EAS CLI** (mobile React Native ; SDK Expo épinglé, build natif via EAS Build)
 - **Docker Desktop** (optionnel en dev ; recommandé pour la production)
 
 > Windows / PowerShell : séparateur de commandes `;` (jamais `&&`). Ne pas lancer les serveurs
@@ -87,17 +87,16 @@ Tests :
 > Les modèles lourds (PaddleOCR/Whisper/LLM) sont en import paresseux et non committés ;
 > providers mock par défaut pour les tests.
 
-### 4. Mobile — Flutter (`apps/mobile`)
+### 4. Mobile — React Native via Expo (`apps/mobile`)
 ```powershell
-# Préfixer le PATH avec le SDK Flutter si nécessaire (ex. C:\flutter\bin)
 cd apps/mobile
-flutter pub get
-flutter analyze
-flutter test
-flutter run            # sur un emulateur/appareil Android
+npm install
+npm run typecheck      # TypeScript strict
+npm test               # Jest + React Native Testing Library + fast-check (run once)
+npx expo start         # serveur de dev (Expo Router) ; build natif via EAS Build
 ```
 > L'app cible `API_BASE_URL` (défaut émulateur Android : `http://10.0.2.2:3000`), surchargeable
-> via `--dart-define=API_BASE_URL=...`.
+> via la configuration Expo (`app.config` / variables d'environnement `EXPO_PUBLIC_*`).
 
 ---
 
@@ -125,11 +124,11 @@ flutter run            # sur un emulateur/appareil Android
    - **MinIO / S3** pour le stockage objet (photos produits, factures, reçus, modèles IA).
 
 4. **CI/CD**
-   - Pipeline (GitHub Actions / GitLab CI) : lint + **tests** (unit, e2e, pytest, flutter) +
+   - Pipeline (GitHub Actions / GitLab CI) : lint + **tests** (unit, e2e, pytest, jest/fast-check) +
      **scan de sécurité** des dépendances + build des images + déploiement.
    - **Revue humaine obligatoire** avant merge ; jamais de merge automatique. Tout code (y compris
      généré par IA) passe la même CI/CD.
-   - Versionner les dépendances (versions patchées), build APK signé pour le mobile.
+   - Versionner les dépendances (versions patchées), build APK/AAB signé via **EAS Build** pour le mobile.
 
 5. **Services IA en production**
    - Héberger PaddleOCR / Whisper / LLM (Llama/Mistral) + base vectorielle RAG (Qdrant/ChromaDB)

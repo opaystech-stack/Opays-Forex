@@ -7,7 +7,8 @@ schémas d'API, énumérations métier (rôles RBAC, modes de paiement, statuts)
 Les contrats d'API sont définis en **OpenAPI 3.0** côté backend ; les types TypeScript en
 sont dérivés ici pour garantir la cohérence client/serveur.
 
-> Le mobile (Dart) génère ses propres modèles à partir du même contrat OpenAPI.
+> Le mobile (React Native / Expo, TypeScript) consomme les mêmes types partagés, dérivés du
+> même contrat OpenAPI.
 
 ## Statut
 🚧 Placeholder — à peupler dès la définition des premiers contrats d'API (Phase 1).

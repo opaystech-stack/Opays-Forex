@@ -1,0 +1,110 @@
+{
+  "name": "@opaysbiz/mobile",
+  "version": "0.0.0",
+  "private": true,
+  "description": "OpaysBiz — application mobile (Expo / React Native, offline-first, Android d'abord)",
+  "main": "expo-router/entry",
+  "scripts": {
+    "start": "expo start",
+    "android": "expo start --android",
+    "web": "expo start --web",
+    "typecheck": "tsc --noEmit",
+    "build:check": "tsc --noEmit",
+    "db:generate": "drizzle-kit generate",
+    "test": "jest --ci",
+    "test:coverage": "jest --ci --coverage",
+    "build:dev": "eas build --profile development --platform android",
+    "build:prod": "eas build --profile production --platform android",
+    "update:dev": "eas update --channel development",
+    "update:prod": "eas update --channel production"
+  },
+  "jest": {
+    "projects": [
+      {
+        "displayName": "expo",
+        "preset": "jest-expo",
+        "modulePaths": [
+          "<rootDir>/node_modules/expo/node_modules"
+        ],
+        "setupFilesAfterEnv": [
+          "<rootDir>/jest.setup.ts"
+        ],
+        "moduleNameMapper": {
+          "^@opaysbiz/design-system$": "<rootDir>/../../packages/design-system/tokens.ts",
+          "^react$": "<rootDir>/node_modules/react",
+          "^react/(.*)$": "<rootDir>/node_modules/react/$1"
+        },
+        "testPathIgnorePatterns": [
+          "/node_modules/",
+          "<rootDir>/.expo/",
+          "<rootDir>/../mobile-flutter-archive/",
+          "\\.node\\.test\\.[jt]sx?$"
+        ]
+      },
+      {
+        "displayName": "node",
+        "testEnvironment": "node",
+        "transform": {
+          "^.+\\.[jt]sx?$": "babel-jest"
+        },
+        "moduleNameMapper": {
+          "^@opaysbiz/design-system$": "<rootDir>/../../packages/design-system/tokens.ts"
+        },
+        "testMatch": [
+          "<rootDir>/**/*.node.test.[jt]s?(x)"
+        ],
+        "testPathIgnorePatterns": [
+          "/node_modules/",
+          "<rootDir>/.expo/",
+          "<rootDir>/../mobile-flutter-archive/"
+        ]
+      }
+    ],
+    "collectCoverageFrom": [
+      "**/*.{ts,tsx}",
+      "!**/*.d.ts",
+      "!**/node_modules/**",
+      "!**/.expo/**"
+    ]
+  },
+  "dependencies": {
+    "@gorhom/bottom-sheet": "5.2.3",
+    "@opaysbiz/design-system": "*",
+    "@opaysbiz/shared-types": "*",
+    "drizzle-orm": "0.45.2",
+    "expo": "56.0.12",
+    "expo-constants": "56.0.18",
+    "expo-crypto": "56.0.4",
+    "expo-linking": "56.0.14",
+    "expo-router": "56.2.11",
+    "expo-secure-store": "56.0.4",
+    "expo-splash-screen": "56.0.10",
+    "expo-sqlite": "56.0.5",
+    "expo-status-bar": "56.0.4",
+    "expo-system-ui": "56.0.5",
+    "expo-updates": "56.0.19",
+    "react": "19.2.3",
+    "react-dom": "19.2.3",
+    "react-native": "0.85.3",
+    "react-native-safe-area-context": "5.7.0",
+    "react-native-screens": "4.25.2",
+    "react-native-web": "0.21.0",
+    "zustand": "5.0.2"
+  },
+  "devDependencies": {
+    "@testing-library/jest-native": "5.4.3",
+    "@testing-library/react-native": "13.2.2",
+    "@types/jest": "29.5.14",
+    "@types/react": "19.2.2",
+    "@types/sql.js": "1.4.11",
+    "babel-preset-expo": "56.0.15",
+    "drizzle-kit": "0.31.10",
+    "eas-cli": "20.3.0",
+    "fast-check": "4.8.0",
+    "jest": "29.7.0",
+    "jest-expo": "56.0.5",
+    "react-test-renderer": "19.2.3",
+    "sql.js": "1.14.1",
+    "typescript": "6.0.3"
+  }
+}

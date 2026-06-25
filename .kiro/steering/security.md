@@ -15,8 +15,8 @@
 ## Chiffrement
 - En transit : TLS 1.3 obligatoire.
 - Au repos : AES-256 (BDD cloud + stockage objet).
-- BDD locale mobile : SQLite chiffrée via **SQLCipher**.
-- Stockage sécurisé des tokens sur mobile : `flutter_secure_storage`.
+- BDD locale mobile : Expo SQLite (Drizzle ORM) chiffrée via **SQLCipher**.
+- Stockage sécurisé des tokens sur mobile : `expo-secure-store`.
 
 ## Pratiques obligatoires
 - OWASP Top 10 systématique, en particulier A01 (Broken Access Control),

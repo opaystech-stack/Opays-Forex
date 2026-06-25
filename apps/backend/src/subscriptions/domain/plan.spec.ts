@@ -5,6 +5,7 @@ import {
   isWithinQuota,
   listPlans,
   planIncludesFeature,
+  RAG_QUOTA_PRO_BYTES,
 } from './plan';
 
 describe('catalogue de plans', () => {
@@ -31,6 +32,19 @@ describe('catalogue de plans', () => {
     expect(planIncludesFeature(pro, 'whatsapp')).toBe(true);
     expect(planIncludesFeature(pro, 'ai_agents')).toBe(false);
     expect(planIncludesFeature(pro, 'financial_services')).toBe(false);
+  });
+
+  it('RAG vectoriel : absent en Gratuit, présent en Pro et Enterprise', () => {
+    expect(planIncludesFeature(getPlan('FREE'), 'rag_vectoriel')).toBe(false);
+    expect(planIncludesFeature(getPlan('PRO'), 'rag_vectoriel')).toBe(true);
+    expect(planIncludesFeature(getPlan('ENTERPRISE'), 'rag_vectoriel')).toBe(true);
+  });
+
+  it('Quota_RAG : 0 en Gratuit, 50 Mo en Pro, illimité (-1) en Enterprise', () => {
+    expect(getPlan('FREE').ragQuotaBytes).toBe(0);
+    expect(getPlan('PRO').ragQuotaBytes).toBe(RAG_QUOTA_PRO_BYTES);
+    expect(getPlan('PRO').ragQuotaBytes).toBe(50 * 1024 * 1024);
+    expect(getPlan('ENTERPRISE').ragQuotaBytes).toBe(-1);
   });
 
   it('ENTERPRISE inclut toutes les fonctionnalités et des quotas illimités', () => {

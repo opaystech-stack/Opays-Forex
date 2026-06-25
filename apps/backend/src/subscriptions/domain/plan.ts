@@ -14,7 +14,15 @@ export interface PlanDefinition {
   maxStores: number;
   maxUsers: number;
   maxApiKeys: number;
+  /**
+   * Quota cumulé de documents RAG vectoriel, en octets. `-1` = illimité ;
+   * `0` = fonctionnalité indisponible (cf. `rag_vectoriel` absente des `features`).
+   */
+  ragQuotaBytes: number;
 }
+
+/** Quota_RAG du plan Pro : 50 Mo exprimés en octets (50 × 1024 × 1024). */
+export const RAG_QUOTA_PRO_BYTES = 50 * 1024 * 1024;
 
 export type PlanCode = 'FREE' | 'PRO' | 'ENTERPRISE';
 
@@ -33,16 +41,18 @@ const PLANS: Record<PlanCode, PlanDefinition> = {
     maxStores: 1,
     maxUsers: 2,
     maxApiKeys: 0,
+    ragQuotaBytes: 0,
   },
   PRO: {
     code: 'PRO',
     name: 'Pro',
     priceMonthlyMinor: 2900,
     currency: 'USD',
-    features: ['multi_store', 'ai_assistant', 'whatsapp', 'advanced_reports'],
+    features: ['multi_store', 'ai_assistant', 'rag_vectoriel', 'whatsapp', 'advanced_reports'],
     maxStores: 5,
     maxUsers: 15,
     maxApiKeys: 3,
+    ragQuotaBytes: RAG_QUOTA_PRO_BYTES,
   },
   ENTERPRISE: {
     code: 'ENTERPRISE',
@@ -52,6 +62,7 @@ const PLANS: Record<PlanCode, PlanDefinition> = {
     features: [
       'multi_store',
       'ai_assistant',
+      'rag_vectoriel',
       'ai_agents',
       'whatsapp',
       'public_api',
@@ -62,6 +73,7 @@ const PLANS: Record<PlanCode, PlanDefinition> = {
     maxStores: -1,
     maxUsers: -1,
     maxApiKeys: -1,
+    ragQuotaBytes: -1,
   },
 };
 

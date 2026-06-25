@@ -7,7 +7,7 @@ JAMAIS voir d'écran de chargement réseau ni de message « connexion requise »
 synchronisation avec le cloud est totalement transparente et opportuniste.
 
 ## Architecture
-- **Persistance locale** : SQLite + Drift (chiffrée SQLCipher), contenant l'intégralité des
+- **Persistance locale** : Expo SQLite + Drizzle ORM (chiffrée SQLCipher), contenant l'intégralité des
   données du commerçant (pas de limite), indexée pour des requêtes instantanées.
 - **File d'attente de sync** : toutes les modifications locales sont mises en file (pending
   sync queue) avec persistance.

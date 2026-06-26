@@ -461,8 +461,10 @@ export class SaleService {
     }
     try {
       await this.stockAlertSink.alertInsufficientStock(alert);
-    } catch {
-      // L'échec d'une notification ne doit pas faire échouer la vente déjà enregistrée (Req. 10.9).
+    } catch (error) {
+      // L'échec d'une notification ne doit pas faire échouer la vente déjà enregistrée (Req. 10.9) :
+      // on journalise l'anomalie de remise de l'alerte de stock.
+      console.warn('Échec de remise de l’alerte de stock.', error);
     }
   }
 

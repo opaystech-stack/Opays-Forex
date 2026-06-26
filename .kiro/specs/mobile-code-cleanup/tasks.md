@@ -66,102 +66,102 @@ jamais `--watch`).
     - Produire le Rapport_Lot (fichiers supprimés/modifiés + catégories à 0).
     - _Requirements: 3.6, 3.7, 1.3, 1.4, 8.4, 9.1, 9.2_
 
-- [ ] 5. Supprimer le reste du code mort (fichiers, exports, fonctions, imports)
+- [x] 5. Supprimer le reste du code mort (fichiers, exports, fonctions, imports)
   - [x] 5.1 Détecter le Code_Mort résiduel hors Spec_Anterieure
     - Re-exécuter `npx ts-prune` + recherche de références (statique/dynamique, barils, écrans `app/`) sur l'ensemble `apps/mobile/src` + `apps/mobile/app`.
     - _Requirements: 3.1, 3.2, 3.4_
   - [x] 5.2 Supprimer le Code_Mort confirmé et les imports inutilisés (≤ 10 fichiers par Lot)
     - Supprimer les éléments référencés par aucun module de production, aucun test, aucun écran monté ; nettoyer les imports inutilisés détectés (renforcés par `noUnusedLocals`/`noUnusedParameters`).
     - _Requirements: 3.2, 3.3, 3.4, 1.1_
-  - [-] 5.3 Exécuter les portes et valider/rollback le Lot
+  - [x] 5.3 Exécuter les portes et valider/rollback le Lot
     - `npm run typecheck ; npm test` ; valider (commit + Rapport_Lot) ou corriger (≤ 3) puis rollback ; un skip nouvellement ajouté déclenche le rollback.
     - _Requirements: 3.6, 3.7, 8.3, 8.4, 8.5, 9.1, 9.2_
 
-- [~] 6. Checkpoint - Suppression du code mort terminée
+- [x] 6. Checkpoint - Suppression du code mort terminée
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 7. Unifier les Jeton_Design — couleurs
-  - [~] 7.1 Détecter et rediriger les Valeur_Codee_En_Dur de couleur
+- [x] 7. Unifier les Jeton_Design — couleurs
+  - [x] 7.1 Détecter et rediriger les Valeur_Codee_En_Dur de couleur
     - Rechercher les littéraux couleur (`#rrggbb`, `#rgb`, `rgb(...)`, `rgba(...)`) hors `tokens.ts`, `theme.ts`, `token-resolver.ts` ; remplacer chacun par le Jeton_Design équivalent (`theme.ts` / `token-resolver.ts`) à rendu visuel identique. Exclure `tokens.color.overlay` (jeton de charte existant).
     - Si aucun jeton ne correspond, conserver la valeur inchangée et la consigner (fichier, catégorie `color`, valeur) dans le Rapport_Lot. Supprimer toute palette locale dupliquée.
     - _Requirements: 4.1, 4.2, 4.4, 4.5, 1.1_
-  - [ ]* 7.2 Vérifier le rendu inchangé par snapshot des composants modifiés
+  - [x]* 7.2 Vérifier le rendu inchangé par snapshot des composants modifiés
     - Snapshot/rendu des composants touchés : apparence identique, jeton résolu == valeur littérale d'origine.
     - _Requirements: 4.2, 4.3_
-  - [~] 7.3 Exécuter les portes et valider/rollback le Lot
+  - [x] 7.3 Exécuter les portes et valider/rollback le Lot
     - `npm run typecheck ; npm test` ; valider (commit + Rapport_Lot, dont valeurs non couvertes) ou rollback intégral.
     - _Requirements: 4.6, 4.7, 9.1, 9.5_
 
-- [ ] 8. Unifier les Jeton_Design — espacements, typographies, rayons
-  - [~] 8.1 Détecter et rediriger les nombres magiques d'espacement/police/rayon
+- [x] 8. Unifier les Jeton_Design — espacements, typographies, rayons
+  - [x] 8.1 Détecter et rediriger les nombres magiques d'espacement/police/rayon
     - Rechercher les littéraux numériques d'espacement, taille de police et rayon hors `tokens.ts`/`theme.ts`/`token-resolver.ts` ; remplacer par le Jeton_Design correspondant à rendu identique ; conserver et signaler les valeurs sans jeton. Supprimer les échelles locales dupliquées.
     - Découper par catégorie en Lots distincts (espacement, puis typographie, puis rayon) si nécessaire pour rester ≤ 10 fichiers.
     - _Requirements: 4.1, 4.3, 4.4, 4.5, 1.1_
-  - [ ]* 8.2 Vérifier le rendu inchangé par snapshot des composants modifiés
+  - [x]* 8.2 Vérifier le rendu inchangé par snapshot des composants modifiés
     - Snapshot/rendu : apparence identique pour espacements/typo/rayons unifiés.
     - _Requirements: 4.3_
-  - [~] 8.3 Exécuter les portes et valider/rollback le Lot
+  - [x] 8.3 Exécuter les portes et valider/rollback le Lot
     - `npm run typecheck ; npm test` ; valider (commit + Rapport_Lot) ou rollback intégral.
     - _Requirements: 4.6, 4.7, 9.1, 9.5_
 
-- [~] 9. Checkpoint - Unification des jetons terminée
+- [x] 9. Checkpoint - Unification des jetons terminée
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 10. Durcir le typage TypeScript (élimination des Any_Injustifie)
-  - [~] 10.1 Auditer et classer les occurrences de `any`
+- [x] 10. Durcir le typage TypeScript (élimination des Any_Injustifie)
+  - [x] 10.1 Auditer et classer les occurrences de `any`
     - Rechercher annotations `any`, casts `as any`, génériques implicites dans `apps/mobile/src` ; classer Any_Injustifie vs `any` justifié (justification documentée → conservé inchangé).
     - _Requirements: 5.1, 5.6_
-  - [~] 10.2 Remplacer les Any_Injustifie par des types sûrs (≤ 10 fichiers par Lot)
+  - [x] 10.2 Remplacer les Any_Injustifie par des types sûrs (≤ 10 fichiers par Lot)
     - Remplacer par `unknown` + garde de rétrécissement, type `readonly`, ou générique explicite ; modifications strictement limitées aux types, sans changer le comportement à l'exécution.
     - Ne PAS fusionner `isValidAmount`/`isValidAmountMinor` ni introduire de montant négatif/signé/flottant ; `tsconfig` reste `strict`.
     - _Requirements: 5.1, 5.2, 5.4_
-  - [ ]* 10.3 Confirmer les invariants OHADA via les filets de sécurité
+  - [x]* 10.3 Confirmer les invariants OHADA via les filets de sécurité
     - Ré-exécuter les property tests Property 1 et Property 2 ; ils doivent rester verts après le durcissement de typage.
     - **Property 1 & Property 2**
     - **Validates: Requirements 2.4, 2.5, 5.4, 2.6**
-  - [~] 10.4 Exécuter les portes et valider/rollback le Lot
+  - [x] 10.4 Exécuter les portes et valider/rollback le Lot
     - `npm run typecheck` (code 0, zéro erreur) `; npm test` ; valider (commit + Rapport_Lot avec `any` éliminés) ou corriger (≤ 3) puis rollback.
     - _Requirements: 5.3, 5.5, 5.7, 9.1_
 
-- [~] 11. Checkpoint - Durcissement du typage terminé
+- [x] 11. Checkpoint - Durcissement du typage terminé
   - Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 12. Corriger le traitement de terrain des erreurs (Catch_Silencieux)
-  - [~] 12.1 Détecter les Catch_Silencieux du code de production
+  - [x] 12.1 Détecter les Catch_Silencieux du code de production
     - Rechercher blocs `catch` vides (`catch {}`, `catch (e) {}`) et captures sans journalisation/propagation/récupération ; exclure les `catch {}` à récupération définie documentée (ex. `sync-engine.ts`).
     - _Requirements: 6.1, 6.2_
-  - [~] 12.2 Remplacer chaque Catch_Silencieux par un traitement explicite (≤ 10 fichiers par Lot)
+  - [x] 12.2 Remplacer chaque Catch_Silencieux par un traitement explicite (≤ 10 fichiers par Lot)
     - Garantir que chaque chemin d'un `catch` réalise au moins une action : journaliser, propager, ou récupérer ; aucun `catch` vide ne subsiste.
     - Pour les anomalies réseau/BD, afficher un Message_Erreur_Non_Bloquant en français en < 1 s, non bloquant, sans détail technique, sans « connexion requise », en préservant données saisies et écran courant — réutiliser le modèle Maps (`ContextualSnackbar` + `snackbar-store`).
     - _Requirements: 6.1, 6.2, 6.3, 6.4, 6.5, 6.6_
-  - [ ]* 12.3 Tester le comportement de terrain par tests de composant
+  - [x]* 12.3 Tester le comportement de terrain par tests de composant
     - Déclencher une anomalie réseau/BD simulée → snackbar FR affichée, absence de « connexion requise », autres Region pressables, saisie et navigation préservées.
     - _Requirements: 6.3, 6.4, 6.5, 6.6_
-  - [~] 12.4 Exécuter les portes et valider/rollback le Lot
+  - [-] 12.4 Exécuter les portes et valider/rollback le Lot
     - `npm run typecheck ; npm test` ; valider (commit + Rapport_Lot avec `catch` corrigés) ou rollback intégral.
     - _Requirements: 6.7, 8.4, 9.1_
 
-- [~] 13. Checkpoint - Traitement des erreurs terminé
+- [ ] 13. Checkpoint - Traitement des erreurs terminé
   - Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 14. Nettoyer les dépendances inutilisées
-  - [~] 14.1 Détecter les Dependance_Inutilisee (double analyse)
+  - [ ] 14.1 Détecter les Dependance_Inutilisee (double analyse)
     - Exécuter `npx depcheck` sur `apps/mobile` ET une recherche d'usage réel (imports, requires, références dynamiques) ; ne classer inutilisée QUE si les deux analyses ne rapportent aucun usage.
     - Exclure strictement les Dependance_Protegee : `@gorhom/bottom-sheet`, `react-native-gesture-handler`, `react-native-reanimated`.
     - _Requirements: 7.1, 7.3_
-  - [~] 14.2 Retirer les dépendances confirmées de `apps/mobile/package.json`
+  - [ ] 14.2 Retirer les dépendances confirmées de `apps/mobile/package.json`
     - Supprimer uniquement les entrées confirmées inutilisées ; conserver inchangées toutes les autres entrées et leurs versions épinglées exactes (sans `^`/`~`). Ne pas modifier les Dependance_Protegee.
     - _Requirements: 7.2, 7.3, 7.4_
-  - [~] 14.3 Exécuter les portes et valider/rollback le Lot
+  - [ ] 14.3 Exécuter les portes et valider/rollback le Lot
     - `npm run typecheck ; npm test` ; si échec, restaurer `package.json` à l'état antérieur au Lot et signaler la dépendance fautive ; sinon commiter + Rapport_Lot (dépendances retirées).
     - _Requirements: 7.5, 7.6, 9.1_
 
 - [ ] 15. Confirmation finale et consolidation des rapports
-  - [~] 15.1 Exécuter les portes finales et émettre la FinalConfirmation
+  - [ ] 15.1 Exécuter les portes finales et émettre la FinalConfirmation
     - Lancer `npm run typecheck` (0 erreur) `; npm test` (104 suites / 471 passed / 0 failed / sortie 0).
     - Émettre la confirmation finale UNIQUEMENT si toutes les conditions sont vertes ; sinon produire un message d'échec indiquant la condition non satisfaite et les valeurs observées (sans émettre la confirmation).
     - _Requirements: 9.3, 9.4, 2.7_
-  - [~] 15.2 Consolider les Rapport_Lot
+  - [ ] 15.2 Consolider les Rapport_Lot
     - Agréger tous les Rapport_Lot : pour chacune des six catégories (fichiers supprimés, fichiers modifiés, jetons unifiés, `any` éliminés, `catch` corrigés, dépendances retirées) indiquer compte + liste nominative (catégorie vide = compte 0, liste vide), et lister les valeurs de style non unifiables (jeton manquant).
     - _Requirements: 9.1, 9.2, 9.5_
 

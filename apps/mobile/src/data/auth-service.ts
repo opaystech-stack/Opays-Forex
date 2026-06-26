@@ -138,8 +138,10 @@ export class AuthService {
   private async safeClear(): Promise<void> {
     try {
       await this.tokenStore.clear();
-    } catch {
-      // Silencieux : l'accès est de toute façon refusé et aucun token n'est exposé.
+    } catch (error) {
+      // L'accès est de toute façon refusé et aucun token n'est exposé : on journalise
+      // l'échec d'effacement du stockage sécurisé sans jamais consigner la valeur du token.
+      console.warn('Échec de l’effacement du stockage sécurisé des jetons.', error);
     }
   }
 }

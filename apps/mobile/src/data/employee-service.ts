@@ -79,8 +79,10 @@ function parseRolesByStore(value: SqlBindValue | undefined): Readonly<Record<str
     if (parsed != null && typeof parsed === 'object') {
       return parsed as Record<string, Role>;
     }
-  } catch {
-    // Donnée corrompue : renvoyer une attribution vide plutôt que de propager une erreur.
+  } catch (error) {
+    // Donnée corrompue : on journalise l'anomalie puis on renvoie une attribution vide
+    // plutôt que de propager une erreur.
+    console.warn('Attributions de rôles (roles_by_store) illisibles : JSON corrompu.', error);
   }
   return {};
 }

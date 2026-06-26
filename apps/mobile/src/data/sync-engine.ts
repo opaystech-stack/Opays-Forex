@@ -481,8 +481,10 @@ export class SyncEngine {
     }
     try {
       await this.alertSink.alertSyncError({ type: 'sync_error', entries });
-    } catch {
-      // L'échec d'une notification ne doit pas faire échouer la synchronisation.
+    } catch (error) {
+      // L'échec d'une notification ne doit pas faire échouer la synchronisation : on se
+      // contente de journaliser l'anomalie de remise de l'alerte.
+      console.warn('Échec de remise de l’alerte de synchronisation.', error);
     }
   }
 

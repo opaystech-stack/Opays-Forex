@@ -21,12 +21,6 @@ export type SnapPoint = 'minimized' | 'expanded';
 /** Seuil de bascule au glissement, en fraction de hauteur d'écran (Req. 7.2, 7.3). */
 export const SNAP_THRESHOLD_FRACTION = 0.25;
 
-/** Bornes de l'ancrage minimisé, en fraction de hauteur d'écran (Req. 7.3). */
-export const MINIMIZED_RANGE = { min: 0.08, max: 0.15 } as const;
-
-/** Borne basse de l'ancrage étendu, en fraction de hauteur d'écran (Req. 7.2). */
-export const EXPANDED_MIN_FRACTION = 0.8 as const;
-
 /** Cible_Tactile minimale de la poignée de glissement (Req. 7.4) : ≥ 48 dp × 48 dp. */
 export const DRAG_HANDLE_MIN_DP = 48 as const;
 

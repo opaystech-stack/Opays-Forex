@@ -52,7 +52,7 @@ jamais `--watch`).
 - [x] 3. Checkpoint - Filets de sécurité en place
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 4. Supprimer les résidus de code mort des Spec_Anterieure (priorité absolue)
+- [x] 4. Supprimer les résidus de code mort des Spec_Anterieure (priorité absolue)
   - [x] 4.1 Détecter les résidus Spec_Anterieure via Detection_References
     - Exécuter `npx ts-prune` + recherche de références couvrant imports statiques, imports dynamiques/différés (`import(...)`, `require(...)`), ré-exports de barils (`src/data/index.ts`, `src/domain/index.ts`), et écrans montés sous `app/`.
     - Produire la liste classée (Code_Mort vs conservé) des résidus de `mobile-expo-rewrite`, `mobile-ux-terrain-v2`, `mobile-merchant-suite`, `mobile-voice-first-ui` ; un export ré-exporté par un baril consommé ou utilisé par un test n'est PAS du Code_Mort.
@@ -61,19 +61,19 @@ jamais `--watch`).
     - Supprimer fichiers/exports/fonctions classés Code_Mort des Spec_Anterieure, sans modifier le comportement observable ; découper en plusieurs Lots si > 10 fichiers.
     - Mettre à jour les barils impactés et retirer les imports désormais inutilisés.
     - _Requirements: 3.3, 3.4, 3.5, 1.1_
-  - [-] 4.3 Exécuter les portes et valider/rollback le Lot
+  - [x] 4.3 Exécuter les portes et valider/rollback le Lot
     - `npm run typecheck ; npm test` ; si 104/471/0/0/sortie 0 → commiter ; sinon corriger (≤ 3 tentatives) puis rollback intégral au dernier Lot vert et signaler le Lot.
     - Produire le Rapport_Lot (fichiers supprimés/modifiés + catégories à 0).
     - _Requirements: 3.6, 3.7, 1.3, 1.4, 8.4, 9.1, 9.2_
 
 - [ ] 5. Supprimer le reste du code mort (fichiers, exports, fonctions, imports)
-  - [~] 5.1 Détecter le Code_Mort résiduel hors Spec_Anterieure
+  - [x] 5.1 Détecter le Code_Mort résiduel hors Spec_Anterieure
     - Re-exécuter `npx ts-prune` + recherche de références (statique/dynamique, barils, écrans `app/`) sur l'ensemble `apps/mobile/src` + `apps/mobile/app`.
     - _Requirements: 3.1, 3.2, 3.4_
-  - [~] 5.2 Supprimer le Code_Mort confirmé et les imports inutilisés (≤ 10 fichiers par Lot)
+  - [x] 5.2 Supprimer le Code_Mort confirmé et les imports inutilisés (≤ 10 fichiers par Lot)
     - Supprimer les éléments référencés par aucun module de production, aucun test, aucun écran monté ; nettoyer les imports inutilisés détectés (renforcés par `noUnusedLocals`/`noUnusedParameters`).
     - _Requirements: 3.2, 3.3, 3.4, 1.1_
-  - [~] 5.3 Exécuter les portes et valider/rollback le Lot
+  - [-] 5.3 Exécuter les portes et valider/rollback le Lot
     - `npm run typecheck ; npm test` ; valider (commit + Rapport_Lot) ou corriger (≤ 3) puis rollback ; un skip nouvellement ajouté déclenche le rollback.
     - _Requirements: 3.6, 3.7, 8.3, 8.4, 8.5, 9.1, 9.2_
 

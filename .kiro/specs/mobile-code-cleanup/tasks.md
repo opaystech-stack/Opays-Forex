@@ -28,7 +28,7 @@ jamais `--watch`).
   - Si `npm test` est inexploitable (infra, deps manquantes, interruption), suspendre la progression et signaler l'impossibilité de vérifier l'Etat_Reference_Tests sans valider de Lot.
   - _Requirements: 8.1, 8.2, 8.7, 1.5_
 
-- [ ] 2. Poser les filets de sécurité par property-based tests (invariants à préserver)
+- [x] 2. Poser les filets de sécurité par property-based tests (invariants à préserver)
   - [x]* 2.1 Vérifier/compléter le property test des validateurs OHADA
     - **Property 1: Validateurs OHADA — bornes exactes et distinction préservées**
     - Dans `apps/mobile/src/domain/money.property.test.ts`, garantir un test fast-check (`numRuns: 100`) couvrant entiers, flottants, négatifs, hors plage, `NaN`, `Infinity` ; asserter que `isValidAmount(n)` ⟺ entier ∈ [1, 999 999 999 999], `isValidAmountMinor(n)` ⟺ entier ∈ [0, 999 999 999 999], et la divergence exacte en `n = 0`.
@@ -44,24 +44,24 @@ jamais `--watch`).
     - Dans `apps/mobile/src/presentation/token-resolver.node.test.ts`, asserter (`numRuns: 100`) : pour toute clé absente + repli arbitraire, `resolveToken(key, fallback) === fallback` sans jamais lever ; pour toute clé présente, renvoie la valeur du token.
     - Tag : `// Feature: mobile-code-cleanup, Property 3: ...`.
     - **Validates: Requirements 4.1, 4.2, 4.3**
-  - [-] 2.4 Exécuter les portes après ajout des filets et confirmer l'Etat_Reference_Tests
+  - [x] 2.4 Exécuter les portes après ajout des filets et confirmer l'Etat_Reference_Tests
     - Lancer `npm run typecheck ; npm test` dans `apps/mobile` ; confirmer 104 suites / 471+ passed / 0 failed / 0 skip ajouté / sortie 0 (le nombre de tests peut augmenter si des property tests sont ajoutés, jamais diminuer).
     - Commiter le Lot des filets de sécurité.
     - _Requirements: 8.1, 8.2, 8.3, 8.6_
 
-- [~] 3. Checkpoint - Filets de sécurité en place
+- [x] 3. Checkpoint - Filets de sécurité en place
   - Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 4. Supprimer les résidus de code mort des Spec_Anterieure (priorité absolue)
-  - [~] 4.1 Détecter les résidus Spec_Anterieure via Detection_References
+  - [x] 4.1 Détecter les résidus Spec_Anterieure via Detection_References
     - Exécuter `npx ts-prune` + recherche de références couvrant imports statiques, imports dynamiques/différés (`import(...)`, `require(...)`), ré-exports de barils (`src/data/index.ts`, `src/domain/index.ts`), et écrans montés sous `app/`.
     - Produire la liste classée (Code_Mort vs conservé) des résidus de `mobile-expo-rewrite`, `mobile-ux-terrain-v2`, `mobile-merchant-suite`, `mobile-voice-first-ui` ; un export ré-exporté par un baril consommé ou utilisé par un test n'est PAS du Code_Mort.
     - _Requirements: 3.1, 3.2, 3.4, 3.5_
-  - [~] 4.2 Supprimer le Code_Mort Spec_Anterieure confirmé (≤ 10 fichiers par Lot)
+  - [x] 4.2 Supprimer le Code_Mort Spec_Anterieure confirmé (≤ 10 fichiers par Lot)
     - Supprimer fichiers/exports/fonctions classés Code_Mort des Spec_Anterieure, sans modifier le comportement observable ; découper en plusieurs Lots si > 10 fichiers.
     - Mettre à jour les barils impactés et retirer les imports désormais inutilisés.
     - _Requirements: 3.3, 3.4, 3.5, 1.1_
-  - [~] 4.3 Exécuter les portes et valider/rollback le Lot
+  - [-] 4.3 Exécuter les portes et valider/rollback le Lot
     - `npm run typecheck ; npm test` ; si 104/471/0/0/sortie 0 → commiter ; sinon corriger (≤ 3 tentatives) puis rollback intégral au dernier Lot vert et signaler le Lot.
     - Produire le Rapport_Lot (fichiers supprimés/modifiés + catégories à 0).
     - _Requirements: 3.6, 3.7, 1.3, 1.4, 8.4, 9.1, 9.2_

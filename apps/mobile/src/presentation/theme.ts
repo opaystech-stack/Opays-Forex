@@ -60,5 +60,3 @@ export const theme = {
   /** Typographie brute (alias structuré). */
   typography: tokens.typography,
 } as const;
-
-export type Theme = typeof theme;

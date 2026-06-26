@@ -46,9 +46,6 @@ export function isRolePatron(roles: readonly Role[]): boolean {
   return false;
 }
 
-/** Raison d'un refus d'ajout de magasin. */
-export type AddStoreDenialReason = 'not_patron' | 'subscription_limit';
-
 /**
  * Décision d'ajout de magasin, immuable. Aucun état n'est muté lors d'un refus
  * (Req. 7.6) : la présentation se contente d'afficher `message`, et la couche

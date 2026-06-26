@@ -12,14 +12,7 @@
  */
 import { Pressable, StyleSheet, Text } from 'react-native';
 import { theme } from '../theme';
-import { MIC_TOUCH_TARGET, micTouchTargetStyle } from '../accessibility';
-
-/**
- * Dimension minimale du Bouton_Micro (Req. 18.7), **dérivée de la source unique de
- * Design_Tokens** via les helpers d'accessibilité (`MIC_TOUCH_TARGET` = `theme.touchTarget.mic`) —
- * aucune valeur codée en dur (Req. 18.2). Garantie ≥ 96 dp × 96 dp.
- */
-export const MIC_BUTTON_SIZE = MIC_TOUCH_TARGET;
+import { micTouchTargetStyle } from '../accessibility';
 
 const micShape = micTouchTargetStyle();
 

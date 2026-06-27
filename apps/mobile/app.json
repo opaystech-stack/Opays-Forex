@@ -18,6 +18,10 @@
       "package": "io.opays.mobile",
       "versionCode": 1
     },
+    "ios": {
+      "bundleIdentifier": "io.opays.mobile",
+      "supportsTablet": true
+    },
     "web": {
       "bundler": "metro",
       "output": "static"

@@ -14,9 +14,14 @@
     "test": "jest --ci",
     "test:coverage": "jest --ci --coverage",
     "build:dev": "eas build --profile development --platform android",
+    "build:dev:ios": "eas build --profile development --platform ios",
+    "build:dev:local": "eas build --profile development --platform android --local",
+    "build:preview": "eas build --profile preview --platform android",
     "build:prod": "eas build --profile production --platform android",
+    "prebuild": "expo prebuild --clean",
     "update:dev": "eas update --channel development",
-    "update:prod": "eas update --channel production"
+    "update:prod": "eas update --channel production",
+    "eas-build-pre-install": "echo \"[OpaysBiz] EAS pre-install (monorepo npm workspaces) — Node $(node -v)\""
   },
   "jest": {
     "projects": [
@@ -75,6 +80,7 @@
     "expo": "56.0.12",
     "expo-constants": "56.0.18",
     "expo-crypto": "56.0.4",
+    "expo-dev-client": "56.0.20",
     "expo-linking": "56.0.14",
     "expo-router": "56.2.11",
     "expo-secure-store": "56.0.4",

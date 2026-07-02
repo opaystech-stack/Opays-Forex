@@ -82,13 +82,18 @@ const app = Fastify({
   bodyLimit: 15 * 1024 * 1024,
 });
 
-// CORS : liste blanche stricte définie par CORS_ORIGIN (valeurs séparées par
-// des virgules). Aucune origine n'est reflétée dynamiquement (R3). Les requêtes
-// sans en-tête Origin (same-origin, outils serveur) restent autorisées.
+// CORS : liste blanche incluant l'origine du site (même si CORS_ORIGIN est vide
+// après un rebuild Dokploy). L'origine du front déployé est toujours autorisée.
+const SITE_ORIGIN = 'https://fox.opays.io';
 const allowedOrigins = (process.env.CORS_ORIGIN || '')
   .split(',')
   .map((origin) => origin.trim())
   .filter(Boolean);
+
+// Ajouter l'origine du site si elle n'est pas déjà dans la liste
+if (!allowedOrigins.includes(SITE_ORIGIN)) {
+  allowedOrigins.push(SITE_ORIGIN);
+}
 
 if (allowedOrigins.length === 0) {
   console.warn(

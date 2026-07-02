@@ -71,6 +71,9 @@ export default async function(app, _opts) {
     await app.pg.query('DELETE FROM flight_bookings WHERE agency_id = $1', [id]);
     await app.pg.query('DELETE FROM remote_orders WHERE agency_id = $1', [id]);
     await app.pg.query('DELETE FROM order_links WHERE agency_id = $1', [id]);
+    await app.pg.query('DELETE FROM invoices WHERE agency_id = $1', [id]);
+    await app.pg.query('DELETE FROM notifications WHERE agency_id = $1', [id]);
+    await app.pg.query('DELETE FROM audit_logs WHERE agency_id = $1', [id]);
     // Supprimer l'agence elle-même
     await app.pg.query('DELETE FROM agencies WHERE id = $1', [id]);
     return { success: true };

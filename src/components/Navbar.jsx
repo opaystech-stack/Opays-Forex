@@ -1,8 +1,8 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { LayoutDashboard, ArrowLeftRight, TrendingDown, Landmark, Coins, Users, FileText,
+import { LayoutDashboard, ArrowLeftRight, TrendingDown, Landmark, Coins, Users, FileText, MessageSquare,
   SendHorizonal, Tv, Plane, ClipboardList, MoreHorizontal, Shield, Sliders,
-  Building2, ArrowLeft, Plus, Menu, User,
+  Building2, ArrowLeft, Plus, Menu, User
 } from 'lucide-react';
 import { useT } from '../i18n';
 import { useApp } from '../context/AppContext';
@@ -43,6 +43,7 @@ export default function Navbar({
     { id: 'loans',        label: t('nav.loans'),        icon: Coins },
     { id: 'clients',      label: t('nav.clients') || 'Clients', icon: Users },
     { id: 'factures',     label: 'Factures', icon: FileText },
+    { id: 'tickets',      label: t('nav.tickets') || 'Tickets', icon: MessageSquare },
   ];
 
   // Onglets de super-administration plateforme

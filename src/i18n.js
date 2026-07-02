@@ -3,7 +3,7 @@ import { useApp } from './context/AppContext';
 const translations = {
   fr: {
     app: { subtitle: 'Gestion Forex', title: 'OpaysFox', demo: 'Démo' },
-    nav: { dashboard: 'Dashboard', transactions: 'Transactions', wallets: 'Portefeuilles', expenses: 'Dépenses', loans: 'Prêts', settings: 'Paramètres', clients: 'Clients', clients_aria: 'Gestion des clients', employes: 'Employés', platform_admin: 'Administration plateforme', transferts: 'Transferts', abonnements: 'Abonnements', billets: 'Billets d\'avion', remote_orders: 'Commandes à distance', more: 'Menu' },
+    nav: { dashboard: 'Dashboard', transactions: 'Transactions', wallets: 'Portefeuilles', expenses: 'Dépenses', loans: 'Prêts', settings: 'Paramètres', clients: 'Clients', clients_aria: 'Gestion des clients', employes: 'Employés', platform_admin: 'Administration plateforme', transferts: 'Transferts', abonnements: 'Abonnements', billets: 'Billets d\'avion', remote_orders: 'Commandes à distance', factures: 'Factures', tickets: 'Tickets', more: 'Menu' },
     loading: { data: 'Chargement des données...', init_title: 'Initialisation...', session_check: 'Vérification de la session en cours', skeleton: 'Chargement…', page: 'Chargement de la page…' },
     dashboard: {
       patrimoine: 'Patrimoine Global',

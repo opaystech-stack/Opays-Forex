@@ -387,6 +387,7 @@ export const AppProvider = ({ children }) => {
   const [subscriptionProviders, setSubscriptionProviders] = useState([]);
   const [orderLinks, setOrderLinks] = useState([]);
   const [invoices, setInvoices] = useState([]);
+  const [tickets, setTickets] = useState([]);
   const [loading, setLoading] = useState(true);
   const [authChecked, setAuthChecked] = useState(false);
   const [isUsingMock, setIsUsingMock] = useState(false);
@@ -3467,6 +3468,8 @@ export const AppProvider = ({ children }) => {
       subscriptionProviders,
       orderLinks,
       invoices,
+      tickets,
+      setTickets,
       // CRUD des nouvelles entités
       createTransfer,
       deleteTransfer,

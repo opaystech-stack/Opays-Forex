@@ -1,8 +1,9 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useCallback } from 'react';
 import { useApp } from '../context/AppContext';
 import {
   Tv, Send, CheckCircle2, AlertCircle, Trash2, Lock, Megaphone, BellRing, Clock,
-  Image as ImageIcon, Camera, X
+  Image as ImageIcon, Camera, X, Search, Download, Filter,
+  DollarSign,
 } from 'lucide-react';
 import { useT } from '../i18n';
 import { canSendMarketingCampaign } from '../utils/subscriptionValidation';
@@ -15,6 +16,50 @@ const fmt = new Intl.NumberFormat('fr-FR');
 
 // Aujourd'hui au format `YYYY-MM-DD` pour borner le sélecteur de date (Req 10.2).
 const todayIso = () => new Date().toISOString().slice(0, 10);
+
+// ---------------------------------------------------------------------------
+// Helpers
+// ---------------------------------------------------------------------------
+
+function formatDate(iso) {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '—';
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
+}
+
+function formatDateTime(iso) {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '—';
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function subscriptionStatus(sub) {
+  if (!sub || !sub.renewal_date) return { label: 'Inconnu', color: '#64748B', bg: 'rgba(100,116,139,0.1)' };
+  const now = new Date();
+  const renewal = new Date(sub.renewal_date);
+  if (Number.isNaN(renewal.getTime())) return { label: 'Inconnu', color: '#64748B', bg: 'rgba(100,116,139,0.1)' };
+  const diffDays = Math.ceil((renewal - now) / (1000 * 60 * 60 * 24));
+  if (diffDays < 0) return { label: 'Expiré', color: '#EF4444', bg: 'rgba(239,68,68,0.1)' };
+  if (diffDays <= (sub.renewal_threshold_days ?? RENEWAL_THRESHOLD_DEFAULT_DAYS)) {
+    return { label: 'En retard', color: '#F59E0B', bg: 'rgba(245,158,11,0.1)' };
+  }
+  return { label: 'Actif', color: '#10B981', bg: 'rgba(16,185,129,0.1)' };
+}
+
+const STATUS_FILTERS = [
+  { value: '', label: 'Tous' },
+  { value: 'actif', label: 'Actifs', color: '#10B981' },
+  { value: 'expire', label: 'Expirés', color: '#EF4444' },
+  { value: 'en_retard', label: 'En retard', color: '#F59E0B' },
+];
+
+// ---------------------------------------------------------------------------
+// Composant principal
+// ---------------------------------------------------------------------------
 
 // Écran de vente d'abonnements TV, configuration du seuil de relance, envoi de
 // campagnes marketing et affichage de l'Historique_Rappels (Exigence 10).
@@ -58,6 +103,10 @@ export default function Abonnements() {
   // Édition du seuil de relance par abonnement (Req 10.5, 10.6).
   const [thresholdEdits, setThresholdEdits] = useState({});
 
+  // Filtres et recherche
+  const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
+
   const canSell = hasPermission('services.vendre');
   const moduleEnabled = isModuleEnabled('abonnements');
 
@@ -87,6 +136,48 @@ export default function Abonnements() {
     });
     return map;
   }, [customers]);
+
+  // Abonnements filtrés par recherche et statut
+  const filteredSubscriptions = useMemo(() => {
+    let result = Array.isArray(subscriptions) ? subscriptions : [];
+    
+    // Filtre par statut
+    if (statusFilter) {
+      result = result.filter((sub) => {
+        const s = subscriptionStatus(sub);
+        if (statusFilter === 'actif') return s.label === 'Actif';
+        if (statusFilter === 'expire') return s.label === 'Expiré';
+        if (statusFilter === 'en_retard') return s.label === 'En retard';
+        return true;
+      });
+    }
+
+    // Recherche textuelle
+    if (searchQuery.trim()) {
+      const q = searchQuery.trim().toLowerCase();
+      result = result.filter((sub) => {
+        const provider = (providerLabelById[sub.provider_id] || '').toLowerCase();
+        const planName = (sub.plan || '').toLowerCase();
+        const customer = sub.customer_id
+          ? (customerById[sub.customer_id]?.name || '').toLowerCase()
+          : '';
+        return provider.includes(q) || planName.includes(q) || customer.includes(q);
+      });
+    }
+
+    return result;
+  }, [subscriptions, searchQuery, statusFilter, providerLabelById, customerById]);
+
+  // Statistiques
+  const stats = useMemo(() => {
+    const list = Array.isArray(subscriptions) ? subscriptions : [];
+    const total = list.length;
+    const active = list.filter((sub) => subscriptionStatus(sub).label === 'Actif').length;
+    const expired = list.filter((sub) => subscriptionStatus(sub).label === 'Expiré').length;
+    const overdue = list.filter((sub) => subscriptionStatus(sub).label === 'En retard').length;
+    const monthlyRevenue = list.reduce((s, sub) => s + Number(sub.amount_paid || 0), 0);
+    return { total, active, expired, overdue, monthlyRevenue };
+  }, [subscriptions]);
 
   const handleFlyerChange = (e) => {
     const file = e.target.files[0];
@@ -190,6 +281,53 @@ export default function Abonnements() {
     setMessage({ type: 'success', text: t('abonnements.campaign_success') });
   };
 
+  // Relancer un abonnement : journalise un rappel de renouvellement
+  const handleRemind = useCallback(async (sub) => {
+    const res = await logReminder({
+      customer_id: sub.customer_id || null,
+      subscription_id: sub.id,
+      scenario: 'renewal',
+      content: `Relance renouvellement — ${sub.plan || ''}`,
+      trigger_source: 'manual',
+      status: 'sent',
+    });
+    setMessage(
+      res?.success
+        ? { type: 'success', text: 'Rappel de renouvellement envoyé' }
+        : { type: 'error', text: res?.error || 'Erreur lors de l\'envoi du rappel' },
+    );
+  }, [logReminder]);
+
+  // Exporter CSV
+  const exportCSV = useCallback(() => {
+    const headers = ['Fournisseur', 'Client', 'Formule', 'Montant', 'Commission', 'Date renouvellement', 'Seuil relance (jrs)', 'Consentement marketing', 'Statut'];
+    const rows = filteredSubscriptions.map((sub) => {
+      const provider = providerLabelById[sub.provider_id] || sub.provider_id || '';
+      const customer = sub.customer_id ? (customerById[sub.customer_id]?.name || '') : '';
+      const status = subscriptionStatus(sub).label;
+      return [
+        `"${(provider || '').replace(/"/g, '""')}"`,
+        `"${(customer || '').replace(/"/g, '""')}"`,
+        `"${(sub.plan || '').replace(/"/g, '""')}"`,
+        `"${sub.amount_paid || 0}"`,
+        `"${sub.commission || 0}"`,
+        `"${sub.renewal_date || ''}"`,
+        `"${sub.renewal_threshold_days ?? RENEWAL_THRESHOLD_DEFAULT_DAYS}"`,
+        `"${sub.marketing_consent ? 'Oui' : 'Non'}"`,
+        `"${status}"`,
+      ];
+    });
+
+    const csv = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
+    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `abonnements_${new Date().toISOString().split('T')[0]}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }, [filteredSubscriptions, providerLabelById, customerById]);
+
   if (loading) {
     return (
       <p style={{ color: 'var(--text-secondary)', textAlign: 'center', padding: '20px' }}>
@@ -217,10 +355,14 @@ export default function Abonnements() {
   }
 
   return (
-    <div>
-      <div className="screen-header">
-        <h2 className="screen-title">{t('abonnements.title')}</h2>
-        <p className="screen-desc">{t('abonnements.desc')}</p>
+    <div className="ofx-scrollable-page">
+      {/* En-tête */}
+      <div className="ofx-screen-header">
+        <div className="ofx-screen-icon"><Tv size={28} /></div>
+        <div>
+          <h2 className="ofx-screen-title">{t('abonnements.title')}</h2>
+          <p className="ofx-screen-desc">{t('abonnements.desc')}</p>
+        </div>
       </div>
 
       {message && (
@@ -232,6 +374,48 @@ export default function Abonnements() {
           <span>{message.text}</span>
         </div>
       )}
+
+      {/* Statistiques */}
+      <div style={{
+        display: 'grid',
+        gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
+        gap: '12px',
+        marginBottom: '20px',
+      }}>
+        {[
+          { label: 'Total abonnements', value: stats.total, icon: Tv, color: '#6366F1' },
+          { label: 'Actifs', value: stats.active, icon: CheckCircle2, color: '#10B981' },
+          { label: 'Expirés', value: stats.expired, icon: AlertCircle, color: '#EF4444' },
+          { label: 'En retard', value: stats.overdue, icon: Clock, color: '#F59E0B' },
+          { label: 'Revenus mensuels', value: `${fmt.format(stats.monthlyRevenue)} $`, icon: DollarSign, color: '#6366F1' },
+        ].map((stat) => (
+          <div key={stat.label} className="card" style={{
+            padding: '16px',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '14px',
+          }}>
+            <div style={{
+              width: '44px',
+              height: '44px',
+              borderRadius: '12px',
+              background: `${stat.color}15`,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              flexShrink: 0,
+            }}>
+              <stat.icon size={22} color={stat.color} />
+            </div>
+            <div>
+              <p style={{ margin: 0, fontSize: '12px', color: 'var(--text-secondary)' }}>{stat.label}</p>
+              <p style={{ margin: '2px 0 0', fontSize: '18px', fontWeight: 700, color: 'var(--text-primary)', fontVariantNumeric: 'tabular-nums' }}>
+                {stat.value}
+              </p>
+            </div>
+          </div>
+        ))}
+      </div>
 
       {/* Garde permission : `services.vendre` requise pour enregistrer (Req 10.2). */}
       {!canSell ? (
@@ -445,26 +629,143 @@ export default function Abonnements() {
         </form>
       )}
 
-      {/* Liste des abonnements : seuil, campagne et Historique_Rappels (Req 10.5-10.8) */}
-      <div className="screen-header" style={{ marginTop: '25px' }}>
-        <h3 style={{
-          fontSize: '14px', textTransform: 'uppercase', color: 'var(--text-secondary)',
-          letterSpacing: '0.5px',
+      {/* Barre d'actions : recherche, filtre, export */}
+      <div style={{
+        display: 'flex',
+        alignItems: 'center',
+        gap: '12px',
+        marginBottom: '16px',
+        flexWrap: 'wrap',
+      }}>
+        {/* Recherche */}
+        <div style={{
+          flex: 1,
+          minWidth: '200px',
+          position: 'relative',
         }}>
-          {t('abonnements.list_title')}
-        </h3>
+          <Search size={16} style={{
+            position: 'absolute',
+            left: '12px',
+            top: '50%',
+            transform: 'translateY(-50%)',
+            color: 'var(--text-secondary)',
+            pointerEvents: 'none',
+          }} />
+          <input
+            type="text"
+            placeholder="Rechercher par fournisseur, client ou formule…"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            style={{
+              width: '100%',
+              padding: '10px 12px 10px 36px',
+              borderRadius: '10px',
+              border: '1px solid var(--border-color)',
+              background: 'var(--bg-secondary)',
+              color: 'var(--text-primary)',
+              fontSize: '14px',
+              outline: 'none',
+              boxSizing: 'border-box',
+            }}
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery('')}
+              style={{
+                position: 'absolute',
+                right: '8px',
+                top: '50%',
+                transform: 'translateY(-50%)',
+                background: 'none',
+                border: 'none',
+                color: 'var(--text-secondary)',
+                cursor: 'pointer',
+                padding: '4px',
+              }}
+            >
+              <X size={16} />
+            </button>
+          )}
+        </div>
+
+        {/* Filtre par statut */}
+        <div style={{ position: 'relative', minWidth: '140px' }}>
+          <Filter size={14} style={{
+            position: 'absolute',
+            left: '12px',
+            top: '50%',
+            transform: 'translateY(-50%)',
+            color: 'var(--text-secondary)',
+            pointerEvents: 'none',
+          }} />
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            style={{
+              width: '100%',
+              padding: '10px 12px 10px 34px',
+              borderRadius: '10px',
+              border: '1px solid var(--border-color)',
+              background: 'var(--bg-secondary)',
+              color: 'var(--text-primary)',
+              fontSize: '14px',
+              outline: 'none',
+              appearance: 'none',
+              cursor: 'pointer',
+              boxSizing: 'border-box',
+            }}
+          >
+            {STATUS_FILTERS.map((f) => (
+              <option key={f.value} value={f.value}>{f.label}</option>
+            ))}
+          </select>
+        </div>
+
+        {/* Bouton Export CSV */}
+        <button
+          type="button"
+          className="btn btn-secondary"
+          onClick={exportCSV}
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px',
+            padding: '10px 18px',
+            borderRadius: '10px',
+            fontWeight: 600,
+            fontSize: '14px',
+            whiteSpace: 'nowrap',
+          }}
+        >
+          <Download size={18} />
+          <span>CSV</span>
+        </button>
       </div>
 
-      {(Array.isArray(subscriptions) ? subscriptions : []).length === 0 ? (
+      {/* Compteur */}
+      <div style={{
+        fontSize: '12px',
+        color: 'var(--text-secondary)',
+        marginBottom: '12px',
+      }}>
+        {filteredSubscriptions.length} abonnement{filteredSubscriptions.length !== 1 ? 's' : ''}
+        {statusFilter || searchQuery ? ' (filtré)' : ''}
+      </div>
+
+      {/* Liste des abonnements : seuil, campagne et Historique_Rappels (Req 10.5-10.8) */}
+      {filteredSubscriptions.length === 0 ? (
         <div className="card" style={{ textAlign: 'center', padding: '30px 20px' }}>
           <Tv size={40} color="var(--text-muted)" style={{ margin: '0 auto 12px' }} />
           <p style={{ fontSize: '13px', color: 'var(--text-secondary)', lineHeight: '1.6' }}>
-            {t('abonnements.empty')}
+            {searchQuery || statusFilter
+              ? 'Aucun abonnement ne correspond aux filtres'
+              : t('abonnements.empty')}
           </p>
         </div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', marginBottom: '15px' }}>
-          {subscriptions.map((sub) => {
+          {filteredSubscriptions.map((sub) => {
             const providerLabel = providerLabelById[sub.provider_id] || sub.provider_id;
             const customer = sub.customer_id ? customerById[sub.customer_id] : null;
             const history = Array.isArray(sub.reminder_history) ? sub.reminder_history : [];
@@ -473,10 +774,11 @@ export default function Abonnements() {
               thresholdEdits[sub.id] !== undefined
                 ? thresholdEdits[sub.id]
                 : String(sub.renewal_threshold_days ?? RENEWAL_THRESHOLD_DEFAULT_DAYS);
+            const status = subscriptionStatus(sub);
 
             return (
               <div key={sub.id} className="card" style={{ padding: '16px' }}>
-                {/* En-tête : fournisseur, formule, montant, renouvellement */}
+                {/* En-tête : fournisseur, formule, montant, renouvellement, statut */}
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '10px' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                     <div className="ledger-icon-box"><Tv size={18} /></div>
@@ -489,19 +791,34 @@ export default function Abonnements() {
                       </span>
                     </div>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => handleDelete(sub.id)}
-                    className="btn btn-outline"
-                    aria-label={t('common.delete') || 'Supprimer'}
-                    title={t('common.delete') || 'Supprimer'}
-                    style={{
-                      width: '44px', height: '44px', padding: 0,
-                      borderColor: 'var(--color-red)', color: 'var(--color-red)', flexShrink: 0, margin: 0,
-                    }}
-                  >
-                    <Trash2 size={16} />
-                  </button>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    {/* Badge de statut */}
+                    <span style={{
+                      display: 'inline-block',
+                      padding: '3px 10px',
+                      borderRadius: '20px',
+                      fontSize: '11px',
+                      fontWeight: 600,
+                      color: status.color,
+                      background: status.bg,
+                      whiteSpace: 'nowrap',
+                    }}>
+                      {status.label}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => handleDelete(sub.id)}
+                      className="btn btn-outline"
+                      aria-label={t('common.delete') || 'Supprimer'}
+                      title={t('common.delete') || 'Supprimer'}
+                      style={{
+                        width: '44px', height: '44px', padding: 0,
+                        borderColor: 'var(--color-red)', color: 'var(--color-red)', flexShrink: 0, margin: 0,
+                      }}
+                    >
+                      <Trash2 size={16} />
+                    </button>
+                  </div>
                 </div>
 
                 <div className="form-row" style={{ marginTop: '12px', marginBottom: 0 }}>
@@ -544,8 +861,23 @@ export default function Abonnements() {
                   </div>
                 </div>
 
-                {/* Campagne marketing soumise au consentement (Req 10.7) */}
-                <div style={{ marginTop: '14px' }}>
+                {/* Boutons d'action : Relance + Campagne marketing */}
+                <div style={{ marginTop: '14px', display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                  {/* Bouton Relancer */}
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    onClick={() => handleRemind(sub)}
+                    style={{
+                      fontSize: '12px', minHeight: '44px',
+                      display: 'flex', alignItems: 'center', gap: '6px',
+                    }}
+                  >
+                    <BellRing size={15} />
+                    <span>Relancer</span>
+                  </button>
+
+                  {/* Campagne marketing soumise au consentement (Req 10.7) */}
                   <button
                     type="button"
                     className="btn btn-secondary"
@@ -555,6 +887,7 @@ export default function Abonnements() {
                     style={{
                       fontSize: '12px', minHeight: '44px',
                       opacity: consented ? 1 : 0.5,
+                      display: 'flex', alignItems: 'center', gap: '6px',
                     }}
                   >
                     <Megaphone size={15} />

@@ -6,39 +6,8 @@ import {
   Clock, Loader2, Save, AlertCircle,
   CheckCircle2, FileText, CreditCard, Tv,
 } from 'lucide-react';
-
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-
-function formatDate(iso) {
-  if (!iso) return '—';
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '—';
-  const pad = (n) => String(n).padStart(2, '0');
-  return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
-}
-
-function formatDateTime(iso) {
-  if (!iso) return '—';
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '—';
-  const pad = (n) => String(n).padStart(2, '0');
-  return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
-
-function kycBadge(status) {
-  if (!status || status === 'pending') {
-    return { label: 'En attente', color: '#F59E0B', bg: 'rgba(245,158,11,0.1)' };
-  }
-  if (status === 'verified') {
-    return { label: 'Vérifié', color: '#10B981', bg: 'rgba(16,185,129,0.1)' };
-  }
-  if (status === 'rejected') {
-    return { label: 'Rejeté', color: '#EF4444', bg: 'rgba(239,68,68,0.1)' };
-  }
-  return { label: status, color: '#64748B', bg: 'rgba(100,116,139,0.1)' };
-}
+import { formatDate, formatDateTime, kycBadge } from '../utils/format';
+import Badge from '../components/Badge';
 
 // ---------------------------------------------------------------------------
 // Composant principal
@@ -411,19 +380,7 @@ export default function Clients() {
                         </span>
                       </td>
                       <td style={tdStyle}>
-                        <span style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '4px',
-                          padding: '3px 8px',
-                          borderRadius: '6px',
-                          fontSize: '12px',
-                          fontWeight: 500,
-                          color: kyc.color,
-                          background: kyc.bg,
-                        }}>
-                          {kyc.label}
-                        </span>
+                        <Badge label={kyc.label} color={kyc.color} bg={kyc.bg} />
                       </td>
                       <td style={tdStyle}>
                         <span style={{ color: 'var(--text-secondary)', fontSize: '13px' }}>

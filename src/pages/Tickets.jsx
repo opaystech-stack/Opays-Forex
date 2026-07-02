@@ -6,61 +6,8 @@ import {
   Filter,
 } from 'lucide-react';
 import { ticketApi, apiClient } from '../services/api';
-
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-
-function formatDate(iso) {
-  if (!iso) return '—';
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '—';
-  const pad = (n) => String(n).padStart(2, '0');
-  return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
-}
-
-function formatDateTime(iso) {
-  if (!iso) return '—';
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '—';
-  const pad = (n) => String(n).padStart(2, '0');
-  return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
-
-function statusBadge(status) {
-  switch (status) {
-    case 'open':
-    case 'ouvert':
-      return { label: 'Ouvert', color: '#10B981', bg: 'rgba(16,185,129,0.1)' };
-    case 'in_progress':
-    case 'en_cours':
-    case 'in progress':
-      return { label: 'En cours', color: '#6366F1', bg: 'rgba(99,102,241,0.1)' };
-    case 'closed':
-    case 'fermé':
-    case 'ferme':
-    case 'resolved':
-      return { label: 'Fermé', color: '#64748B', bg: 'rgba(100,116,139,0.1)' };
-    default:
-      return { label: status || '—', color: '#64748B', bg: 'rgba(100,116,139,0.1)' };
-  }
-}
-
-function priorityBadge(priority) {
-  switch (priority) {
-    case 'high':
-    case 'haute':
-      return { label: 'Haute', color: '#EF4444', bg: 'rgba(239,68,68,0.1)' };
-    case 'medium':
-    case 'moyenne':
-      return { label: 'Moyenne', color: '#F59E0B', bg: 'rgba(245,158,11,0.1)' };
-    case 'low':
-    case 'basse':
-      return { label: 'Basse', color: '#10B981', bg: 'rgba(16,185,129,0.1)' };
-    default:
-      return { label: priority || '—', color: '#64748B', bg: 'rgba(100,116,139,0.1)' };
-  }
-}
+import { formatDate, formatDateTime, statusBadge, priorityBadge } from '../utils/format';
+import Badge from '../components/Badge';
 
 function notificationTypeStyle(type) {
   switch (type) {
@@ -660,34 +607,10 @@ export default function Tickets() {
                         </span>
                       </td>
                       <td style={tdStyle}>
-                        <span style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '4px',
-                          padding: '3px 8px',
-                          borderRadius: '6px',
-                          fontSize: '12px',
-                          fontWeight: 500,
-                          color: sBadge.color,
-                          background: sBadge.bg,
-                        }}>
-                          {sBadge.label}
-                        </span>
+                        <Badge label={sBadge.label} color={sBadge.color} bg={sBadge.bg} />
                       </td>
                       <td style={tdStyle}>
-                        <span style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '4px',
-                          padding: '3px 8px',
-                          borderRadius: '6px',
-                          fontSize: '12px',
-                          fontWeight: 500,
-                          color: pBadge.color,
-                          background: pBadge.bg,
-                        }}>
-                          {pBadge.label}
-                        </span>
+                        <Badge label={pBadge.label} color={pBadge.color} bg={pBadge.bg} />
                       </td>
                       <td style={tdStyle}>
                         <span style={{ color: 'var(--text-secondary)', fontSize: '13px' }}>
@@ -803,39 +726,11 @@ export default function Tickets() {
               <div style={{ display: 'flex', gap: '8px', marginBottom: '20px' }}>
                 {(() => {
                   const b = statusBadge(selectedTicket.status);
-                  return (
-                    <span style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '6px',
-                      padding: '6px 14px',
-                      borderRadius: '8px',
-                      fontSize: '13px',
-                      fontWeight: 600,
-                      color: b.color,
-                      background: b.bg,
-                    }}>
-                      {b.label}
-                    </span>
-                  );
+                  return <Badge label={b.label} color={b.color} bg={b.bg} size="md" />;
                 })()}
                 {(() => {
                   const b = priorityBadge(selectedTicket.priority);
-                  return (
-                    <span style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '6px',
-                      padding: '6px 14px',
-                      borderRadius: '8px',
-                      fontSize: '13px',
-                      fontWeight: 600,
-                      color: b.color,
-                      background: b.bg,
-                    }}>
-                      {b.label}
-                    </span>
-                  );
+                  return <Badge label={b.label} color={b.color} bg={b.bg} size="md" />;
                 })()}
               </div>
 

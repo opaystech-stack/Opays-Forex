@@ -8,6 +8,7 @@ import {
 import { useT } from '../i18n';
 import { sumDailyProfit, sumMonthlyProfit } from '../utils/finance';
 import { paginate } from '../utils/pagination';
+import { formatValue, formatUSD } from '../utils/format';
 
 // Renvoie la date ISO (YYYY-MM-DD) décalée de `offset` jours par rapport à aujourd'hui.
 const dateOffsetISO = (offset) => {
@@ -310,14 +311,6 @@ export default function Dashboard({
   });
   const periodVolume = barPoints.reduce((a, p) => a + p.value, 0);
   const periodRevenue = linePoints.reduce((a, p) => a + p.value, 0);
-
-  const formatValue = (value, currency) => {
-    if (currency === 'USD') {
-      return new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'USD' }).format(value);
-    }
-    return new Intl.NumberFormat('fr-FR').format(value) + ' ' + currency;
-  };
-  const formatUSD = (value) => new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'USD' }).format(value);
 
   const filteredTransactions = completedTxns.filter((tx) => {
     if (selectedWalletId && tx.source_wallet_id !== selectedWalletId && tx.dest_wallet_id !== selectedWalletId) return false;

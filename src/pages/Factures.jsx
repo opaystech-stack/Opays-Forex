@@ -6,41 +6,8 @@ import {
   Clock, Loader2, Save, AlertCircle, DollarSign, TrendingUp,
   Ban, Trash2, Eye,
 } from 'lucide-react';
-
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-
-function formatDate(iso) {
-  if (!iso) return '—';
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '—';
-  const pad = (n) => String(n).padStart(2, '0');
-  return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
-}
-
-function formatDateTime(iso) {
-  if (!iso) return '—';
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '—';
-  const pad = (n) => String(n).padStart(2, '0');
-  return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
-
-function statusBadge(status) {
-  switch (status) {
-    case 'paid':
-      return { label: 'Payée', color: '#10B981', bg: 'rgba(16,185,129,0.1)' };
-    case 'pending':
-      return { label: 'En attente', color: '#F59E0B', bg: 'rgba(245,158,11,0.1)' };
-    case 'overdue':
-      return { label: 'En retard', color: '#EF4444', bg: 'rgba(239,68,68,0.1)' };
-    case 'cancelled':
-      return { label: 'Annulée', color: '#64748B', bg: 'rgba(100,116,139,0.1)' };
-    default:
-      return { label: status || '—', color: '#64748B', bg: 'rgba(100,116,139,0.1)' };
-  }
-}
+import { formatDate, formatDateTime, invoiceStatusBadge } from '../utils/format';
+import Badge from '../components/Badge';
 
 const STATUS_OPTIONS = [
   { value: '', label: 'Toutes' },
@@ -429,7 +396,7 @@ export default function Factures() {
       }}>
         {STATUS_OPTIONS.map((opt) => {
           const isActive = statusFilter === opt.value;
-          const badge = opt.value ? statusBadge(opt.value) : null;
+          const badge = opt.value ? invoiceStatusBadge(opt.value) : null;
           return (
             <button
               key={opt.value}
@@ -508,7 +475,7 @@ export default function Factures() {
               </thead>
               <tbody>
                 {filteredInvoices.map((invoice) => {
-                  const badge = statusBadge(invoice.status);
+                  const badge = invoiceStatusBadge(invoice.status);
                   return (
                     <tr
                       key={invoice.id}
@@ -534,19 +501,7 @@ export default function Factures() {
                         {Number(invoice.amount || 0).toLocaleString()} {invoice.currency_code || 'USD'}
                       </td>
                       <td style={tdStyle}>
-                        <span style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '4px',
-                          padding: '3px 8px',
-                          borderRadius: '6px',
-                          fontSize: '12px',
-                          fontWeight: 500,
-                          color: badge.color,
-                          background: badge.bg,
-                        }}>
-                          {badge.label}
-                        </span>
+                        <Badge label={badge.label} color={badge.color} bg={badge.bg} />
                       </td>
                       <td style={tdStyle}>
                         <span style={{ color: 'var(--text-secondary)', fontSize: '13px' }}>
@@ -703,22 +658,8 @@ export default function Factures() {
               {/* Badge statut */}
               <div style={{ marginBottom: '20px' }}>
                 {(() => {
-                  const badge = statusBadge(selectedInvoice.status);
-                  return (
-                    <span style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '6px',
-                      padding: '6px 14px',
-                      borderRadius: '8px',
-                      fontSize: '13px',
-                      fontWeight: 600,
-                      color: badge.color,
-                      background: badge.bg,
-                    }}>
-                      {badge.label}
-                    </span>
-                  );
+                  const badge = invoiceStatusBadge(selectedInvoice.status);
+                  return <Badge label={badge.label} color={badge.color} bg={badge.bg} size="md" />;
                 })()}
               </div>
 

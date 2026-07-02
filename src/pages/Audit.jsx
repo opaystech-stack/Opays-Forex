@@ -4,30 +4,8 @@ import {
   Shield, Search, X, Download, ChevronLeft, ChevronRight,
   Loader2, Filter, Eye, FileJson,
 } from 'lucide-react';
-
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-
-function formatDateTime(iso) {
-  if (!iso) return '—';
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '—';
-  const pad = (n) => String(n).padStart(2, '0');
-  return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
-
-function actionBadge(action) {
-  const map = {
-    create: { label: 'Création', color: '#10B981', bg: 'rgba(16,185,129,0.1)' },
-    update: { label: 'Modification', color: '#F59E0B', bg: 'rgba(245,158,11,0.1)' },
-    delete: { label: 'Suppression', color: '#EF4444', bg: 'rgba(239,68,68,0.1)' },
-    login: { label: 'Connexion', color: '#6366F1', bg: 'rgba(99,102,241,0.1)' },
-    logout: { label: 'Déconnexion', color: '#64748B', bg: 'rgba(100,116,139,0.1)' },
-  };
-  const a = (action || '').toLowerCase();
-  return map[a] || { label: action || '—', color: '#64748B', bg: 'rgba(100,116,139,0.1)' };
-}
+import { formatDateTime, actionBadge } from '../utils/format';
+import Badge from '../components/Badge';
 
 const ACTION_OPTIONS = [
   { value: '', label: 'Toutes les actions' },
@@ -504,17 +482,7 @@ export default function Audit() {
                     >
                       <td style={tdStyle}>{formatDateTime(log.createdAt)}</td>
                       <td style={tdStyle}>
-                        <span style={{
-                          display: 'inline-block',
-                          padding: '2px 8px',
-                          borderRadius: '6px',
-                          fontSize: '12px',
-                          fontWeight: 500,
-                          color: badge.color,
-                          background: badge.bg,
-                        }}>
-                          {badge.label}
-                        </span>
+                        <Badge label={badge.label} color={badge.color} bg={badge.bg} />
                       </td>
                       <td style={{ ...tdStyle, color: 'var(--text-secondary)', fontStyle: log.entityType ? 'normal' : 'italic' }}>
                         {log.entityType || '—'}
@@ -766,18 +734,9 @@ function DetailField({ label, value, mono, badge }) {
         {label}
       </span>
       {badge ? (
-        <span style={{
-          display: 'inline-block',
-          marginTop: '4px',
-          padding: '2px 8px',
-          borderRadius: '6px',
-          fontSize: '13px',
-          fontWeight: 500,
-          color: badge.color,
-          background: badge.bg,
-        }}>
-          {value}
-        </span>
+        <div style={{ marginTop: '4px' }}>
+          <Badge label={value} color={badge.color} bg={badge.bg} />
+        </div>
       ) : (
         <p style={{
           margin: '4px 0 0',

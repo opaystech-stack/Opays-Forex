@@ -7,6 +7,7 @@ import {
   FileText, PieChart,
 } from 'lucide-react';
 import { sumDailyProfit, sumMonthlyProfit } from '../utils/finance';
+import { formatDate } from '../utils/format';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -20,14 +21,6 @@ const dateOffsetISO = (offset) => {
 
 const formatUSD = (value) =>
   new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'USD' }).format(value);
-
-const formatDate = (iso) => {
-  if (!iso) return '—';
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '—';
-  const pad = (n) => String(n).padStart(2, '0');
-  return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
-};
 
 const formatShortDate = (iso) => {
   const d = new Date(iso);

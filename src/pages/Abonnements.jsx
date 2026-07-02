@@ -11,6 +11,8 @@ import {
   isValidRenewalThreshold,
   RENEWAL_THRESHOLD_DEFAULT_DAYS,
 } from '../utils/reminderSchedule';
+import { formatDate, formatDateTime } from '../utils/format';
+import Badge from '../components/Badge';
 
 const fmt = new Intl.NumberFormat('fr-FR');
 
@@ -20,22 +22,6 @@ const todayIso = () => new Date().toISOString().slice(0, 10);
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
-
-function formatDate(iso) {
-  if (!iso) return '—';
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '—';
-  const pad = (n) => String(n).padStart(2, '0');
-  return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
-}
-
-function formatDateTime(iso) {
-  if (!iso) return '—';
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '—';
-  const pad = (n) => String(n).padStart(2, '0');
-  return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
 
 function subscriptionStatus(sub) {
   if (!sub || !sub.renewal_date) return { label: 'Inconnu', color: '#64748B', bg: 'rgba(100,116,139,0.1)' };
@@ -793,18 +779,7 @@ export default function Abonnements() {
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                     {/* Badge de statut */}
-                    <span style={{
-                      display: 'inline-block',
-                      padding: '3px 10px',
-                      borderRadius: '20px',
-                      fontSize: '11px',
-                      fontWeight: 600,
-                      color: status.color,
-                      background: status.bg,
-                      whiteSpace: 'nowrap',
-                    }}>
-                      {status.label}
-                    </span>
+                    <Badge label={status.label} color={status.color} bg={status.bg} />
                     <button
                       type="button"
                       onClick={() => handleDelete(sub.id)}

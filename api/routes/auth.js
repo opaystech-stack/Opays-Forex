@@ -75,7 +75,7 @@ export default async function authRoutes(app, opts) {
         agency_id: user.agency_id,
       });
 
-      reply.setCookie('token', token, { path: '/', httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', maxAge: 7 * 86400 });
+      reply.setCookie('token', token, { path: '/', httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', maxAge: 7 * 86400, signed: true });
       return { success: true, user: mapUser(user), token };
     } catch (err) {
       await client.query('ROLLBACK');
@@ -117,7 +117,7 @@ export default async function authRoutes(app, opts) {
       agency_id: user.agency_id,
     });
 
-    reply.setCookie('token', token, { path: '/', httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', maxAge: 7 * 86400 });
+    reply.setCookie('token', token, { path: '/', httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', maxAge: 7 * 86400, signed: true });
     return { success: true, user: mapUser(user), token };
   });
 
@@ -281,7 +281,7 @@ export default async function authRoutes(app, opts) {
       role: request.user.role,
       agency_id: agencyId,
     });
-    reply.setCookie('token', token, { path: '/', httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', maxAge: 7 * 86400 });
+    reply.setCookie('token', token, { path: '/', httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', maxAge: 7 * 86400, signed: true });
     return { success: true };
   });
 
@@ -300,7 +300,7 @@ export default async function authRoutes(app, opts) {
       role: request.user.role,
       agency_id: newAgencyId,
     });
-    reply.setCookie('token', token, { path: '/', httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', maxAge: 7 * 86400 });
+    reply.setCookie('token', token, { path: '/', httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', maxAge: 7 * 86400, signed: true });
     return { success: true, agencyId: newAgencyId };
   });
 

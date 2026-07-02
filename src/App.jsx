@@ -43,6 +43,7 @@ const CommandesDistantes = lazy(() => import('./pages/CommandesDistantes'));
 const Clients = lazy(() => import('./pages/Clients'));
 const Factures = lazy(() => import('./pages/Factures'));
 const Rapports = lazy(() => import('./pages/Rapports'));
+const AuthCallback = lazy(() => import('./pages/AuthCallback'));
 
 import { Loader2, Settings, Users, Mic, ShieldAlert, Shield, ShieldCheck, ChevronRight, Tv, Plane, ClipboardList, SendHorizonal, Sliders, Coins } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -816,6 +817,16 @@ function AppContent() {
 
       {/* Legacy query-param auth redirect for backward compat */}
       <Route path="/auth" element={<Navigate to="/login" replace />} />
+
+      {/* Google OAuth callback — reçoit le credential JWT après redirection */}
+      <Route
+        path="/auth/callback"
+        element={
+          <Suspense fallback={<LoadingScreen />}>
+            <AuthCallback />
+          </Suspense>
+        }
+      />
 
       {/* Formulaire_Commande — route PUBLIQUE de commande à distance (Req 14.3).
           Aucune authentification : le client distant accède via le Lien_Commande

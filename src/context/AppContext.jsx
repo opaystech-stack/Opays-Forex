@@ -959,109 +959,22 @@ export const AppProvider = ({ children }) => {
   const signInWithGoogle = async () => {
     // --- Backend API Fastify : authentification via Google Identity Services ------
     if (isApiBackend) {
-      return new Promise((resolve) => {
-        let settled = false;
+      // Sur mobile, les pop-up Google sont bloquées. On utilise la redirection
+      // OAuth complète : l'utilisateur quitte le site, choisit son compte, et
+      // revient avec un credential JWT dans l'URL.
+      const redirectUri = `${window.location.origin}/auth/callback`;
+      const googleAuthUrl =
+        `https://accounts.google.com/o/oauth2/v2/auth` +
+        `?client_id=${encodeURIComponent(GOOGLE_CLIENT_ID)}` +
+        `&redirect_uri=${encodeURIComponent(redirectUri)}` +
+        `&response_type=id_token` +
+        `&scope=${encodeURIComponent('openid email profile')}` +
+        `&nonce=${encodeURIComponent(crypto.randomUUID?.() || Math.random().toString(36).slice(2))}`;
 
-        // Résolution unique : neutralise le délai de sécurité et garantit que la
-        // Promise ne se résout qu'une seule fois (callback OU timeout OU erreur).
-        const finish = (result) => {
-          if (settled) return;
-          settled = true;
-          clearTimeout(safetyTimer);
-          resolve(result);
-        };
-
-        // Garde anti-blocage (pop-up bloquée) : si aucun callback GIS n'arrive
-        // dans la fenêtre impartie, on résout avec une erreur EXPLICITE plutôt
-        // que de laisser un spinner infini. Le bouton peut ainsi être réarmé.
-        const safetyTimer = setTimeout(() => {
-          finish({
-            success: false,
-            popupBlocked: true,
-            error:
-              "La fenêtre Google ne s'est pas ouverte. Autorisez les pop-ups pour ce site, puis réessayez.",
-          });
-        }, GOOGLE_AUTH_TIMEOUT_MS);
-
-        // Initialise le client Google Sign-In (One Tap / Pop-up) qui retourne
-        // un credential JWT (ID token) vérifiable côté serveur.
-        const startGis = () => {
-          try {
-            window.google.accounts.id.initialize({
-              client_id: GOOGLE_CLIENT_ID,
-              callback: async (response) => {
-                if (response.error) {
-                  finish({
-                    success: false,
-                    error: response.error_description || 'Authentification annulée.',
-                  });
-                  return;
-                }
-                try {
-                  const credential = response.credential;
-                  const result = await apiProvider.auth.signInWithGoogle(credential);
-                  if (result.success) {
-                    setUser(result.user);
-                    setAuthChecked(true);
-                    finish({ success: true });
-                  } else {
-                    finish({ success: false, error: result.error });
-                  }
-                } catch (e) {
-                  finish({ success: false, error: e.message || 'Authentification Google échouée.' });
-                }
-              },
-            });
-            // Déclenche la pop-up Google Sign-In
-            window.google.accounts.id.prompt();
-            // Repli : si One Tap ne s'affiche pas, on force la pop-up
-            setTimeout(() => {
-              if (!settled) {
-                try {
-                  window.google.accounts.id.renderButton(
-                    document.createElement('div'),
-                    { type: 'standard', theme: 'outline', size: 'large' }
-                  );
-                } catch (_) { /* silencieux */ }
-              }
-            }, 2000);
-          } catch (err) {
-            finish({ success: false, error: err.message || "Erreur d'initialisation Google Sign-In." });
-          }
-        };
-
-        // Cas attendu : GIS préchargé au montage de la page d'auth.
-        if (window.google?.accounts?.id) {
-          startGis();
-          return;
-        }
-
-        // Repli best-effort : le script n'est pas encore prêt — on le charge à la
-        // volée. Le délai de sécurité ci-dessus garantit une résolution même si
-        // le script ne se charge jamais.
-        let script = document.getElementById(GIS_SCRIPT_ID);
-        if (!script) {
-          script = document.createElement('script');
-          script.id = GIS_SCRIPT_ID;
-          script.src = GIS_SCRIPT_URL;
-          script.async = true;
-          script.defer = true;
-          document.body.appendChild(script);
-        }
-        script.addEventListener(
-          'load',
-          () => {
-            if (window.google?.accounts?.id) startGis();
-            else finish({ success: false, error: 'Impossible de charger le service Google.' });
-          },
-          { once: true },
-        );
-        script.addEventListener(
-          'error',
-          () => finish({ success: false, error: 'Impossible de charger le service Google.' }),
-          { once: true },
-        );
-      });
+      // Rediriger l'utilisateur vers Google
+      window.location.href = googleAuthUrl;
+      // La fonction retourne immédiatement — le callback sera géré par la page /auth/callback
+      return { success: true, redirect: true };
     }
 
     if (!supabase) return { success: false, error: 'Supabase non configuré' };

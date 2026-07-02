@@ -24,7 +24,7 @@ export async function run() {
   const failed = await query(
     `SELECT user_id, ip_address, COUNT(*) AS n
        FROM audit_logs
-      WHERE created_at > ${WINDOW}
+      WHERE timestamp > ${WINDOW}
         AND action ILIKE '%fail%'
       GROUP BY user_id, ip_address
       HAVING COUNT(*) >= 5
@@ -43,7 +43,7 @@ export async function run() {
   const multiIp = await query(
     `SELECT user_id, COUNT(DISTINCT ip_address) AS ips
        FROM audit_logs
-      WHERE created_at > ${WINDOW} AND user_id IS NOT NULL
+      WHERE timestamp > ${WINDOW} AND user_id IS NOT NULL
       GROUP BY user_id
       HAVING COUNT(DISTINCT ip_address) >= 4
       ORDER BY ips DESC`
@@ -61,7 +61,7 @@ export async function run() {
   const sensitive = await query(
     `SELECT user_id, action, COUNT(*) AS n
        FROM audit_logs
-      WHERE created_at > ${WINDOW}
+      WHERE timestamp > ${WINDOW}
         AND (action ILIKE '%delete%' OR action ILIKE '%permission%' OR action ILIKE '%role%')
       GROUP BY user_id, action
       HAVING COUNT(*) >= 20`

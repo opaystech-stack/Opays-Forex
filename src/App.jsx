@@ -11,6 +11,7 @@ import SlidingBottomSheet from './components/SlidingBottomSheet';
 import ProfileDrawer from './components/ProfileDrawer';
 import WhatsAppFab from './components/WhatsAppFab';
 import { getDataBackend } from './services/dataProvider';
+import ErrorBoundary from './components/ErrorBoundary';
 
 const Dashboard = lazy(() => import('./pages/Dashboard'));
 const Transactions = lazy(() => import('./pages/Transactions'));
@@ -338,11 +339,13 @@ function AppShell() {
       <div className="app-container mobile-layout-active">
         {/* 1. Background Canvas (Treasury wallets & Net Worth) */}
         <div className="canvas-background-wrapper">
-          <Dashboard
-            view="canvas"
-            selectedWalletId={selectedWalletId}
-            setSelectedWalletId={setSelectedWalletId}
-          />
+          <ErrorBoundary>
+            <Dashboard
+              view="canvas"
+              selectedWalletId={selectedWalletId}
+              setSelectedWalletId={setSelectedWalletId}
+            />
+          </ErrorBoundary>
         </div>
 
         {/* 2. Floating Search Bar Overlay */}
@@ -374,18 +377,20 @@ function AppShell() {
         >
           <Suspense fallback={<div className="card glass-card" style={{ padding: '16px' }}>{t('loading.page')}</div>}>
             {activeTab === 'dashboard' ? (
-              <Dashboard
-                view="sheet"
-                onSelectDraft={(draft) => {
-                  setDraftToEdit(draft);
-                  setActiveTab('transactions');
-                  setSheetOpen(true);
-                }}
-                selectedWalletId={selectedWalletId}
-                setSelectedWalletId={setSelectedWalletId}
-                searchQuery={searchQuery}
-                setSearchQuery={setSearchQuery}
-              />
+              <ErrorBoundary>
+                <Dashboard
+                  view="sheet"
+                  onSelectDraft={(draft) => {
+                    setDraftToEdit(draft);
+                    setActiveTab('transactions');
+                    setSheetOpen(true);
+                  }}
+                  selectedWalletId={selectedWalletId}
+                  setSelectedWalletId={setSelectedWalletId}
+                  searchQuery={searchQuery}
+                  setSearchQuery={setSearchQuery}
+                />
+              </ErrorBoundary>
             ) : (
               renderActiveTab()
             )}
@@ -528,7 +533,9 @@ function AppShell() {
                 exit={{ opacity: 0, y: -8 }}
                 transition={{ duration: 0.2, ease: [0.25, 0.46, 0.45, 0.94] }}
               >
-                {renderActiveTab()}
+                <ErrorBoundary>
+                  {renderActiveTab()}
+                </ErrorBoundary>
               </motion.div>
             </AnimatePresence>
           </Suspense>

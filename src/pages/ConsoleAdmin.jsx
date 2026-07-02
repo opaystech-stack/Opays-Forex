@@ -1,8 +1,8 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useApp } from '../context/AppContext';
 import { supabase } from '../services/supabase';
 import { useT } from '../i18n';
-import { Shield, Check, X, FileText, RefreshCw, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Shield, Check, X, FileText, RefreshCw, ChevronLeft, ChevronRight, Download, Search } from 'lucide-react';
 import {
   buildAdminPage,
   buildActivationPatch,
@@ -141,6 +141,10 @@ export default function ConsoleAdmin() {
   const [selectedProof, setSelectedProof] = useState(null);
   const [previewUrl, setPreviewUrl] = useState(null);
   const [previewUnavailable, setPreviewUnavailable] = useState(false);
+
+  // Recherche et filtres (2.5)
+  const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all'); // 'all' | 'en_attente' | 'validee' | 'rejetee' | 'none'
 
   const adminId = user?.id ?? null;
 
@@ -300,8 +304,55 @@ export default function ConsoleAdmin() {
     }
   };
 
-  const pageEntries = buildAdminPage(entries, page, DEFAULT_ADMIN_PAGE_SIZE);
-  const totalPages = Math.max(1, Math.ceil(entries.length / DEFAULT_ADMIN_PAGE_SIZE));
+  // Filtrage par recherche textuelle et statut (2.5)
+  const filteredEntries = useMemo(() => {
+    let result = entries;
+
+    // Filtre textuel : email ou user_id
+    if (searchQuery.trim()) {
+      const q = searchQuery.trim().toLowerCase();
+      result = result.filter(e =>
+        (e.email && e.email.toLowerCase().includes(q)) ||
+        (e.user_id && e.user_id.toLowerCase().includes(q))
+      );
+    }
+
+    // Filtre par statut
+    if (statusFilter !== 'all') {
+      result = result.filter(e => {
+        if (statusFilter === 'none') return !e.latestStatus;
+        return e.latestStatus === statusFilter;
+      });
+    }
+
+    return result;
+  }, [entries, searchQuery, statusFilter]);
+
+  // Export CSV (2.6)
+  const handleExportCSV = useCallback(() => {
+    const headers = ['Email/ID', 'Accès', 'Statut', 'Dernière preuve'];
+    const rows = filteredEntries.map(e => [
+      e.email || e.user_id,
+      e.acces_autorise ? 'Actif' : 'Inactif',
+      statusLabel(e.latestStatus),
+      e.latestProofAt ? new Date(e.latestProofAt).toLocaleString('fr-FR') : '—',
+    ]);
+    const csvContent = [
+      headers.join(','),
+      ...rows.map(r => r.map(c => '"' + String(c).replace(/"/g, '""') + '"').join(',')),
+    ].join('\n');
+
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'console-admin-export.csv';
+    a.click();
+    URL.revokeObjectURL(url);
+  }, [filteredEntries, statusLabel]);
+
+  const pageEntries = buildAdminPage(filteredEntries, page, DEFAULT_ADMIN_PAGE_SIZE);
+  const totalPages = Math.max(1, Math.ceil(filteredEntries.length / DEFAULT_ADMIN_PAGE_SIZE));
 
   return (
     <div>
@@ -350,10 +401,42 @@ export default function ConsoleAdmin() {
       <div className="card">
         <h3 style={{ fontSize: '16px', fontWeight: '600', marginBottom: '16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <span>{t('admin.users_title')}</span>
-          <button type="button" className="btn btn-outline" style={{ width: 'auto', padding: '8px 12px', margin: 0 }} onClick={loadData}>
-            <RefreshCw size={14} />
-          </button>
+          <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+            <button type="button" className="btn btn-outline" style={{ width: 'auto', padding: '8px 12px', margin: 0 }} onClick={handleExportCSV} title="Exporter CSV">
+              <Download size={14} />
+            </button>
+            <button type="button" className="btn btn-outline" style={{ width: 'auto', padding: '8px 12px', margin: 0 }} onClick={loadData}>
+              <RefreshCw size={14} />
+            </button>
+          </div>
         </h3>
+
+        {/* Barre de recherche et filtre par statut (2.5) */}
+        <div style={{ display: 'flex', gap: '8px', marginBottom: '16px', flexWrap: 'wrap' }}>
+          <div style={{ flex: '1 1 200px', position: 'relative' }}>
+            <Search size={14} style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-secondary)' }} />
+            <input
+              type="text"
+              className="form-control"
+              placeholder="Rechercher par email ou ID..."
+              value={searchQuery}
+              onChange={(e) => { setSearchQuery(e.target.value); setPage(1); }}
+              style={{ paddingLeft: '30px', fontSize: '13px' }}
+            />
+          </div>
+          <select
+            className="form-control"
+            value={statusFilter}
+            onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}
+            style={{ width: 'auto', padding: '8px 12px', fontSize: '13px' }}
+          >
+            <option value="all">Tous les statuts</option>
+            <option value="en_attente">En attente</option>
+            <option value="validee">Validée</option>
+            <option value="rejetee">Rejetée</option>
+            <option value="none">Sans preuve</option>
+          </select>
+        </div>
 
         {loading ? (
           <p role="status" style={{ fontSize: '13px', color: 'var(--text-secondary)', fontStyle: 'italic', padding: '10px 0' }}>

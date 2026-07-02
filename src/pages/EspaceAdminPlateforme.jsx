@@ -50,6 +50,9 @@ export default function EspaceAdminPlateforme({ activeTab }) {
     updateTransferMethod,
     createSubscriptionProvider,
     updateSubscriptionProvider,
+    wallets,
+    transactions,
+    employees,
   } = useApp();
 
   const [message, setMessage] = useState(null);

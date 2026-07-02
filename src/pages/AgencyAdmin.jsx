@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import { useT } from '../i18n';
+import { apiClient } from '../services/api';
+import { supabase } from '../services/supabase';
 import {
   Building2, Users, Settings, Shield, Mail, Calendar,
   CheckCircle2, AlertCircle, X, UserPlus, ToggleLeft, ToggleRight,
@@ -9,12 +11,12 @@ import {
 
 export default function AgencyAdmin() {
   const {
-    currentAgency, agencyId, user, employees, invitations,
+    currentAgency, agencyId, user, employees, invitations, customers,
     moduleStates, isModuleEnabled, setModuleEnabled,
     createInvitation, updateMemberRole, setMemberActivation,
     platformAgencies, setAgencyState, loading,
     wallets, transactions, expenses, loans, debts,
-    isUsingMock, refreshData,
+    isUsingMock, refreshData, deleteAgency,
   } = useApp();
   const t = useT();
 
@@ -33,7 +35,7 @@ export default function AgencyAdmin() {
   const totalTxns = (transactions || []).length;
   const totalVolume = (transactions || []).reduce((sum, t) => sum + (t.source_amount || 0), 0);
   const totalWallets = (wallets || []).length;
-  const totalCustomers = 0; // customers not in context directly
+  const totalCustomers = (customers || []).length;
 
   const handleInvite = async (e) => {
     e.preventDefault();
@@ -71,9 +73,42 @@ export default function AgencyAdmin() {
 
   const handleSaveName = async () => {
     if (!newName.trim()) return;
-    // Use setAgencyState or direct update
     setEditingName(false);
-    setMessage({ type: 'success', text: "Nom d'agence mis à jour (mode démo)" });
+
+    if (isUsingMock) {
+      // Mode démo : mettre à jour en localStorage
+      const updated = { ...agency, name: newName.trim() };
+      try {
+        localStorage.setItem('forex_agency', JSON.stringify(updated));
+      } catch { /* ignore */ }
+      setMessage({ type: 'success', text: "Nom d'agence mis à jour (mode démo)" });
+      return;
+    }
+
+    try {
+      let res;
+      if (apiClient) {
+        // API Fastify backend
+        res = await apiClient.put('/agencies/mine', { name: newName.trim() });
+      } else if (supabase) {
+        // Supabase backend
+        const { error } = await supabase
+          .from('agencies')
+          .update({ name: newName.trim() })
+          .eq('id', agencyId || agency.id);
+        if (error) throw error;
+        res = { success: true };
+      }
+      if (res?.success !== false) {
+        setMessage({ type: 'success', text: "Nom d'agence mis à jour" });
+        await refreshData();
+      } else {
+        setMessage({ type: 'error', text: res?.error || "Erreur lors de la mise à jour" });
+      }
+    } catch (err) {
+      console.error('Erreur mise à jour nom agence:', err);
+      setMessage({ type: 'error', text: err.message || "Erreur lors de la mise à jour" });
+    }
   };
 
   const tabs = [
@@ -212,9 +247,14 @@ export default function AgencyAdmin() {
             </p>
             <button type="button" className="btn btn-danger"
               style={{ padding: '8px 16px', fontSize: '12px' }}
-              onClick={() => {
+              onClick={async () => {
                 if (window.confirm('Confirmer la suppression de l\'agence "' + agency.name + '" ?')) {
-                  setMessage({ type: 'success', text: 'Agence supprimée (mode démo)' });
+                  const res = await deleteAgency(agency.id);
+                  if (res?.success) {
+                    setMessage({ type: 'success', text: 'Agence supprimée' });
+                  } else {
+                    setMessage({ type: 'error', text: res?.error || "Erreur lors de la suppression" });
+                  }
                 }
               }}>
               <Trash2 size={14} />

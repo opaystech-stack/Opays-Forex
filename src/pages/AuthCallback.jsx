@@ -1,10 +1,6 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { useApp } from '../context/AppContext';
 
 export default function AuthCallback() {
-  const navigate = useNavigate();
-  const { apiProvider, setUser, setAuthChecked } = useApp();
   const [status, setStatus] = useState('restoring');
 
   useEffect(() => {
@@ -12,43 +8,29 @@ export default function AuthCallback() {
 
     const restore = async () => {
       try {
-        // Restaurer la session depuis le cookie JWT (1 seule tentative, pas de backoff)
+        // Vérifier que le cookie JWT est valide
         const res = await fetch('/api/auth/me', { credentials: 'include' });
         if (!res.ok) {
-          setStatus('error');
-          setTimeout(() => navigate('/signup?error=auth_failed'), 2000);
+          if (!cancelled) {
+            setStatus('error');
+            setTimeout(() => {
+              window.location.href = '/signup?error=auth_failed';
+            }, 1500);
+          }
           return;
         }
-        const data = await res.json();
-        if (data?.success && data?.user) {
-          // Mapper l'utilisateur comme le fait apiProvider
-          const user = {
-            id: data.user.id,
-            email: data.user.email,
-            firstName: data.user.firstName || data.user.first_name,
-            lastName: data.user.lastName || data.user.last_name,
-            role: data.user.role,
-            agencyId: data.user.agencyId || data.user.agency_id,
-            isActive: data.user.isActive ?? data.user.is_active,
-            createdAt: data.user.createdAt || data.user.created_at,
-            accessGranted: data.user.accessGranted,
-            trialActive: data.user.trialActive,
-            trialEndsAt: data.user.trialEndsAt,
-            paidAccess: data.user.paidAccess,
-          };
-          if (!cancelled) {
-            setUser(user);
-            setAuthChecked(true);
-            navigate('/app', { replace: true });
-          }
-        } else {
-          setStatus('error');
-          setTimeout(() => navigate('/signup?error=auth_failed'), 2000);
+        // Session valide → recharger l'application
+        // Le useEffect de restauration de session dans AppContext va détecter
+        // le cookie et connecter l'utilisateur automatiquement
+        if (!cancelled) {
+          window.location.href = '/app';
         }
       } catch (err) {
         if (!cancelled) {
           setStatus('error');
-          setTimeout(() => navigate('/signup?error=server_error'), 2000);
+          setTimeout(() => {
+            window.location.href = '/signup?error=server_error';
+          }, 1500);
         }
       }
     };

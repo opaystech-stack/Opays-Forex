@@ -1,5 +1,6 @@
 export default async function geminiRoutes(app) {
   app.addHook('preHandler', app.authenticate);
+  app.addHook('preHandler', app.requireAccess);
 
   app.post('/proxy', async (request, reply) => {
     try {
@@ -22,10 +23,13 @@ export default async function geminiRoutes(app) {
       }
 
       const geminiRes = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${geminiApiKey}`,
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent`,
         {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Goog-Api-Key': geminiApiKey,
+          },
           body: JSON.stringify({
             contents: [{ parts }],
             generationConfig: { responseMimeType: 'application/json' }

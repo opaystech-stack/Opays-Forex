@@ -3,6 +3,7 @@ import { z } from 'zod';
 export default async function (app, _opts) {
   app.addHook('preHandler', app.authenticate);
   app.addHook('preHandler', app.requireAgency);
+  app.addHook('preHandler', app.requireAccess);
 
   // GET / — Liste des logs d'audit (avec pagination et filtres)
   app.get('/', async (req) => {

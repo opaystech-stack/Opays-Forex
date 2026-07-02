@@ -1,5 +1,6 @@
 export default async function(app, _opts) {
   app.addHook('preHandler', app.authenticate);
+  app.addHook('preHandler', app.requireAccess);
   app.get('/', async (req) => {
     if (req.user.role !== 'superadmin') return { success: false, error: 'Forbidden' };
     const { rows } = await app.pg.query('SELECT * FROM agencies ORDER BY created_at DESC');

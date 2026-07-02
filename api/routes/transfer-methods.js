@@ -9,6 +9,7 @@ const methodSchema = z.object({
 export default async function transferMethodRoutes(app) {
   app.addHook('preHandler', app.authenticate);
   app.addHook('preHandler', app.requireAgency);
+  app.addHook('preHandler', app.requireAccess);
 
   // Liste : méthodes de l'agence + entrées globales (agency_id NULL).
   app.get('/', async (request) => {

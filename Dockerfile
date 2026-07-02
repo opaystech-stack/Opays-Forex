@@ -23,7 +23,9 @@ RUN apk add --no-cache nodejs npm supervisor curl \
   && rm -f /docker-entrypoint.d/10-listen-on-ipv6-by-default.sh \
   && mkdir -p /var/log/nginx /tmp /usr/share/nginx/html /var/cache/nginx/client_temp /var/log/supervisor /app/api \
   && sed -i 's|^pid.*|pid /tmp/nginx.pid;|' /etc/nginx/nginx.conf \
-  && sed -i '/^user /d' /etc/nginx/nginx.conf
+  && sed -i '/^user /d' /etc/nginx/nginx.conf \
+  && addgroup -S node && adduser -S node -G node \
+  && chown -R node:node /var/log/nginx /tmp /usr/share/nginx/html /var/cache/nginx /var/log/supervisor /app
 
 # Copy frontend, backend, nginx config
 COPY nginx.conf /etc/nginx/conf.d/default.conf
@@ -43,4 +45,4 @@ HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
 EXPOSE 80
 
 WORKDIR /app/api
-CMD sh -c "node db/migrate.js 2>&1 || echo 'Migration skipped, continuing...' && (node server.js > /tmp/api.log 2>&1 &) && exec supervisord -c /etc/supervisor.d/supervisord.conf -n"
+CMD sh -c "node db/migrate.js 2>&1 || echo 'Migration skipped, continuing...' && exec supervisord -c /etc/supervisor.d/supervisord.conf -n"

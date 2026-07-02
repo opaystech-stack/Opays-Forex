@@ -7,6 +7,7 @@ const stateSchema = z.object({
 
 export default async function moduleRoutes(app) {
   app.addHook('preHandler', app.authenticate);
+  app.addHook('preHandler', app.requireAccess);
   app.addHook('preHandler', app.requireAgency);
 
   // États d'activation des modules fonctionnels de l'agence.

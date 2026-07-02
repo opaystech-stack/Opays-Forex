@@ -258,6 +258,82 @@ const MOCK_REMINDERS = [
   },
 ];
 
+// Données mock pour le journal d'audit (mock audit logs)
+const MOCK_AUDIT_LOGS = [
+  {
+    id: 'audit-1',
+    action: 'create',
+    entity: 'invoice',
+    entity_id: 'inv-001',
+    user_name: 'Admin',
+    details: 'Création de la facture #FACT-001 pour Client SARL',
+    created_at: new Date(Date.now() - 3600000 * 2).toISOString(),
+  },
+  {
+    id: 'audit-2',
+    action: 'update',
+    entity: 'customer',
+    entity_id: 'c1',
+    user_name: 'Admin',
+    details: 'Mise à jour des coordonnées du client Jean Kabamba',
+    created_at: new Date(Date.now() - 3600000 * 5).toISOString(),
+  },
+  {
+    id: 'audit-3',
+    action: 'delete',
+    entity: 'invoice',
+    entity_id: 'inv-002',
+    user_name: 'Admin',
+    details: 'Suppression de la facture #FACT-002 (doublon)',
+    created_at: new Date(Date.now() - 3600000 * 8).toISOString(),
+  },
+  {
+    id: 'audit-4',
+    action: 'create',
+    entity: 'customer',
+    entity_id: 'c4',
+    user_name: 'Admin',
+    details: 'Ajout du nouveau client Mama Esther',
+    created_at: new Date(Date.now() - 3600000 * 24).toISOString(),
+  },
+  {
+    id: 'audit-5',
+    action: 'update',
+    entity: 'agency',
+    entity_id: 'agency-demo',
+    user_name: 'Admin',
+    details: 'Modification des paramètres de l\'agence par défaut',
+    created_at: new Date(Date.now() - 3600000 * 48).toISOString(),
+  },
+  {
+    id: 'audit-6',
+    action: 'create',
+    entity: 'invoice',
+    entity_id: 'inv-003',
+    user_name: 'Admin',
+    details: 'Création de la facture #FACT-003 pour Mama Sarah',
+    created_at: new Date(Date.now() - 3600000 * 72).toISOString(),
+  },
+  {
+    id: 'audit-7',
+    action: 'update',
+    entity: 'invoice',
+    entity_id: 'inv-001',
+    user_name: 'Admin',
+    details: 'Validation du paiement de la facture #FACT-001',
+    created_at: new Date(Date.now() - 3600000 * 96).toISOString(),
+  },
+  {
+    id: 'audit-8',
+    action: 'delete',
+    entity: 'customer',
+    entity_id: 'c5',
+    user_name: 'Admin',
+    details: 'Suppression du client inactif Joseph Mwamba (compte fermé)',
+    created_at: new Date(Date.now() - 3600000 * 120).toISOString(),
+  },
+];
+
 // ==========================================================================
 // agency-operations-expansion : données de démonstration (mode démo préservé)
 // --------------------------------------------------------------------------
@@ -2997,6 +3073,18 @@ export const AppProvider = ({ children }) => {
 
   // ---- Audit logs (Phase 8) ----
   const getAuditLogs = async (filters = {}) => {
+    // Fallback mock en mode démo
+    if (isUsingMock) {
+      let data = [...MOCK_AUDIT_LOGS];
+      if (filters.action) {
+        data = data.filter((log) => log.action === filters.action);
+      }
+      if (filters.entity) {
+        data = data.filter((log) => log.entity === filters.entity);
+      }
+      setAuditLogs(data);
+      return { success: true, data, total: data.length };
+    }
     try {
       const res = await apiClient.get('/audit-logs', { params: filters });
       if (res?.success) {

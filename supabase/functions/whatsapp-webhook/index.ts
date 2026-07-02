@@ -176,10 +176,13 @@ Règles de sélection :
     let geminiRes: Response
     try {
       geminiRes = await fetchWithTimeout(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${geminiApiKey}`,
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent`,
         {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Goog-Api-Key': geminiApiKey,
+          },
           body: JSON.stringify({
             contents: [{ parts }],
             generationConfig: { responseMimeType: 'application/json' }

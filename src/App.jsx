@@ -955,6 +955,22 @@ function AppContent() {
         }
       />
 
+      {/* Rapports — standalone, access-controlled */}
+      <Route
+        path="/rapports"
+        element={
+          <PrivateRoute>
+            <AccessGate>
+              <AgencyGate>
+                <Suspense fallback={<LoadingScreen />}>
+                  <Rapports />
+                </Suspense>
+              </AgencyGate>
+            </AccessGate>
+          </PrivateRoute>
+        }
+      />
+
       {/* Catch-all: if authenticated go to app, else go home */}
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

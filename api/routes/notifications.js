@@ -11,6 +11,7 @@ const createSchema = z.object({
 export default async function (app, _opts) {
   app.addHook('preHandler', app.authenticate);
   app.addHook('preHandler', app.requireAgency);
+  app.addHook('preHandler', app.requireAccess);
 
   // GET / — Liste des notifications
   app.get('/', async (req) => {

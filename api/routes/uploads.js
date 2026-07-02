@@ -8,6 +8,7 @@ const UPLOAD_DIR = process.env.UPLOAD_DIR || path.resolve(process.cwd(), 'data',
 export default async function uploadRoutes(app) {
   app.addHook('preHandler', app.authenticate);
   app.addHook('preHandler', app.requireAgency);
+  app.addHook('preHandler', app.requireAccess);
 
   // Téléversement multipart (preuve de transaction/abonnement, flyer…).
   app.post('/', async (request, reply) => {

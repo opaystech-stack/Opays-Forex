@@ -4,6 +4,7 @@ import cors from '@fastify/cors';
 import cookie from '@fastify/cookie';
 import jwt from '@fastify/jwt';
 import multipart from '@fastify/multipart';
+import rateLimit from '@fastify/rate-limit';
 import pkg from 'pg';
 const { Pool } = pkg;
 import authRoutes from './routes/auth.js';
@@ -72,7 +73,7 @@ if (!process.env.DATABASE_URL) {
 
 const app = Fastify({
   logger: { level: process.env.NODE_ENV === 'production' ? 'warn' : 'info' },
-  trustProxy: true,
+  trustProxy: 1,
   // Autorise les corps JSON volumineux : le proxy Gemini (/api/gemini/proxy)
   // recoit des images/audio encodes en base64. `validateMediaInput` accepte
   // jusqu'a 10 Mo de media, soit ~13,7 Mo de JSON base64 ; sans cette limite,
@@ -105,6 +106,27 @@ await app.register(cors, {
   credentials: true,
 });
 
+// Rate-limiting global (R3) — les routes d'auth sont limitées à 5 req/min/IP
+await app.register(rateLimit, {
+  max: 100,
+  timeWindow: '1 minute',
+  keyGenerator: (req) => req.ip,
+  errorResponseBuilder: () => ({
+    success: false,
+    error: 'Too many requests. Please try again later.',
+  }),
+});
+
+// Rate-limiting renforcé sur les routes d'authentification
+const AUTH_RATE_LIMIT = { max: 5, timeWindow: '1 minute' };
+app.register(async function authRateScope(scope) {
+  scope.addHook('onRoute', (routeOptions) => {
+    if (routeOptions.path && ['/register', '/login', '/google-login'].some((p) => routeOptions.path.endsWith(p))) {
+      routeOptions.config = { ...routeOptions.config, rateLimit: AUTH_RATE_LIMIT };
+    }
+  });
+});
+
 // Cookies : secret validé + attributs de sécurité (httpOnly, secure en prod,
 // sameSite) appliqués aux cookies de session (R3).
 await app.register(cookie, {
@@ -123,7 +145,7 @@ await app.register(jwt, {
   secret: JWT_SECRET,
   cookie: {
     cookieName: 'token',
-    signed: false,
+    signed: true,
   },
 });
 

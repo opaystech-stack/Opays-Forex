@@ -8,6 +8,7 @@ import { generateOrderToken } from '../../src/utils/orderToken.js';
 export default async function invitationRoutes(app) {
   app.addHook('preHandler', app.authenticate);
   app.addHook('preHandler', app.requireAgency);
+  app.addHook('preHandler', app.requireAccess);
 
   app.get('/', async (request) => {
     const { rows } = await app.pg.query(

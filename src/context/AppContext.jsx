@@ -2577,7 +2577,30 @@ export const AppProvider = ({ children }) => {
 
   // ---- Aides génériques de persistance (Supabase + repli mock localStorage) ----
 
-  const persistCreate = async ({ table, record, localKey, list, setList, idPrefix }) => {
+  const persistCreate = async ({ table, record, localKey, list, setList, idPrefix, apiFn }) => {
+    // Mode API Fastify : utiliser l'apiProvider passé en paramètre
+    if (isApiBackend) {
+      if (!apiFn) {
+        console.warn(`persistCreate: aucun apiFn pour ${table}, fallback mock local`);
+        const newRow = {
+          id: `${idPrefix || table}_` + Date.now(),
+          ...record,
+          created_at: new Date().toISOString(),
+        };
+        const updated = [newRow, ...list];
+        setList(updated);
+        updateLocalMock(localKey, updated);
+        return { success: true, data: newRow };
+      }
+      try {
+        const res = await apiFn(record);
+        await fetchData();
+        return { success: true, data: res };
+      } catch (err) {
+        console.error(`Error creating ${table}:`, err);
+        return { success: false, error: err.message };
+      }
+    }
     if (isUsingMock) {
       const newRow = {
         id: `${idPrefix || table}_` + Date.now(),
@@ -2602,7 +2625,29 @@ export const AppProvider = ({ children }) => {
     }
   };
 
-  const persistUpdate = async ({ table, id, updates, localKey, list, setList }) => {
+  const persistUpdate = async ({ table, id, updates, localKey, list, setList, apiFn }) => {
+    if (isApiBackend) {
+      if (!apiFn) {
+        console.warn(`persistUpdate: aucun apiFn pour ${table}, fallback mock local`);
+        let found = false;
+        const updated = list.map((r) => {
+          if (r.id === id) { found = true; return { ...r, ...updates }; }
+          return r;
+        });
+        if (!found) return { success: false, error: 'Élément introuvable' };
+        setList(updated);
+        updateLocalMock(localKey, updated);
+        return { success: true };
+      }
+      try {
+        const res = await apiFn(id, updates);
+        await fetchData();
+        return { success: true, data: res };
+      } catch (err) {
+        console.error(`Error updating ${table}:`, err);
+        return { success: false, error: err.message };
+      }
+    }
     if (isUsingMock) {
       let found = false;
       const updated = list.map((r) => {
@@ -2630,7 +2675,24 @@ export const AppProvider = ({ children }) => {
     }
   };
 
-  const persistDelete = async ({ table, id, localKey, list, setList }) => {
+  const persistDelete = async ({ table, id, localKey, list, setList, apiFn }) => {
+    if (isApiBackend) {
+      if (!apiFn) {
+        console.warn(`persistDelete: aucun apiFn pour ${table}, fallback mock local`);
+        const updated = list.filter((r) => r.id !== id);
+        setList(updated);
+        updateLocalMock(localKey, updated);
+        return { success: true };
+      }
+      try {
+        await apiFn(id);
+        await fetchData();
+        return { success: true };
+      } catch (err) {
+        console.error(`Error deleting ${table}:`, err);
+        return { success: false, error: err.message };
+      }
+    }
     if (isUsingMock) {
       const updated = list.filter((r) => r.id !== id);
       setList(updated);
@@ -2974,11 +3036,12 @@ export const AppProvider = ({ children }) => {
       list: transfers,
       setList: setTransfers,
       idPrefix: 'tr',
+      apiFn: apiProvider.transfers ? (r) => apiProvider.transfers.create(r) : null,
     });
   };
 
   const deleteTransfer = (id) =>
-    persistDelete({ table: 'transfers', id, localKey: 'forex_transfers', list: transfers, setList: setTransfers });
+    persistDelete({ table: 'transfers', id, localKey: 'forex_transfers', list: transfers, setList: setTransfers, apiFn: apiProvider.transfers ? (id) => apiProvider.transfers.complete(id) : null });
 
   // ---- Abonnements TV (Req 10) ----
 
@@ -3019,11 +3082,12 @@ export const AppProvider = ({ children }) => {
       list: subscriptions,
       setList: setSubscriptions,
       idPrefix: 'sub',
+      apiFn: apiProvider.subscriptions ? (r) => apiProvider.subscriptions.create(r) : null,
     });
   };
 
   const updateSubscription = (id, updates) =>
-    persistUpdate({ table: 'subscriptions', id, updates, localKey: 'forex_subscriptions', list: subscriptions, setList: setSubscriptions });
+    persistUpdate({ table: 'subscriptions', id, updates, localKey: 'forex_subscriptions', list: subscriptions, setList: setSubscriptions, apiFn: apiProvider.subscriptions ? (id, u) => apiProvider.subscriptions.update(id, u) : null });
 
   const deleteSubscription = (id) =>
     persistDelete({ table: 'subscriptions', id, localKey: 'forex_subscriptions', list: subscriptions, setList: setSubscriptions });
@@ -3050,14 +3114,15 @@ export const AppProvider = ({ children }) => {
       list: invoices,
       setList: setInvoices,
       idPrefix: 'inv',
+      apiFn: apiProvider.invoices ? (r) => apiProvider.invoices.create(r) : null,
     });
   };
 
   const updateInvoice = (id, updates) =>
-    persistUpdate({ table: 'invoices', id, updates, localKey: 'forex_invoices', list: invoices, setList: setInvoices });
+    persistUpdate({ table: 'invoices', id, updates, localKey: 'forex_invoices', list: invoices, setList: setInvoices, apiFn: apiProvider.invoices ? (id, u) => apiProvider.invoices.update(id, u) : null });
 
   const deleteInvoice = (id) =>
-    persistDelete({ table: 'invoices', id, localKey: 'forex_invoices', list: invoices, setList: setInvoices });
+    persistDelete({ table: 'invoices', id, localKey: 'forex_invoices', list: invoices, setList: setInvoices, apiFn: apiProvider.invoices ? (id) => apiProvider.invoices.remove(id) : null });
 
   const getInvoices = (filters = {}) => {
     let result = Array.isArray(invoices) ? invoices : [];
@@ -3145,6 +3210,7 @@ export const AppProvider = ({ children }) => {
       list: flightBookings,
       setList: setFlightBookings,
       idPrefix: 'fb',
+      apiFn: apiProvider.flightBookings ? (r) => apiProvider.flightBookings.create(r) : null,
     });
   };
 

@@ -11,7 +11,7 @@ export default function Footer() {
           <div>
             <a href="/" className="flex items-center gap-2">
               <img
-                src="/logo_fox-icone.png"
+                src="/logo_fox-icone.webp"
                 alt="Opays Forex"
                 style={{ height: '36px', width: 'auto', display: 'block' }}
                 onError={(e) => { e.currentTarget.src = '/logo-fox.png'; }}

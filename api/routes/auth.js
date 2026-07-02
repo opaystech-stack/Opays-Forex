@@ -4,7 +4,7 @@ import { computeAccessVerdict } from '../lib/access.js';
 
 // Client ID Google OAuth — doit correspondre à celui configuré dans Google Cloud Console
 // et dans les variables d'env du frontend (VITE_GOOGLE_CLIENT_ID ou GOOGLE_CLIENT_ID).
-const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || '234409145334-fdvn7490d4avgf4ud437abmps192j2cd.apps.googleusercontent.com';
+const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID;
 const GOOGLE_CLIENT_SECRET = process.env.GOOGLE_CLIENT_SECRET;
 
 if (!GOOGLE_CLIENT_SECRET) {
@@ -260,8 +260,9 @@ export default async function authRoutes(app, opts) {
         maxAge: 7 * 86400,
       });
 
-      // Rediriger vers l'application (URL absolue pour forcer un rechargement complet)
-      return reply.redirect('https://fox.opays.io/app');
+      // Rediriger vers l'application avec un paramètre qui force le
+      // rechargement complet de la session côté client.
+      return reply.redirect(`${publicOrigin}/app?google_auth=1`);
     } catch (err) {
       app.log.error(err, 'Google callback error');
       return reply.redirect('/signup?error=server_error');

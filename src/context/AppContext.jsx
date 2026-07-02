@@ -45,6 +45,7 @@ import { computeDebtTotals } from '../utils/debts';
 const GIS_SCRIPT_URL = 'https://accounts.google.com/gsi/client';
 const GIS_SCRIPT_ID = 'gsi-client-script';
 const GOOGLE_CLIENT_ID =
+  import.meta.env.VITE_GOOGLE_CLIENT_ID ||
   '234409145334-fdvn7490d4avgf4ud437abmps192j2cd.apps.googleusercontent.com';
 // Délai de sécurité anti-blocage : si aucun `callback` GIS n'arrive (pop-up
 // bloquée), `signInWithGoogle()` se résout avec une erreur explicite au lieu de
@@ -873,9 +874,16 @@ export const AppProvider = ({ children }) => {
     /* eslint-disable react-hooks/set-state-in-effect */
 
     // Forcer un rechargement complet après Google OAuth callback
-    // Le cookie JWT est posé mais React Router ne remonte pas AppProvider
+    // Le cookie JWT est posé par le serveur mais le navigateur n'a pas
+    // encore fini de le stocker quand React se monte. On attend 2s
+    // puis on recharge la page : le cookie sera disponible et getSession()
+    // le détectera normalement.
     if (window.location.search.includes('google_auth')) {
-      window.location.href = '/app';
+      window.history.replaceState({}, document.title, window.location.pathname);
+      setLoading(true);
+      setTimeout(() => {
+        window.location.reload();
+      }, 2000);
       return;
     }
 
@@ -894,6 +902,7 @@ export const AppProvider = ({ children }) => {
           return sessionResult;
         });
         setAuthChecked(true);
+        setLoading(false);
       });
       return () => { active = false; };
     }

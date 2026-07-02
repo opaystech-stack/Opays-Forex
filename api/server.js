@@ -173,6 +173,16 @@ app.decorate('authenticate', async (request, reply) => {
     if (!token) throw new Error('Missing token');
     const decoded = await request.jwtVerify(token);
     request.user = decoded;
+    // Définir les variables de session PostgreSQL pour RLS
+    // L'agence est extraite du JWT (decoded.agency_id)
+    await app.pg.query('SELECT set_config($1, $2, true)', [
+      'app.current_agency_id',
+      decoded.agency_id || '',
+    ]);
+    await app.pg.query('SELECT set_config($1, $2, true)', [
+      'app.is_superadmin',
+      decoded.role === 'superadmin' ? 'true' : 'false',
+    ]);
   } catch (err) {
     reply.status(401).send({ success: false, error: 'Unauthorized' });
   }

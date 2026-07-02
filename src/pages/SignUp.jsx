@@ -131,7 +131,7 @@ export default function SignUp() {
         <AuthCircles />
         <div className="relative z-10 flex flex-col items-center text-center">
           <img
-            src="/logo_fox-icone.png"
+            src="/logo_fox-icone.webp"
             alt={t('auth.logo_alt')}
             style={{ height: '96px', width: 'auto', display: 'block' }}
             onError={(e) => { e.currentTarget.src = '/logo-fox.png'; }}
@@ -171,7 +171,7 @@ export default function SignUp() {
           {/* Mobile Logo */}
           <div className="lg:hidden flex items-center gap-2 mb-6">
             <img
-              src="/logo_fox-icone.png"
+              src="/logo_fox-icone.webp"
               alt={t('auth.logo_alt')}
               style={{ height: '40px', width: 'auto', display: 'block' }}
               onError={(e) => { e.currentTarget.src = '/logo-fox.png'; }}

@@ -67,7 +67,7 @@ export default function SignIn() {
         <FloatingShapes />
         <div className="relative z-10 flex flex-col items-center text-center">
           <img
-            src="/logo_fox-icone.png"
+            src="/logo_fox-icone.webp"
             alt={t('auth.logo_alt')}
             style={{ height: '80px', width: 'auto', display: 'block' }}
             onError={(e) => { e.currentTarget.src = '/logo-fox.png'; }}
@@ -104,7 +104,7 @@ export default function SignIn() {
           {/* Mobile Logo */}
           <div className="lg:hidden flex items-center gap-2.5 mb-8">
             <img
-              src="/logo_fox-icone.png"
+              src="/logo_fox-icone.webp"
               alt={t('auth.logo_alt')}
               style={{ height: '36px', width: 'auto', display: 'block' }}
               onError={(e) => { e.currentTarget.src = '/logo-fox.png'; }}

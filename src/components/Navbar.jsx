@@ -42,8 +42,8 @@ export default function Navbar({
     { id: 'expenses',     label: t('nav.expenses'),     icon: TrendingDown },
     { id: 'loans',        label: t('nav.loans'),        icon: Coins },
     { id: 'clients',      label: t('nav.clients') || 'Clients', icon: Users },
-    { id: 'factures',     label: 'Factures', icon: FileText },
-    { id: 'rapports',     label: 'Rapports', icon: BarChart3 },
+    { id: 'factures',     label: t('nav.factures') || 'Factures', icon: FileText },
+    { id: 'rapports',     label: t('nav.rapports') || 'Rapports', icon: BarChart3 },
     { id: 'tickets',      label: t('nav.tickets') || 'Tickets', icon: MessageSquare },
   ];
 
@@ -132,7 +132,7 @@ export default function Navbar({
       {/* En-tête de la sidebar — visible uniquement sur desktop via CSS */}
       <div className="sidebar-logo">
         <img
-          src="/logo_fox-icone.png"
+          src="/logo_fox-icone.webp"
           alt="Opays Forex"
           style={{ height: '40px', width: 'auto', marginBottom: '8px' }}
           onError={(e) => { e.currentTarget.style.display = 'none'; }}

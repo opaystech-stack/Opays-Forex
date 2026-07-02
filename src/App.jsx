@@ -689,6 +689,7 @@ function PlatformAdminScreen() {
   const { isUsingMock, hasPermission, isModuleEnabled, logOut } = useApp();
   const t = useT();
   const [platformTab, setPlatformTab] = useState('stats');
+  const [platformDrawerOpen, setPlatformDrawerOpen] = useState(false);
 
   const handleLogout = async () => {
     const res = await logOut();

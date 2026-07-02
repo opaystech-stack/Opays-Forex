@@ -52,7 +52,7 @@ export default function LandingNavbar() {
           {/* Logo — taille forcée en inline (prime sur les couches CSS) */}
           <a href="/" className="flex items-center gap-2 flex-shrink-0">
             <img
-              src="/logo_fox-icone.png"
+              src="/logo_fox-icone.webp"
               alt="Opays Forex"
               style={{ height: '36px', width: 'auto', display: 'block' }}
               onError={(e) => { e.currentTarget.src = '/logo-fox.png'; }}

@@ -39,6 +39,7 @@ const Transferts = lazy(() => import('./pages/Transferts'));
 const Abonnements = lazy(() => import('./pages/Abonnements'));
 const Billets = lazy(() => import('./pages/Billets'));
 const CommandesDistantes = lazy(() => import('./pages/CommandesDistantes'));
+const Clients = lazy(() => import('./pages/Clients'));
 
 import { Loader2, Settings, Users, Mic, ShieldAlert, Shield, ChevronRight, Tv, Plane, ClipboardList, SendHorizonal, Sliders, Coins } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -296,7 +297,7 @@ function AppShell() {
       case 'loans':
         return <LoansPage mode="loans" onOpenDebts={() => setActiveTab('debts')} />;
       case 'clients':
-        return <LoansPage mode="clients" />;
+        return <Clients />;
       case 'settings':
         return <SettingsPage />;
       case 'debts':
@@ -890,6 +891,22 @@ function AppContent() {
         element={
           <PrivateRoute>
             <Tickets />
+          </PrivateRoute>
+        }
+      />
+
+      {/* CRM Clients — gestion du fichier client */}
+      <Route
+        path="/clients"
+        element={
+          <PrivateRoute>
+            <AccessGate>
+              <AgencyGate>
+                <Suspense fallback={<LoadingScreen />}>
+                  <Clients />
+                </Suspense>
+              </AgencyGate>
+            </AccessGate>
           </PrivateRoute>
         }
       />

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { LayoutDashboard, ArrowLeftRight, TrendingDown, Landmark, Coins,
+import { LayoutDashboard, ArrowLeftRight, TrendingDown, Landmark, Coins, Users,
   SendHorizonal, Tv, Plane, ClipboardList, MoreHorizontal, Shield, Sliders,
   Building2, ArrowLeft, Plus, Menu, User,
 } from 'lucide-react';
@@ -34,13 +34,14 @@ export default function Navbar({
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
-  // 5 onglets de base toujours visibles.
+  // 6 onglets de base toujours visibles.
   const coreTabs = [
     { id: 'dashboard',    label: t('nav.dashboard'),    icon: LayoutDashboard },
     { id: 'transactions', label: t('nav.transactions'), icon: ArrowLeftRight },
     { id: 'wallets',      label: t('nav.wallets'),      icon: Landmark },
     { id: 'expenses',     label: t('nav.expenses'),     icon: TrendingDown },
     { id: 'loans',        label: t('nav.loans'),        icon: Coins },
+    { id: 'clients',      label: t('nav.clients') || 'Clients', icon: Users },
   ];
 
   // Onglets de super-administration plateforme

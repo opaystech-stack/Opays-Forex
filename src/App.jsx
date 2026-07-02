@@ -40,6 +40,7 @@ const Abonnements = lazy(() => import('./pages/Abonnements'));
 const Billets = lazy(() => import('./pages/Billets'));
 const CommandesDistantes = lazy(() => import('./pages/CommandesDistantes'));
 const Clients = lazy(() => import('./pages/Clients'));
+const Factures = lazy(() => import('./pages/Factures'));
 
 import { Loader2, Settings, Users, Mic, ShieldAlert, Shield, ChevronRight, Tv, Plane, ClipboardList, SendHorizonal, Sliders, Coins } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -298,6 +299,8 @@ function AppShell() {
         return <LoansPage mode="loans" onOpenDebts={() => setActiveTab('debts')} />;
       case 'clients':
         return <Clients />;
+      case 'factures':
+        return <Factures />;
       case 'settings':
         return <SettingsPage />;
       case 'debts':
@@ -904,6 +907,22 @@ function AppContent() {
               <AgencyGate>
                 <Suspense fallback={<LoadingScreen />}>
                   <Clients />
+                </Suspense>
+              </AgencyGate>
+            </AccessGate>
+          </PrivateRoute>
+        }
+      />
+
+      {/* Factures & Paiements */}
+      <Route
+        path="/factures"
+        element={
+          <PrivateRoute>
+            <AccessGate>
+              <AgencyGate>
+                <Suspense fallback={<LoadingScreen />}>
+                  <Factures />
                 </Suspense>
               </AgencyGate>
             </AccessGate>

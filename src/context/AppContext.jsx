@@ -386,6 +386,7 @@ export const AppProvider = ({ children }) => {
   const [transferMethods, setTransferMethods] = useState([]);
   const [subscriptionProviders, setSubscriptionProviders] = useState([]);
   const [orderLinks, setOrderLinks] = useState([]);
+  const [invoices, setInvoices] = useState([]);
   const [loading, setLoading] = useState(true);
   const [authChecked, setAuthChecked] = useState(false);
   const [isUsingMock, setIsUsingMock] = useState(false);
@@ -530,6 +531,7 @@ export const AppProvider = ({ children }) => {
         try { setSubscriptionProviders(await apiProvider.subscriptionProviders.list()); } catch (e) { console.warn('API subscription providers indisponibles:', e?.message); }
         try { setInvitations(await apiProvider.invitations.list()); } catch (e) { console.warn('API invitations indisponibles:', e?.message); }
         try { setEmployees(await apiProvider.members.list()); } catch (e) { console.warn('API members indisponibles:', e?.message); }
+        try { setInvoices(await apiProvider.invoices.list()); } catch (e) { console.warn('API invoices indisponibles:', e?.message); }
         // Contexte agence (Lot multi-agences) : indispensable pour deriver le
         // role Proprietaire_Agence, les permissions et l'etat de l'agence. Sans
         // cela, currentAgency restait null en mode API ("Aucune agence active")
@@ -602,6 +604,7 @@ export const AppProvider = ({ children }) => {
       setOrderLinks(readMock('forex_order_links', MOCK_ORDER_LINKS));
       setEmployees(readMock('forex_employees', MOCK_EMPLOYEES));
       setInvitations(readMock('forex_invitations', MOCK_INVITATIONS));
+      setInvoices(readMock('forex_invoices', []));
       setIsUsingMock(true);
       setLoading(false);
       return;
@@ -728,6 +731,12 @@ export const AppProvider = ({ children }) => {
           if (!fbRes.error) setFlightBookings(fbRes.data || []);
           if (!roRes.error) setRemoteOrders(roRes.data || []);
           if (!olRes.error) setOrderLinks(olRes.data || []);
+          try {
+            const invRes = await supabase.from('invoices').select('*').order('created_at', { ascending: false });
+            if (!invRes.error) setInvoices(invRes.data || []);
+          } catch (invErr) {
+            console.warn('Table invoices indisponible, factures ignorées:', invErr?.message);
+          }
         }
       } catch (agErr) {
         console.warn('Données multi-agences indisponibles, contexte agence ignoré:', agErr?.message);
@@ -770,6 +779,7 @@ export const AppProvider = ({ children }) => {
       setOrderLinks(MOCK_ORDER_LINKS);
       setEmployees(MOCK_EMPLOYEES);
       setInvitations(MOCK_INVITATIONS);
+      setInvoices([]);
     } finally {
       setLoading(false);
     }
@@ -2935,6 +2945,54 @@ export const AppProvider = ({ children }) => {
   const deleteSubscription = (id) =>
     persistDelete({ table: 'subscriptions', id, localKey: 'forex_subscriptions', list: subscriptions, setList: setSubscriptions });
 
+  // ---- Factures & Paiements (Phase 4) ----
+
+  const createInvoice = async (record = {}) => {
+    if (!isValidAgencyId(agencyId)) return noAgencyResult();
+    const data = assignAgencyId({
+      customer_id: record.customer_id || null,
+      invoice_number: record.invoice_number,
+      amount: Number(record.amount),
+      currency_code: record.currency_code || 'USD',
+      status: record.status || 'pending',
+      due_date: record.due_date || null,
+      paid_at: null,
+      items: Array.isArray(record.items) ? record.items : [],
+      note: record.note || null,
+    }, agencyId);
+    return persistCreate({
+      table: 'invoices',
+      record: data,
+      localKey: 'forex_invoices',
+      list: invoices,
+      setList: setInvoices,
+      idPrefix: 'inv',
+    });
+  };
+
+  const updateInvoice = (id, updates) =>
+    persistUpdate({ table: 'invoices', id, updates, localKey: 'forex_invoices', list: invoices, setList: setInvoices });
+
+  const deleteInvoice = (id) =>
+    persistDelete({ table: 'invoices', id, localKey: 'forex_invoices', list: invoices, setList: setInvoices });
+
+  const getInvoices = (filters = {}) => {
+    let result = Array.isArray(invoices) ? invoices : [];
+    if (filters.status) {
+      result = result.filter((inv) => inv.status === filters.status);
+    }
+    if (filters.search) {
+      const q = filters.search.toLowerCase();
+      result = result.filter((inv) => {
+        const num = (inv.invoice_number || '').toLowerCase();
+        const customerName = (inv.customer_name || '').toLowerCase();
+        const amount = String(inv.amount || '');
+        return num.includes(q) || customerName.includes(q) || amount.includes(q);
+      });
+    }
+    return result;
+  };
+
   // ---- Réservations de billets d'avion (Req 12) ----
 
   const createFlightBooking = async (booking = {}) => {
@@ -3408,6 +3466,7 @@ export const AppProvider = ({ children }) => {
       transferMethods,
       subscriptionProviders,
       orderLinks,
+      invoices,
       // CRUD des nouvelles entités
       createTransfer,
       deleteTransfer,
@@ -3429,6 +3488,11 @@ export const AppProvider = ({ children }) => {
       updateTransferMethod,
       createSubscriptionProvider,
       updateSubscriptionProvider,
+      // CRUD Factures
+      createInvoice,
+      updateInvoice,
+      deleteInvoice,
+      getInvoices,
       refreshData: fetchData,
       resetMockData,
       language,

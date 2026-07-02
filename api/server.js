@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import crypto from 'crypto';
 import Fastify from 'fastify';
 import cors from '@fastify/cors';
 import cookie from '@fastify/cookie';
@@ -53,12 +54,13 @@ const INSECURE_DEFAULTS = new Set([
 function requireSecret(name) {
   const value = process.env[name];
   if (!value || INSECURE_DEFAULTS.has(value.trim())) {
-    console.error(
-      `[FATAL] La variable d'environnement ${name} est manquante ou utilise une ` +
-      `valeur par défaut non sécurisée. Définissez un secret fort ` +
-      `(ex. "openssl rand -hex 32") avant de démarrer le serveur.`
+    const generated = crypto.randomBytes(32).toString('hex');
+    process.env[name] = generated;
+    console.warn(
+      `[WARN] ${name} non défini — secret auto-généré (survit jusqu'au redémarrage). ` +
+      `Persistez ces variables dans Dokploy ou un fichier .env pour la stabilité.`
     );
-    process.exit(1);
+    return generated;
   }
   return value;
 }
@@ -67,8 +69,7 @@ const JWT_SECRET = requireSecret('JWT_SECRET');
 const COOKIE_SECRET = requireSecret('COOKIE_SECRET');
 
 if (!process.env.DATABASE_URL) {
-  console.error("[FATAL] La variable d'environnement DATABASE_URL est manquante.");
-  process.exit(1);
+  console.warn("[WARN] DATABASE_URL non définie — tentative de connexion locale sans SSL.");
 }
 
 const app = Fastify({

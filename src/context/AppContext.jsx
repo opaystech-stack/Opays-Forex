@@ -610,6 +610,11 @@ export const AppProvider = ({ children }) => {
         try { setInvitations(await apiProvider.invitations.list()); } catch (e) { console.warn('API invitations indisponibles:', e?.message); }
         try { setEmployees(await apiProvider.members.list()); } catch (e) { console.warn('API members indisponibles:', e?.message); }
         try { setInvoices(await apiProvider.invoices.list()); } catch (e) { console.warn('API invoices indisponibles:', e?.message); }
+        try { setTransfers(await apiProvider.transfers.list()); } catch (e) { console.warn('API transfers indisponibles:', e?.message); }
+        try { setSubscriptions(await apiProvider.subscriptions.list()); } catch (e) { console.warn('API subscriptions indisponibles:', e?.message); }
+        try { setTickets(await apiProvider.tickets.list()); } catch (e) { console.warn('API tickets indisponibles:', e?.message); }
+        try { setAuditLogs(await apiProvider.auditLogs.list()); } catch (e) { console.warn('API audit logs indisponibles:', e?.message); }
+        try { setRemoteOrders(await apiProvider.remoteOrders.list()); } catch (e) { console.warn('API remote orders indisponibles:', e?.message); }
         // Contexte agence (Lot multi-agences) : indispensable pour deriver le
         // role Proprietaire_Agence, les permissions et l'etat de l'agence. Sans
         // cela, currentAgency restait null en mode API ("Aucune agence active")

@@ -209,6 +209,31 @@ export const invitationApi = {
   revoke: (id) => apiClient.put(`/invitations/${id}/revoke`, {}),
 };
 
+export const invoiceApi = {
+  list: (params = { limit: 50 }) => {
+    const qs = new URLSearchParams(params).toString();
+    return apiClient.get(`/invoices?${qs}`);
+  },
+  create: (body) => apiClient.post('/invoices', body),
+  update: (id, body) => apiClient.put(`/invoices/${id}`, body),
+  delete: (id) => apiClient.delete(`/invoices/${id}`),
+};
+
+export const auditLogApi = {
+  list: (params = { limit: 50 }) => {
+    const qs = new URLSearchParams(params).toString();
+    return apiClient.get(`/audit-logs?${qs}`);
+  },
+};
+
+export const notificationApi = {
+  list: (params = { limit: 50 }) => {
+    const qs = new URLSearchParams(params).toString();
+    return apiClient.get(`/notifications?${qs}`);
+  },
+  markRead: (id) => apiClient.put(`/notifications/${id}`, { read: true }),
+};
+
 export const agencyApi = {
   list: () => apiClient.get('/agencies'),
   mine: () => apiClient.get('/agencies/mine'),

@@ -27,6 +27,13 @@ import {
   employeeApi,
   agencyApi,
   userApi,
+  transferApi,
+  subscriptionApi,
+  ticketApi,
+  remoteOrderApi,
+  invoiceApi,
+  auditLogApi,
+  notificationApi,
 } from '../api';
 import {
   toSnakeWallet,
@@ -364,6 +371,103 @@ export const apiProvider = {
     async list() {
       const res = await employeeApi.list();
       return res?.data || [];
+    },
+  },
+
+  transfers: {
+    async list() {
+      const res = await transferApi.list();
+      return res?.data || [];
+    },
+    async create(body) {
+      const res = await transferApi.create(body);
+      return res?.data;
+    },
+    async complete(id) {
+      const res = await transferApi.complete(id);
+      return res?.data;
+    },
+  },
+
+  subscriptions: {
+    async list() {
+      const res = await subscriptionApi.list();
+      return res?.data || [];
+    },
+    async create(body) {
+      const res = await subscriptionApi.create(body);
+      return res?.data;
+    },
+    async update(id, body) {
+      const res = await subscriptionApi.update(id, body);
+      return res?.data;
+    },
+  },
+
+  tickets: {
+    async list() {
+      const res = await ticketApi.list();
+      return res?.data || [];
+    },
+    async create(body) {
+      const res = await ticketApi.create(body);
+      return res?.data;
+    },
+    async update(id, body) {
+      const res = await ticketApi.update(id, body);
+      return res?.data;
+    },
+  },
+
+  remoteOrders: {
+    async list() {
+      const res = await remoteOrderApi.list();
+      return res?.data || [];
+    },
+    async create(body) {
+      const res = await remoteOrderApi.create(body);
+      return res?.data;
+    },
+    async update(id, body) {
+      const res = await remoteOrderApi.update(id, body);
+      return res?.data;
+    },
+  },
+
+  invoices: {
+    async list(params = {}) {
+      const res = await invoiceApi.list(params);
+      return res?.data || [];
+    },
+    async create(body) {
+      const res = await invoiceApi.create(body);
+      return res?.data;
+    },
+    async update(id, body) {
+      const res = await invoiceApi.update(id, body);
+      return res?.data;
+    },
+    async remove(id) {
+      await invoiceApi.delete(id);
+      return { success: true };
+    },
+  },
+
+  auditLogs: {
+    async list(params = {}) {
+      const res = await auditLogApi.list(params);
+      return res?.data || [];
+    },
+  },
+
+  notifications: {
+    async list(params = {}) {
+      const res = await notificationApi.list(params);
+      return res?.data || [];
+    },
+    async markRead(id) {
+      await notificationApi.markRead(id);
+      return { success: true };
     },
   },
 };

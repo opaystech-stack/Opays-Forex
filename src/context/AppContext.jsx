@@ -983,24 +983,23 @@ export const AppProvider = ({ children }) => {
           });
         }, GOOGLE_AUTH_TIMEOUT_MS);
 
-        // Initialise le client GIS et déclenche la pop-up de façon SYNCHRONE
-        // (dans le geste utilisateur) lorsque le script est déjà préchargé.
-        const startTokenClient = () => {
+        // Initialise le client Google Sign-In (One Tap / Pop-up) qui retourne
+        // un credential JWT (ID token) vérifiable côté serveur.
+        const startGis = () => {
           try {
-            const client = window.google.accounts.oauth2.initTokenClient({
+            window.google.accounts.id.initialize({
               client_id: GOOGLE_CLIENT_ID,
-              scope: 'email profile openid',
-              callback: async (tokenResponse) => {
-                if (tokenResponse.error) {
+              callback: async (response) => {
+                if (response.error) {
                   finish({
                     success: false,
-                    error: tokenResponse.error_description || 'Authentification annulée.',
+                    error: response.error_description || 'Authentification annulée.',
                   });
                   return;
                 }
                 try {
-                  const accessToken = tokenResponse.access_token;
-                  const result = await apiProvider.auth.signInWithGoogle(accessToken);
+                  const credential = response.credential;
+                  const result = await apiProvider.auth.signInWithGoogle(credential);
                   if (result.success) {
                     setUser(result.user);
                     setAuthChecked(true);
@@ -1013,16 +1012,27 @@ export const AppProvider = ({ children }) => {
                 }
               },
             });
-            // Appel synchrone : GIS préchargé, aucun `await` ne précède ce point.
-            client.requestAccessToken();
+            // Déclenche la pop-up Google Sign-In
+            window.google.accounts.id.prompt();
+            // Repli : si One Tap ne s'affiche pas, on force la pop-up
+            setTimeout(() => {
+              if (!settled) {
+                try {
+                  window.google.accounts.id.renderButton(
+                    document.createElement('div'),
+                    { type: 'standard', theme: 'outline', size: 'large' }
+                  );
+                } catch (_) { /* silencieux */ }
+              }
+            }, 2000);
           } catch (err) {
-            finish({ success: false, error: err.message || "Erreur d'initialisation Google OAuth." });
+            finish({ success: false, error: err.message || "Erreur d'initialisation Google Sign-In." });
           }
         };
 
         // Cas attendu : GIS préchargé au montage de la page d'auth.
-        if (window.google?.accounts?.oauth2) {
-          startTokenClient();
+        if (window.google?.accounts?.id) {
+          startGis();
           return;
         }
 
@@ -1041,7 +1051,7 @@ export const AppProvider = ({ children }) => {
         script.addEventListener(
           'load',
           () => {
-            if (window.google?.accounts?.oauth2) startTokenClient();
+            if (window.google?.accounts?.id) startGis();
             else finish({ success: false, error: 'Impossible de charger le service Google.' });
           },
           { once: true },

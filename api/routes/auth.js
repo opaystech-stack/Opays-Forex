@@ -144,20 +144,25 @@ export default async function authRoutes(app, opts) {
     }
 
     try {
-      // Verify access token and fetch user details from Google UserInfo endpoint
-      const googleRes = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
-        headers: {
-          'Authorization': `Bearer ${accessToken}`
-        }
-      });
-      if (!googleRes.ok) {
+      // Le client envoie un credential JWT (ID token) via Google Sign-In.
+      // On le vérifie directement auprès de Google pour obtenir les infos utilisateur.
+      const verifyRes = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${accessToken}`);
+      if (!verifyRes.ok) {
+        const errBody = await verifyRes.text().catch(() => 'unknown');
+        app.log.error({ status: verifyRes.status, body: errBody }, 'Google token verification failed');
         return reply.status(400).send({ success: false, error: 'Invalid Google token' });
       }
 
-      const googleUser = await googleRes.json();
-      const email = googleUser.email;
-      const firstName = googleUser.given_name || '';
-      const lastName = googleUser.family_name || '';
+      const payload = await verifyRes.json();
+
+      // Vérifier que l'audience (client_id) correspond à notre application
+      if (payload.aud !== GOOGLE_CLIENT_ID) {
+        return reply.status(400).send({ success: false, error: 'Token audience mismatch' });
+      }
+
+      const email = payload.email;
+      const firstName = payload.given_name || '';
+      const lastName = payload.family_name || '';
 
       if (!email) {
         return reply.status(400).send({ success: false, error: 'Email not provided by Google' });

@@ -957,26 +957,9 @@ export const AppProvider = ({ children }) => {
 
   // Sign in with Google OAuth
   const signInWithGoogle = async () => {
-    // --- Backend API Fastify : authentification via Google Identity Services ------
-    if (isApiBackend) {
-      // Sur mobile, les pop-up Google sont bloquées. On utilise la redirection
-      // OAuth complète : l'utilisateur quitte le site, choisit son compte, et
-      // revient avec un credential JWT dans l'URL.
-      const redirectUri = `${window.location.origin}/auth/callback`;
-      const googleAuthUrl =
-        `https://accounts.google.com/o/oauth2/v2/auth` +
-        `?client_id=${encodeURIComponent(GOOGLE_CLIENT_ID)}` +
-        `&redirect_uri=${encodeURIComponent(redirectUri)}` +
-        `&response_type=id_token` +
-        `&scope=${encodeURIComponent('openid email profile')}` +
-        `&nonce=${encodeURIComponent(crypto.randomUUID?.() || Math.random().toString(36).slice(2))}`;
-
-      // Rediriger l'utilisateur vers Google
-      window.location.href = googleAuthUrl;
-      // La fonction retourne immédiatement — le callback sera géré par la page /auth/callback
-      return { success: true, redirect: true };
-    }
-
+    // Utilise Supabase Auth pour Google OAuth — solution standard, fiable,
+    // sans pop-up bloquée, sans callback maison, sans dette technique.
+    // Supabase gère la redirection, le callback, la session et le refresh token.
     if (!supabase) return { success: false, error: 'Supabase non configuré' };
     try {
       const { data, error } = await supabase.auth.signInWithOAuth({

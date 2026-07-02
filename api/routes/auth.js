@@ -260,8 +260,8 @@ export default async function authRoutes(app, opts) {
         maxAge: 7 * 86400,
       });
 
-      // Rediriger vers la page de callback qui rechargera l'application
-      return reply.redirect('/auth/callback');
+      // Rediriger vers l'application (URL absolue pour forcer un rechargement complet)
+      return reply.redirect('https://fox.opays.io/app');
     } catch (err) {
       app.log.error(err, 'Google callback error');
       return reply.redirect('/signup?error=server_error');

@@ -871,6 +871,14 @@ export const AppProvider = ({ children }) => {
   // Listen to Supabase Auth Changes
   useEffect(() => {
     /* eslint-disable react-hooks/set-state-in-effect */
+
+    // Forcer un rechargement complet après Google OAuth callback
+    // Le cookie JWT est posé mais React Router ne remonte pas AppProvider
+    if (window.location.search.includes('google_auth')) {
+      window.location.href = '/app';
+      return;
+    }
+
     // --- Backend API Fastify : session restaurée depuis le cookie JWT -------
     if (isApiBackend) {
       let active = true;

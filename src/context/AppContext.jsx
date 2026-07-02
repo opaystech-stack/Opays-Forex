@@ -2,6 +2,7 @@ import { createContext, useContext, useState, useEffect, useCallback } from 'rea
 import translations from '../i18n';
 import { supabase } from '../services/supabase';
 import { getDataBackend, apiProvider, SESSION_UNKNOWN } from '../services/dataProvider';
+import { apiClient } from '../services/api';
 import {
   calculateLoanRepaymentUSD,
   convertToUSD,
@@ -2743,7 +2744,12 @@ export const AppProvider = ({ children }) => {
           if (sess && sess !== SESSION_UNKNOWN) setUser(sess);
         } catch { /* la session sera resynchronisée au prochain bootstrap */ }
         await fetchData();
-        return { success: true };
+        // Trouver la nouvelle agence dans la liste rafraîchie
+        const newAgency = platformAgencies.find(a => a.name === name.trim());
+        if (newAgency) {
+          setCurrentAgency(newAgency);
+        }
+        return { success: true, data: newAgency || null };
       } catch (err) {
         console.error('Erreur API Fastify (createAgency):', err);
         return { success: false, error: err.message };
@@ -2782,6 +2788,61 @@ export const AppProvider = ({ children }) => {
       return { success: true, data: created };
     } catch (err) {
       console.error('Error creating agency:', err);
+      return { success: false, error: err.message };
+    }
+  };
+
+  // ---- Suppression d'agence (contexte) ----
+  const deleteAgency = async (agencyId) => {
+    if (!agencyId) return { success: false, error: "ID d'agence requis." };
+    if (isApiBackend) {
+      try {
+        const res = await apiClient.delete('/agencies/' + agencyId);
+        if (!res.success) return { success: false, error: res.error || "Échec de la suppression." };
+        // Retirer l'agence de la liste locale
+        const updated = platformAgencies.filter(a => a.id !== agencyId);
+        setPlatformAgencies(updated);
+        updateLocalMock('forex_agencies_list', updated);
+        // Si l'agence supprimée était l'agence courante, basculer vers la première disponible
+        if (currentAgency?.id === agencyId) {
+          const next = updated.length > 0 ? updated[0] : null;
+          setCurrentAgency(next);
+          if (next) {
+            try {
+              const sess = await apiProvider.auth.getSession();
+              if (sess && sess !== SESSION_UNKNOWN) setUser(sess);
+            } catch { /* sera resynchronisé */ }
+          }
+        }
+        await fetchData();
+        return { success: true };
+      } catch (err) {
+        console.error('Erreur API Fastify (deleteAgency):', err);
+        return { success: false, error: err.message };
+      }
+    }
+    if (isUsingMock) {
+      const updated = platformAgencies.filter(a => a.id !== agencyId);
+      setPlatformAgencies(updated);
+      updateLocalMock('forex_agencies_list', updated);
+      if (currentAgency?.id === agencyId) {
+        const next = updated.length > 0 ? updated[0] : null;
+        setCurrentAgency(next);
+      }
+      return { success: true };
+    }
+    try {
+      const { error } = await supabase.from('agencies').delete().eq('id', agencyId);
+      if (error) throw error;
+      const updated = platformAgencies.filter(a => a.id !== agencyId);
+      setPlatformAgencies(updated);
+      if (currentAgency?.id === agencyId) {
+        const next = updated.length > 0 ? updated[0] : null;
+        setCurrentAgency(next);
+      }
+      return { success: true };
+    } catch (err) {
+      console.error('Error deleting agency:', err);
       return { success: false, error: err.message };
     }
   };
@@ -3306,11 +3367,30 @@ export const AppProvider = ({ children }) => {
       setModuleEnabled,
       setModuleEntitlement,
       setAgencyState,
-      switchAgency: (agency) => {
+      switchAgency: async (agency) => {
         setCurrentAgency(agency);
-        setTimeout(function() { fetchData(); }, 50);
+        if (isApiBackend && agency?.id) {
+          try {
+            const res = await apiProvider.auth.switchAgency(agency.id);
+            if (!res.success) {
+              console.error('switchAgency API error:', res.error);
+              return { success: false, error: res.error || "Échec du changement d'agence." };
+            }
+            // Session mise à jour côté serveur (cookie ré-émis) : on rafraîchit
+            try {
+              const sess = await apiProvider.auth.getSession();
+              if (sess && sess !== SESSION_UNKNOWN) setUser(sess);
+            } catch { /* sera resynchronisé au prochain bootstrap */ }
+          } catch (err) {
+            console.error('switchAgency API exception:', err);
+            return { success: false, error: err.message };
+          }
+        }
+        await fetchData();
+        return { success: true };
       },
       createAgency,
+      deleteAgency,
       platformAgencies,
       platformModuleEntitlements,
       getAgenciesByState,

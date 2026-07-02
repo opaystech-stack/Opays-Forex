@@ -14,6 +14,7 @@ export default function ProfileDrawer({ isOpen, onClose }) {
     platformAgencies,
     switchAgency,
     createAgency,
+    deleteAgency,
     logOut,
   } = useApp();
 
@@ -47,6 +48,22 @@ export default function ProfileDrawer({ isOpen, onClose }) {
     }
   };
 
+  const handleSwitchAgency = async (agency) => {
+    setErrorMsg('');
+    setSuccessMsg('');
+    try {
+      const res = await switchAgency(agency);
+      if (res.success) {
+        setSuccessMsg('Agence changée avec succès !');
+        onClose();
+      } else {
+        setErrorMsg(res.error || 'Erreur lors du changement d\'agence');
+      }
+    } catch (err) {
+      setErrorMsg(err.message || 'Une erreur est survenue');
+    }
+  };
+
   const handleLogout = async () => {
     const res = await logOut();
     if (res?.success) {
@@ -60,13 +77,12 @@ export default function ProfileDrawer({ isOpen, onClose }) {
     setErrorMsg('');
     setSuccessMsg('');
     try {
-      const res = await fetch('/api/agencies/' + agencyId, { method: 'DELETE', credentials: 'include' });
-      const data = await res.json();
-      if (data.success) {
+      const res = await deleteAgency(agencyId);
+      if (res.success) {
         setSuccessMsg('Agence supprimée');
         setTimeout(() => window.location.reload(), 1500);
       } else {
-        setErrorMsg(data.error || 'Erreur lors de la suppression');
+        setErrorMsg(res.error || 'Erreur lors de la suppression');
       }
     } catch (err) {
       setErrorMsg(err.message || 'Erreur réseau');
@@ -136,10 +152,7 @@ export default function ProfileDrawer({ isOpen, onClose }) {
                       <button
                         type="button"
                         className={'profile-agency-item' + (isActive ? ' active' : '')}
-                        onClick={() => {
-                          switchAgency(agency);
-                          onClose();
-                        }}
+                        onClick={() => handleSwitchAgency(agency)}
                       >
                         <Building2 size={16} className="agency-icon" />
                         <span className="agency-name">{agency.name}</span>

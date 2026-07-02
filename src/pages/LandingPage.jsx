@@ -10,16 +10,16 @@ const fadeUp = {
 const stagger = { hidden: {}, visible: { transition: { staggerChildren: 0.12 } } };
 
 const features = [
-  { icon: Globe, title: "Multi-Devises Temps Reel", text: "USD, CDF, EUR et toutes les devises africaines. Taux de change automatiques, conversion instantanee.", color: "#4F46E5" },
-  { icon: MessageCircle, title: "WhatsApp Automatise", text: "Capturez les transactions depuis WhatsApp. L IA lit les recus et messages vocaux.", color: "#06B6D4" },
-  { icon: Mic, title: "IA Vocale Integree", text: "Dictez vos operations en francais ou lingala. Notre IA transcrit et enregistre chaque transaction.", color: "#8B5CF6" },
-  { icon: BarChart3, title: "Tableaux de Bord", text: "Graphiques de tresorerie, rapports journaliers, export PDF. Toute votre activite en un coup d oeil.", color: "#F59E0B" }
+  { icon: Globe, title: 'Multi-Devises Temps Reel', text: 'USD, CDF, EUR et toutes les devises africaines. Taux de change automatiques, conversion instantanee.', color: '#4F46E5' },
+  { icon: MessageCircle, title: 'WhatsApp Automatise', text: 'Capturez les transactions depuis WhatsApp. L IA lit les recus et messages vocaux.', color: '#06B6D4' },
+  { icon: Mic, title: 'IA Vocale Integree', text: 'Dictez vos operations en francais ou lingala. Notre IA transcrit et enregistre chaque transaction.', color: '#8B5CF6' },
+  { icon: BarChart3, title: 'Tableaux de Bord', text: 'Graphiques de tresorerie, rapports journaliers, export PDF. Toute votre activite en un coup d oeil.', color: '#F59E0B' }
 ];
 
 const plans = [
-  { name: "Starter", price: "$5", period: "/mois", desc: "Pour demarrer", features: ["1 agence", "500 tx/mois", "USD, CDF, EUR", "Rapports PDF", "Support email"], popular: false, cta: "Commencer" },
-  { name: "Pro", price: "$10", period: "/mois", desc: "Pour les agences actives", features: ["Agences illimitees", "Tx illimitees", "IA Vocale", "Relances WhatsApp", "Rapports avances", "Support 24/7"], popular: true, cta: "Essai Gratuit" },
-  { name: "Enterprise", price: "$50", period: "/mois", desc: "Pour grandes structures", features: ["Tout du Pro", "API sur mesure", "Base connaissance IA", "Agent dedie", "SLA garanti", "Formation"], popular: false, cta: "Nous Contacter" }
+  { name: 'Starter', price: '$5', period: '/mois', desc: 'Pour demarrer', features: ['1 agence', '500 tx/mois', 'USD, CDF, EUR', 'Rapports PDF', 'Support email'], popular: false, cta: 'Commencer' },
+  { name: 'Pro', price: '$10', period: '/mois', desc: 'Pour les agences actives', features: ['Agences illimitees', 'Tx illimitees', 'IA Vocale', 'Relances WhatsApp', 'Rapports avances', 'Support 24/7'], popular: true, cta: 'Essai Gratuit' },
+  { name: 'Enterprise', price: '$50', period: '/mois', desc: 'Pour grandes structures', features: ['Tout du Pro', 'API sur mesure', 'Base connaissance IA', 'Agent dedie', 'SLA garanti', 'Formation'], popular: false, cta: 'Nous Contacter' }
 ];
 
 export default function LandingPage() {
@@ -27,7 +27,7 @@ export default function LandingPage() {
   return (
     <div className="landing-root">
       <nav className="landing-nav">
-        <Link to="/" className="landing-logo"><img src="/logo_fox-icone.png" alt="" style={{height:32,width:"auto"}} /><span>OpaysFox</span></Link>
+        <Link to="/" className="landing-logo"><img src="/logo_fox-icone.png" alt="" style={{height:32,width:'auto'}} /><span>OpaysFox</span></Link>
         <div className="landing-nav-links">
           <a href="#features">Fonctionnalites</a>
           <a href="#pricing">Tarifs</a>
@@ -93,10 +93,10 @@ export default function LandingPage() {
           <h2>Tout ce qu il faut pour gerer votre tresorerie</h2>
           <p>Des outils concus pour les agents Mobile Money et bureaux de change africains.</p>
         </div>
-        <motion.div className="landing-features-grid" initial="hidden" whileInView="visible" viewport={{once:true,margin:"-80px"}} variants={stagger}>
+        <motion.div className="landing-features-grid" initial="hidden" whileInView="visible" viewport={{once:true,margin:'-80px'}} variants={stagger}>
           {features.map((f) => (
             <motion.div key={f.title} variants={fadeUp} className="feature-card">
-              <div className="feature-icon" style={{background:f.color+"15",color:f.color}}><f.icon size={24} /></div>
+              <div className="feature-icon" style={{background:f.color+'15',color:f.color}}><f.icon size={24} /></div>
               <h3>{f.title}</h3>
               <p>{f.text}</p>
             </motion.div>
@@ -109,9 +109,9 @@ export default function LandingPage() {
           <h2>Des prix simples, sans surprise</h2>
           <p>Changez ou annulez a tout moment. 7 jours d essai gratuit.</p>
         </div>
-        <motion.div className="landing-pricing-grid" initial="hidden" whileInView="visible" viewport={{once:true,margin:"-80px"}} variants={stagger}>
+        <motion.div className="landing-pricing-grid" initial="hidden" whileInView="visible" viewport={{once:true,margin:'-80px'}} variants={stagger}>
           {plans.map((plan) => (
-            <motion.div key={plan.name} variants={fadeUp} className={"pricing-card"+(plan.popular?" popular":"")}>
+            <motion.div key={plan.name} variants={fadeUp} className={'pricing-card'+(plan.popular?' popular':'')}>
               {plan.popular && <div className="pricing-badge">RECOMMANDE</div>}
               <h3>{plan.name}</h3>
               <div className="pricing-price"><span className="price">{plan.price}</span><span className="period">{plan.period}</span></div>
@@ -119,7 +119,7 @@ export default function LandingPage() {
               <ul className="pricing-features">
                 {plan.features.map((feat) => (<li key={feat}><Check size={16} className="check-icon" />{feat}</li>))}
               </ul>
-              <Link to={plan.name==="Enterprise"?"/contact":"/register"} className={"pricing-cta"+(plan.popular?" primary":" outline")}>{plan.cta}</Link>
+              <Link to={plan.name==='Enterprise'?'/contact':'/register'} className={'pricing-cta'+(plan.popular?' primary':' outline')}>{plan.cta}</Link>
             </motion.div>
           ))}
         </motion.div>
@@ -135,7 +135,7 @@ export default function LandingPage() {
       <footer className="landing-footer">
         <div className="footer-content">
           <div className="footer-brand">
-            <img src="/logo_fox-icone.png" alt="" style={{height:32,width:"auto"}} />
+            <img src="/logo_fox-icone.png" alt="" style={{height:32,width:'auto'}} />
             <p>L efficience par l IA, sans dependre d infrastructures que vous ne controliez pas.</p>
           </div>
           <div className="footer-links">

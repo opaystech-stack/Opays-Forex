@@ -88,11 +88,20 @@
     --radius-btn: 12px;
 
     /* Hauteur de la barre de navigation inferieure mobile. Referencee par
-       .mobile-navbar (height), .app-container/.dashboard-layout (padding-bottom
-       de reserve) et .whatsapp-fab (bottom). Sans cette definition, var(--navbar-
-       height) etait vide et cassait notamment le positionnement du FAB WhatsApp
-       (projete en haut de l'ecran). */
+      .mobile-navbar (height), .app-container/.dashboard-layout (padding-bottom
+      de reserve) et .whatsapp-fab (bottom). Sans cette definition, var(--navbar-
+      height) etait vide et cassait notamment le positionnement du FAB WhatsApp
+      (projete en haut de l'ecran). */
     --navbar-height: 64px;
+
+    /* Breakpoints standardises du design system. Toutes les @media queries
+       du fichier utilisent ces valeurs (ou la valeur canonique la plus proche).
+       Les variables CSS ne sont pas utilisables directement dans @media,
+       mais servent de source de verite documentee. */
+    --bp-sm: 480px;
+    --bp-md: 768px;
+    --bp-lg: 900px;
+    --bp-xl: 1100px;
   }
 
   html {
@@ -476,7 +485,7 @@
 
 /* Mobile : cluster en haut à droite, icône seule pour gagner de la place,
    bouton adjacent à Paramètres sans chevauchement (libellé via aria-label). */
-@media (max-width: 767.98px) {
+@media (max-width: 767px) {
   .voice-agent-btn {
     width: 40px;
     padding: 0;
@@ -765,7 +774,7 @@
 .modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
 .modal-title { font-size: 17px; font-weight: 700; color: var(--text-primary); margin: 0; }
 .modal-close { background: var(--bg-light); border: none; color: var(--text-secondary); font-size: 13px; font-weight: 600; padding: 6px 12px; border-radius: 8px; cursor: pointer; }
-@media (min-width: 700px) {
+@media (min-width: 768px) {
   .modal-overlay { align-items: center; }
   .modal-content { border-radius: 20px; }
 }
@@ -980,13 +989,13 @@
   overflow-wrap: anywhere;
   word-break: break-word;
 }
-@media (max-width: 640px) {
+@media (max-width: 480px) {
   .dash-stats { grid-template-columns: 1fr 1fr; }
   .dash-stats .stat-value { font-size: 14px; }
 }
 
 /* Garde-fou anti-débordement horizontal sur mobile : aucune carte ne dépasse. */
-@media (max-width: 640px) {
+@media (max-width: 480px) {
   .fx-cards-row { grid-template-columns: 1fr; }
   .fx-card-balance { overflow-wrap: anywhere; }
   .dashboard-v2 .card,
@@ -1139,7 +1148,7 @@
   background: linear-gradient(135deg, var(--indigo-strong) 0%, var(--indigo-deep) 100%);
   box-shadow: 0 4px 12px rgba(79, 70, 229, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.16);
 }
-@media (max-width: 767.98px) {
+@media (max-width: 767px) {
   .voice-agent-btn { width: 44px; }
 }
 
@@ -1194,7 +1203,7 @@ select.form-control { cursor: pointer; }
 /* ========================================================================== */
 /* OPTIMISATION MOBILE / PWA — cibles tactiles, anti-débordement, respiration  */
 /* ========================================================================== */
-@media (max-width: 767.98px) {
+@media (max-width: 767px) {
   /* Toute action tactile garantit une cible d'au moins 44×44px. */
   .btn,
   .toggle-button,
@@ -1341,7 +1350,7 @@ select.form-control { cursor: pointer; }
 /* Sous 600px : l'en-tête de table est masqué, chaque ligne devient un bloc     */
 /* carte autonome, et chaque cellule affiche son libellé de champ via le        */
 /* data-label (généré en ::before). Aucun défilement horizontal, rien de coupé. */
-@media (max-width: 600px) {
+@media (max-width: 480px) {
   .admin-users,
   .admin-users tbody,
   .admin-users tr,
@@ -1607,7 +1616,7 @@ select.form-control { cursor: pointer; }
   .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .dash-charts-row { grid-template-columns: 1fr; }
 }
-@media (max-width: 560px) {
+@media (max-width: 480px) {
   .kpi-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
   .kpi-value { font-size: 20px; }
   .promo-banner__desc { font-size: 14px; }
@@ -1643,7 +1652,7 @@ select.form-control { cursor: pointer; }
 /* --- Dashboard sheet view (tiroir) -------------------------------------- */
 .dashboard-sheet-view { overflow-x: hidden; }
 .dashboard-sheet-view .kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 16px; }
-@media (max-width: 560px) {
+@media (max-width: 480px) {
   .dashboard-sheet-view .kpi-grid { grid-template-columns: 1fr; gap: 8px; }
 }
 
@@ -2616,7 +2625,7 @@ select.form-control { cursor: pointer; }
    ========================================================================== */
 
 /* Voice Agent Bottom Sheet on Mobile */
-@media (max-width: 900px) {
+@media (max-width: 768px) {
   .voice-agent-content.mobile-sheet-content {
     position: fixed !important;
     bottom: 0 !important;
@@ -4184,7 +4193,7 @@ select.form-control { cursor: pointer; }
 }
 
 /* --- Responsive --- */
-@media (max-width: 900px) {
+@media (max-width: 768px) {
   .landing-hero-content {
     grid-template-columns: 1fr;
     gap: 40px;

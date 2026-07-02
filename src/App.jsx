@@ -478,7 +478,7 @@ function AppShell() {
         <header className="app-header">
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
             <img
-              src="/logo_fox-icone.png"
+              src="/logo_fox-icone.webp"
               alt="OpaysFox"
               style={{ height: '36px', width: 'auto' }}
               onError={(e) => { e.currentTarget.style.display = 'none'; }}

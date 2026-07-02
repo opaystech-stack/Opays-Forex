@@ -51,9 +51,9 @@ COPY --from=backend-builder /app/node_modules /app/api/node_modules
 RUN mkdir -p /etc/supervisor.d
 COPY supervisord.conf /etc/supervisor.d/supervisord.conf
 
-# Healthcheck on Nginx root (API may take longer to start; separate API monitoring via /api/health once warm)
-HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
-  CMD wget -qO- http://127.0.0.1:80/ || exit 1
+# Healthcheck: vérifie Nginx (port 80) et l'API (port 3001)
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+  CMD wget -qO- http://127.0.0.1:80/ >/dev/null 2>&1 && wget -qO- http://127.0.0.1:3001/api/health >/dev/null 2>&1 || exit 1
 
 EXPOSE 80
 

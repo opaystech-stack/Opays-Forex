@@ -43,6 +43,7 @@ const CommandesDistantes = lazy(() => import('./pages/CommandesDistantes'));
 const Clients = lazy(() => import('./pages/Clients'));
 const Factures = lazy(() => import('./pages/Factures'));
 const Rapports = lazy(() => import('./pages/Rapports'));
+const AuthCallback = lazy(() => import('./pages/AuthCallback'));
 
 import { Loader2, Settings, Users, Mic, ShieldAlert, Shield, ShieldCheck, ChevronRight, Tv, Plane, ClipboardList, SendHorizonal, Sliders, Coins } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -811,6 +812,16 @@ function AppContent() {
               <SignUp />
             </Suspense>
           </PublicOnlyRoute>
+        }
+      />
+
+      {/* Google OAuth callback — restaure la session après redirection Google */}
+      <Route
+        path="/auth/callback"
+        element={
+          <Suspense fallback={<LoadingScreen />}>
+            <AuthCallback />
+          </Suspense>
         }
       />
 

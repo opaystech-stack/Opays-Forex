@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { LayoutDashboard, ArrowLeftRight, TrendingDown, Landmark, Coins, Users, FileText, MessageSquare,
-  SendHorizonal, Tv, Plane, ClipboardList, MoreHorizontal, Shield, Sliders,
+  SendHorizonal, Tv, Plane, ClipboardList, MoreHorizontal, Shield, ShieldCheck, Sliders,
   Building2, ArrowLeft, Plus, Menu, User
 } from 'lucide-react';
 import { useT } from '../i18n';
@@ -43,6 +43,7 @@ export default function Navbar({
     { id: 'loans',        label: t('nav.loans'),        icon: Coins },
     { id: 'clients',      label: t('nav.clients') || 'Clients', icon: Users },
     { id: 'factures',     label: 'Factures', icon: FileText },
+    { id: 'rapports',     label: 'Rapports', icon: BarChart3 },
     { id: 'tickets',      label: t('nav.tickets') || 'Tickets', icon: MessageSquare },
   ];
 
@@ -77,6 +78,9 @@ export default function Navbar({
     isPlatformEditor
       ? { id: 'admin-plateforme', label: 'Admin Plateforme', icon: Sliders }
       : null,
+    isPlatformEditor
+      ? { id: 'audit', label: 'Audit', icon: ShieldCheck }
+      : null,
   ].filter(Boolean);
 
   // Construction de la liste des onglets selon le viewport
@@ -108,6 +112,10 @@ export default function Navbar({
     }
     if (tabId === 'admin-plateforme') {
       navigate('/admin-plateforme');
+      return;
+    }
+    if (tabId === 'audit') {
+      navigate('/audit');
       return;
     }
     const isAppPath = window.location.pathname.startsWith('/app');

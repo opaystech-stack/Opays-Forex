@@ -32,6 +32,7 @@ const FormulaireCommande = lazy(() => import('./pages/FormulaireCommande'));
 const AgencyAdmin = lazy(() => import('./pages/AgencyAdmin'));
 const SuperAdmin = lazy(() => import('./pages/SuperAdmin'));
 const Tickets = lazy(() => import('./pages/Tickets'));
+const Audit = lazy(() => import('./pages/Audit'));
 // Nouvelles pages — agency-operations-expansion (tâche 22.1)
 const Employes = lazy(() => import('./pages/Employes'));
 const EspaceAdminPlateforme = lazy(() => import('./pages/EspaceAdminPlateforme'));
@@ -41,8 +42,9 @@ const Billets = lazy(() => import('./pages/Billets'));
 const CommandesDistantes = lazy(() => import('./pages/CommandesDistantes'));
 const Clients = lazy(() => import('./pages/Clients'));
 const Factures = lazy(() => import('./pages/Factures'));
+const Rapports = lazy(() => import('./pages/Rapports'));
 
-import { Loader2, Settings, Users, Mic, ShieldAlert, Shield, ChevronRight, Tv, Plane, ClipboardList, SendHorizonal, Sliders, Coins } from 'lucide-react';
+import { Loader2, Settings, Users, Mic, ShieldAlert, Shield, ShieldCheck, ChevronRight, Tv, Plane, ClipboardList, SendHorizonal, Sliders, Coins } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useT } from './i18n';
 
@@ -134,6 +136,13 @@ function MoreMenuPage({ setActiveTab, hasPermission, isModuleEnabled }) {
       show: isPlatformEditor,
     },
     {
+      id: 'audit',
+      label: 'Audit',
+      icon: ShieldCheck,
+      description: 'Consulter le journal d\'audit des actions',
+      show: isPlatformEditor,
+    },
+    {
       id: 'settings',
       label: t('nav.settings') || 'Paramètres',
       icon: Settings,
@@ -153,6 +162,8 @@ function MoreMenuPage({ setActiveTab, hasPermission, isModuleEnabled }) {
           const handleSelect = () => {
             if (item.id === 'admin-plateforme') {
               navigate('/admin-plateforme');
+            } else if (item.id === 'audit') {
+              navigate('/audit');
             } else {
               setActiveTab(item.id);
             }
@@ -322,6 +333,8 @@ function AppShell() {
         return <Billets />;
       case 'remote_orders':
         return <CommandesDistantes />;
+      case 'rapports':
+        return <Rapports />;
       case 'more':
         return (
           <MoreMenuPage
@@ -894,6 +907,16 @@ function AppContent() {
         element={
           <PrivateRoute>
             <Tickets />
+          </PrivateRoute>
+        }
+      />
+
+      {/* Audit — journal d'audit */}
+      <Route
+        path="/audit"
+        element={
+          <PrivateRoute>
+            <Audit />
           </PrivateRoute>
         }
       />

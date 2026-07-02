@@ -388,6 +388,7 @@ export const AppProvider = ({ children }) => {
   const [orderLinks, setOrderLinks] = useState([]);
   const [invoices, setInvoices] = useState([]);
   const [tickets, setTickets] = useState([]);
+  const [auditLogs, setAuditLogs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [authChecked, setAuthChecked] = useState(false);
   const [isUsingMock, setIsUsingMock] = useState(false);
@@ -2994,6 +2995,21 @@ export const AppProvider = ({ children }) => {
     return result;
   };
 
+  // ---- Audit logs (Phase 8) ----
+  const getAuditLogs = async (filters = {}) => {
+    try {
+      const res = await apiClient.get('/audit-logs', { params: filters });
+      if (res?.success) {
+        setAuditLogs(res);
+        return res;
+      }
+      return { success: false, data: [], total: 0 };
+    } catch (err) {
+      console.error('Erreur chargement audit logs:', err);
+      return { success: false, data: [], total: 0 };
+    }
+  };
+
   // ---- Réservations de billets d'avion (Req 12) ----
 
   const createFlightBooking = async (booking = {}) => {
@@ -3496,6 +3512,9 @@ export const AppProvider = ({ children }) => {
       updateInvoice,
       deleteInvoice,
       getInvoices,
+      // Audit logs
+      auditLogs,
+      getAuditLogs,
       refreshData: fetchData,
       resetMockData,
       language,

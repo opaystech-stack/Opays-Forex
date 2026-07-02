@@ -923,13 +923,15 @@ function BootGuard({ children }) {
 
 export default function App() {
   return (
-    <BrowserRouter>
-      <AppProvider>
-        <BootGuard>
-          <AppContent />
-        </BootGuard>
-      </AppProvider>
-    </BrowserRouter>
+    <ErrorBoundary>
+      <BrowserRouter>
+        <AppProvider>
+          <BootGuard>
+            <AppContent />
+          </BootGuard>
+        </AppProvider>
+      </BrowserRouter>
+    </ErrorBoundary>
   );
 }
 

@@ -260,7 +260,7 @@ export default async function authRoutes(app, opts) {
         maxAge: 7 * 86400,
       });
 
-      // Rediriger vers la page de callback qui restaurera la session
+      // Rediriger vers la page de callback qui rechargera l'application
       return reply.redirect('/auth/callback');
     } catch (err) {
       app.log.error(err, 'Google callback error');

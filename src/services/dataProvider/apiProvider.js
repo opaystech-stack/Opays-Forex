@@ -67,26 +67,17 @@ export const apiProvider = {
     // (`sameSite: 'lax'`) accompagne `GET /api/auth/me` sur mobile. Voir le
     // commentaire de `API_BASE` dans `src/services/api.js`.
     async getSession() {
-      const MAX_ATTEMPTS = 3;
-      for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt += 1) {
-        try {
-          const res = await authApi.me();
-          return res?.success ? toAppUser(res.user) : null;
-        } catch (err) {
-          // 401/403 = non authentifié confirmé par le serveur → session effacée.
-          if (err?.status === 401 || err?.status === 403) {
-            return null;
-          }
-          // Toute autre erreur (réseau, 5xx) est transitoire : nouvelle tentative.
-          if (attempt < MAX_ATTEMPTS) {
-            await new Promise((resolve) => setTimeout(resolve, 300 * attempt));
-            continue;
-          }
-          // Réseau toujours indisponible : on ne déconnecte pas l'utilisateur.
-          return SESSION_UNKNOWN;
+      try {
+        const res = await authApi.me();
+        return res?.success ? toAppUser(res.user) : null;
+      } catch (err) {
+        // 401/403 = non authentifié confirmé par le serveur → session effacée.
+        if (err?.status === 401 || err?.status === 403) {
+          return null;
         }
+        // Erreur réseau transitoire : on ne déconnecte pas l'utilisateur.
+        return SESSION_UNKNOWN;
       }
-      return SESSION_UNKNOWN;
     },
     async signIn(email, password) {
       const res = await authApi.login({ email, password });

@@ -1,9 +1,8 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import {
-  LayoutDashboard, ArrowLeftRight, TrendingDown, Landmark, Coins,
+import { LayoutDashboard, ArrowLeftRight, TrendingDown, Landmark, Coins,
   SendHorizonal, Tv, Plane, ClipboardList, MoreHorizontal, Shield, Sliders,
-  Building2, ArrowLeft, Plus, Menu,
+  Building2, ArrowLeft, Plus, Menu, User,
 } from 'lucide-react';
 import { useT } from '../i18n';
 import { useApp } from '../context/AppContext';

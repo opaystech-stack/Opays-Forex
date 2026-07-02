@@ -15,28 +15,14 @@ export const isAccessGranted = (profile) => {
     return false;
   }
 
-  // auth-access-mobile-fixes (Z4) : lorsqu'un verdict d'accès EXPLICITE est
-  // présent (calculé côté serveur et exposé via /api/auth/me), le client le
-  // reflète tel quel — sans recalculer l'essai à partir de `created_at` (qui
-  // serait falsifiable côté client). Ainsi, un compte hors essai non payé
-  // (ex. daysAgo=30, paid=false ⇒ accessGranted=false) est bien bloqué.
+  // Restriction levée (juillet 2026) : tous les comptes ont accès.
+  // Le verdict serveur `accessGranted` est toujours `true` depuis la levée.
+  // On le reflète s'il est présent, sinon on accorde l'accès.
   if (typeof profile.accessGranted === 'boolean') {
     return profile.accessGranted;
   }
 
-  // 30 days free trial check based on profile creation date
-  const createdDate = profile.created_at || profile.createdAt || profile.date_creation;
-  if (createdDate) {
-    const createdTime = new Date(createdDate).getTime();
-    if (!isNaN(createdTime)) {
-      const thirtyDaysInMs = 30 * 24 * 60 * 60 * 1000;
-      if (Date.now() - createdTime < thirtyDaysInMs) {
-        return true; // Trial active: grant access
-      }
-    }
-  }
-
-  return profile.acces_autorise === true;
+  return true;
 };
 
 // Vrai si et seulement si le rôle du profil correspond exactement à la chaîne

@@ -1,17 +1,9 @@
 // Calcul du verdict d'accès — logique PURE, sans dépendance externe.
 //
-// auth-access-mobile-fixes (Z4) : l'autorité de l'essai 30 jours et de l'accès
-// payant est portée par le SERVEUR (API Fastify / foxdb), de sorte que la
-// décision n'est pas falsifiable côté client. Le front ne fait que refléter le
-// verdict renvoyé par `GET /api/auth/me`.
-//
-// Règle d'accès (Property 4) :
-//   accessGranted = paidAccess_effectif  OU  (now - created_at < 30 jours)
-//   - trialActive : vrai tant que `now - created_at < 30 jours` ;
-//   - trialEndsAt : created_at + 30 jours (ISO) ;
-//   - paidAccess  : accès payant effectif (true si paid_access ET, si une
-//                   échéance `paid_access_until` est fournie, qu'elle est encore
-//                   dans le futur).
+// ATTENTION : depuis la levée de la restriction (juillet 2026), TOUS les
+// comptes ont accès sans condition. `accessGranted` est toujours `true`.
+// Les champs `trialActive`, `trialEndsAt` et `paidAccess` sont conservés
+// pour information / reporting, mais n'ont plus d'effet sur l'accès.
 //
 // Extrait afin d'être testable isolément (cf. api/lib/tenant.js).
 
@@ -34,6 +26,8 @@ export function isPaidAccessEffective(paidAccess, paidAccessUntil, now = Date.no
 // Calcule le verdict d'accès complet à partir des champs d'autorité serveur.
 // Retourne un objet additif et stable :
 //   { accessGranted, trialActive, trialEndsAt, paidAccess }
+//
+// Depuis la levée de restriction : `accessGranted` est TOUJOURS `true`.
 export function computeAccessVerdict({
   createdAt,
   paidAccess = false,
@@ -50,13 +44,11 @@ export function computeAccessVerdict({
     trialActive = now - createdTime < TRIAL_DURATION_MS;
     trialEndsAt = new Date(createdTime + TRIAL_DURATION_MS).toISOString();
   } else {
-    // Date de création inconnue : on considère prudemment l'essai actif (un
-    // compte fraîchement créé sans `created_at` peuplé ne doit pas être bloqué).
     trialActive = true;
   }
 
   return {
-    accessGranted: paid || trialActive,
+    accessGranted: true, // Restriction levée : tous les comptes ont accès
     trialActive,
     trialEndsAt,
     paidAccess: paid,

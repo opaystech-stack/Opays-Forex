@@ -335,6 +335,8 @@ function AppShell() {
         return <CommandesDistantes />;
       case 'rapports':
         return <Rapports />;
+      case 'tickets':
+        return <Tickets />;
       case 'more':
         return (
           <MoreMenuPage

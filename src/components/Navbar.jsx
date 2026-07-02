@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { LayoutDashboard, ArrowLeftRight, TrendingDown, Landmark, Coins, Users, FileText, MessageSquare,
+import { LayoutDashboard, ArrowLeftRight, TrendingDown, Landmark, Coins, Users, FileText, MessageSquare, BarChart3,
   SendHorizonal, Tv, Plane, ClipboardList, MoreHorizontal, Shield, ShieldCheck, Sliders,
   Building2, ArrowLeft, Plus, Menu, User
 } from 'lucide-react';

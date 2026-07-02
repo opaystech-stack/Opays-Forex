@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Mail, Lock, User, Building2, Phone, AlertCircle, CheckCircle } from 'lucide-react';
 import { useApp } from '../context/AppContext';
@@ -27,6 +27,7 @@ function AuthCircles() {
 
 export default function SignUp() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { signUp, signInWithGoogle, isApiBackend } = useApp();
   const t = useT();
 
@@ -43,6 +44,25 @@ export default function SignUp() {
   const [googleLoading, setGoogleLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+
+  // Lire les erreurs Google OAuth depuis l'URL (après redirection callback)
+  useEffect(() => {
+    const googleError = searchParams.get('error');
+    if (googleError) {
+      const messages = {
+        missing_code: 'Erreur de connexion Google : code manquant.',
+        auth_failed: 'La connexion Google a échoué. Veuillez réessayer.',
+        token_mismatch: 'Erreur de sécurité : le token Google ne correspond pas à notre application.',
+        no_email: 'Google n\'a pas fourni d\'adresse e-mail.',
+        account_disabled: 'Ce compte a été désactivé.',
+        server_error: 'Erreur serveur lors de la connexion Google. Veuillez réessayer.',
+      };
+      setError(messages[googleError] || `Erreur Google : ${googleError}`);
+      // Nettoyer l'URL
+      const cleanUrl = window.location.pathname;
+      window.history.replaceState({}, document.title, cleanUrl);
+    }
+  }, [searchParams]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();

@@ -2,6 +2,16 @@ import bcrypt from 'bcrypt';
 import { z } from 'zod';
 import { computeAccessVerdict } from '../lib/access.js';
 
+// Client ID Google OAuth — doit correspondre à celui configuré dans Google Cloud Console
+// et dans les variables d'env du frontend (VITE_GOOGLE_CLIENT_ID ou GOOGLE_CLIENT_ID).
+const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || '234409145334-fdvn7490d4avgf4ud437abmps192j2cd.apps.googleusercontent.com';
+const GOOGLE_CLIENT_SECRET = process.env.GOOGLE_CLIENT_SECRET;
+
+if (!GOOGLE_CLIENT_SECRET) {
+  console.warn('[WARN] GOOGLE_CLIENT_SECRET non défini — la connexion Google échouera. ' +
+    'Définissez cette variable dans Dokploy (Environment → GOOGLE_CLIENT_SECRET).');
+}
+
 const loginSchema = z.object({
   email: z.string().email(),
   password: z.string().min(6),
@@ -136,28 +146,52 @@ export default async function authRoutes(app, opts) {
     return { success: true, user: mapUser(result.rows[0]) };
   });
 
-  // Google OAuth Login
-  app.post('/google-login', async (request, reply) => {
-    const { accessToken } = request.body;
-    if (!accessToken) {
-      return reply.status(400).send({ success: false, error: 'accessToken is required' });
+  // Google OAuth — Callback après redirection
+  // L'utilisateur est redirigé ici par Google avec un code d'autorisation.
+  // Le serveur échange ce code contre un token et connecte l'utilisateur.
+  app.get('/google/callback', async (request, reply) => {
+    const { code } = request.query;
+    if (!code) {
+      return reply.redirect('/signup?error=missing_code');
     }
 
     try {
-      // Le client envoie un credential JWT (ID token) via Google Sign-In.
-      // On le vérifie directement auprès de Google pour obtenir les infos utilisateur.
-      const verifyRes = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${accessToken}`);
+      // Échanger le code d'autorisation contre un token Google
+      // redirect_uri forcé à l'URL publique pour correspondre à Google Cloud Console
+      const publicOrigin = process.env.PUBLIC_ORIGIN || 'https://fox.opays.io';
+      const redirectUri = `${publicOrigin}/api/auth/google/callback`;
+      const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({
+          code,
+          client_id: GOOGLE_CLIENT_ID,
+          client_secret: GOOGLE_CLIENT_SECRET || '',
+          redirect_uri: redirectUri,
+          grant_type: 'authorization_code',
+        }),
+      });
+
+      if (!tokenRes.ok) {
+        app.log.error({ status: tokenRes.status }, 'Google token exchange failed');
+        return reply.redirect('/signup?error=auth_failed');
+      }
+
+      const tokenData = await tokenRes.json();
+      const idToken = tokenData.id_token;
+
+      // Vérifier l'ID token via Google
+      const verifyRes = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${idToken}`);
       if (!verifyRes.ok) {
-        const errBody = await verifyRes.text().catch(() => 'unknown');
-        app.log.error({ status: verifyRes.status, body: errBody }, 'Google token verification failed');
-        return reply.status(400).send({ success: false, error: 'Invalid Google token' });
+        app.log.error({ status: verifyRes.status }, 'Google token verification failed');
+        return reply.redirect('/signup?error=auth_failed');
       }
 
       const payload = await verifyRes.json();
 
-      // Vérifier que l'audience (client_id) correspond à notre application
+      // Vérifier que l'audience correspond à notre application
       if (payload.aud !== GOOGLE_CLIENT_ID) {
-        return reply.status(400).send({ success: false, error: 'Token audience mismatch' });
+        return reply.redirect('/signup?error=token_mismatch');
       }
 
       const email = payload.email;
@@ -165,26 +199,22 @@ export default async function authRoutes(app, opts) {
       const lastName = payload.family_name || '';
 
       if (!email) {
-        return reply.status(400).send({ success: false, error: 'Email not provided by Google' });
+        return reply.redirect('/signup?error=no_email');
       }
 
-      // Check if user exists in database
+      // Vérifier si l'utilisateur existe déjà
       let result = await app.pg.query('SELECT * FROM users WHERE email = $1', [email]);
       let user = result.rows[0];
 
       if (!user) {
-        // Auto-create user and a default agency for them
-        const agencyName = `${firstName || 'Opays'}'s Agency`;
+        // Créer l'utilisateur et une agence par défaut
         const client = await app.pg.connect();
         try {
           await client.query('BEGIN');
-          // `agencies.slug` est UNIQUE NOT NULL : on genere un slug (sinon
-          // l'INSERT echoue avec une violation NOT NULL et la connexion Google
-          // renvoie 500).
           const slug = `${(firstName || 'opays').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'agency'}-${Date.now().toString(36)}`;
           const agencyRes = await client.query(
             'INSERT INTO agencies (name, slug, email, is_active) VALUES ($1, $2, $3, true) RETURNING id',
-            [agencyName, slug, email]
+            [`${firstName || 'Opays'}'s Agency`, slug, email]
           );
           const agencyId = agencyRes.rows[0].id;
 
@@ -209,11 +239,12 @@ export default async function authRoutes(app, opts) {
       }
 
       if (!user.is_active) {
-        return reply.status(403).send({ success: false, error: 'Account disabled' });
+        return reply.redirect('/signup?error=account_disabled');
       }
 
       await app.pg.query('UPDATE users SET last_login_at = NOW() WHERE id = $1', [user.id]);
 
+      // Créer le token JWT et poser le cookie
       const token = app.jwt.sign({
         id: user.id,
         email: user.email,
@@ -221,12 +252,19 @@ export default async function authRoutes(app, opts) {
         agency_id: user.agency_id,
       });
 
-      reply.setCookie('token', token, { path: '/', httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', maxAge: 7 * 86400 });
-      return { success: true, user: mapUser(user), token };
+      reply.setCookie('token', token, {
+        path: '/',
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'lax',
+        maxAge: 7 * 86400,
+      });
 
+      // Rediriger vers l'application
+      return reply.redirect('/app');
     } catch (err) {
-      app.log.error(err);
-      return reply.status(500).send({ success: false, error: 'Google authentication failed' });
+      app.log.error(err, 'Google callback error');
+      return reply.redirect('/signup?error=server_error');
     }
   });
 

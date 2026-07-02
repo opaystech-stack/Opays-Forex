@@ -127,7 +127,7 @@ await app.register(rateLimit, {
 const AUTH_RATE_LIMIT = { max: 5, timeWindow: '1 minute' };
 app.register(async function authRateScope(scope) {
   scope.addHook('onRoute', (routeOptions) => {
-    if (routeOptions.path && ['/register', '/login', '/google-login'].some((p) => routeOptions.path.endsWith(p))) {
+    if (routeOptions.path && ['/register', '/login', '/google/callback'].some((p) => routeOptions.path.endsWith(p))) {
       routeOptions.config = { ...routeOptions.config, rateLimit: AUTH_RATE_LIMIT };
     }
   });

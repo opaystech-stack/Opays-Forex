@@ -934,9 +934,13 @@ export const AppProvider = ({ children }) => {
   // Sign up with email/password and optional user metadata
   const signUp = async (email, password, metadata = {}) => {
     if (isApiBackend) {
-      const res = await apiProvider.auth.signUp(email, password, metadata);
-      if (res.success && res.user) { setUser(res.user); setAuthChecked(true); }
-      return res;
+      try {
+        const res = await apiProvider.auth.signUp(email, password, metadata);
+        if (res.success && res.user) { setUser(res.user); setAuthChecked(true); }
+        return res;
+      } catch (err) {
+        return { success: false, error: err.message || "Erreur lors de l'inscription" };
+      }
     }
     if (!supabase) return { success: false, error: 'Supabase non configuré' };
     try {
@@ -958,9 +962,13 @@ export const AppProvider = ({ children }) => {
   // Sign in with email/password
   const signIn = async (email, password) => {
     if (isApiBackend) {
-      const res = await apiProvider.auth.signIn(email, password);
-      if (res.success && res.user) { setUser(res.user); setAuthChecked(true); }
-      return res;
+      try {
+        const res = await apiProvider.auth.signIn(email, password);
+        if (res.success && res.user) { setUser(res.user); setAuthChecked(true); }
+        return res;
+      } catch (err) {
+        return { success: false, error: err.message || "Erreur de connexion" };
+      }
     }
     if (!supabase) return { success: false, error: 'Supabase non configuré' };
     try {

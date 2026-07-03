@@ -259,6 +259,7 @@ export default async function authRoutes(app, opts) {
         secure: process.env.NODE_ENV === 'production',
         sameSite: 'lax',
         maxAge: 7 * 86400,
+        signed: true,
       });
 
       // Rediriger vers l'application avec un paramètre qui force le

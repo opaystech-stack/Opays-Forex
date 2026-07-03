@@ -239,6 +239,14 @@ export const agencyApi = {
   mine: () => apiClient.get('/agencies/mine'),
   updateMine: (body) => apiClient.put('/agencies/mine', body),
   myList: () => apiClient.get('/agencies/my-list'),
+  getPlatformStats: () => apiClient.get('/agencies/platform-stats'),
+  getPlatformAuditLogs: (params = { limit: 50 }) => {
+    const qs = new URLSearchParams(params).toString();
+    return apiClient.get(`/agencies/platform-audit-logs?${qs}`);
+  },
+  getAllEntitlements: () => apiClient.get('/agencies/entitlements'),
+  updateAgencyState: (id, state) => apiClient.put(`/agencies/${id}/state`, { state }),
+  updateAgencyEntitlement: (id, moduleName, granted) => apiClient.put(`/agencies/${id}/entitlements`, { moduleName, granted }),
 };
 
 export const userApi = {

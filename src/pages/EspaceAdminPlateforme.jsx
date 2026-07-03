@@ -53,6 +53,10 @@ export default function EspaceAdminPlateforme({ activeTab }) {
     wallets,
     transactions,
     employees,
+    platformStats,
+    platformAuditLogs,
+    platformAuditLogsTotal,
+    fetchPlatformAuditLogs,
   } = useApp();
 
   const [message, setMessage] = useState(null);
@@ -431,24 +435,56 @@ export default function EspaceAdminPlateforme({ activeTab }) {
                 <span className="kpi-label stat-label">{t('platform_admin.stats_total')}</span>
               </div>
               <div className="kpi-value stat-value">{stats.total}</div>
-
-      {/* Stats globales enrichies */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: "12px", marginBottom: "20px" }}>
-        <div className="card" style={{ padding: "14px" }}>
-          <div style={{ fontSize: "11px", color: "#6b7280", fontWeight: 500 }}>Portefeuilles</div>
-          <div style={{ fontSize: "22px", fontWeight: 700, color: "#4F46E5" }}>{(wallets || []).length}</div>
-        </div>
-        <div className="card" style={{ padding: "14px" }}>
-          <div style={{ fontSize: "11px", color: "#6b7280", fontWeight: 500 }}>Transactions</div>
-          <div style={{ fontSize: "22px", fontWeight: 700, color: "#0E7490" }}>{(transactions || []).length}</div>
-        </div>
-        <div className="card" style={{ padding: "14px" }}>
-          <div style={{ fontSize: "11px", color: "#6b7280", fontWeight: 500 }}>Employes</div>
-          <div style={{ fontSize: "22px", fontWeight: 700, color: "#7C3AED" }}>{(employees || []).length}</div>
-        </div>
-      </div>
             </div>
           </div>
+
+          {/* Stats globales de la plateforme (Fastify API) */}
+          {platformStats ? (
+            <>
+              <h3 className="dash-section-title" style={{ marginTop: '24px', marginBottom: '12px' }}>
+                Statistiques globales de la plateforme
+              </h3>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '14px', marginBottom: '18px' }}>
+                <div className="kpi-card stat-box">
+                  <div style={{ fontSize: "11px", color: "var(--text-secondary)", fontWeight: 500 }}>Total Caisses</div>
+                  <div style={{ fontSize: "22px", fontWeight: 800, color: "#4F46E5", marginTop: '6px' }}>{platformStats.wallets}</div>
+                </div>
+                <div className="kpi-card stat-box">
+                  <div style={{ fontSize: "11px", color: "var(--text-secondary)", fontWeight: 500 }}>Total Transactions</div>
+                  <div style={{ fontSize: "22px", fontWeight: 800, color: "#0E7490", marginTop: '6px' }}>{platformStats.transactions}</div>
+                </div>
+                <div className="kpi-card stat-box">
+                  <div style={{ fontSize: "11px", color: "var(--text-secondary)", fontWeight: 500 }}>Total Utilisateurs</div>
+                  <div style={{ fontSize: "22px", fontWeight: 800, color: "#7C3AED", marginTop: '6px' }}>{platformStats.users}</div>
+                </div>
+                <div className="kpi-card stat-box">
+                  <div style={{ fontSize: "11px", color: "var(--text-secondary)", fontWeight: 500 }}>Total Agences</div>
+                  <div style={{ fontSize: "22px", fontWeight: 800, color: "#F59E0B", marginTop: '6px' }}>{platformStats.agencies}</div>
+                </div>
+              </div>
+            </>
+          ) : (
+            /* Mode Démo / Mock fallback */
+            <>
+              <h3 className="dash-section-title" style={{ marginTop: '24px', marginBottom: '12px' }}>
+                Statistiques globales (Mode Démo)
+              </h3>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '14px', marginBottom: '18px' }}>
+                <div className="kpi-card stat-box">
+                  <div style={{ fontSize: "11px", color: "var(--text-secondary)", fontWeight: 500 }}>Portefeuilles (Agence active)</div>
+                  <div style={{ fontSize: "22px", fontWeight: 800, color: "#4F46E5", marginTop: '6px' }}>{(wallets || []).length}</div>
+                </div>
+                <div className="kpi-card stat-box">
+                  <div style={{ fontSize: "11px", color: "var(--text-secondary)", fontWeight: 500 }}>Transactions (Agence active)</div>
+                  <div style={{ fontSize: "22px", fontWeight: 800, color: "#0E7490", marginTop: '6px' }}>{(transactions || []).length}</div>
+                </div>
+                <div className="kpi-card stat-box">
+                  <div style={{ fontSize: "11px", color: "var(--text-secondary)", fontWeight: 500 }}>Employés (Agence active)</div>
+                  <div style={{ fontSize: "22px", fontWeight: 800, color: "#7C3AED", marginTop: '6px' }}>{(employees || []).length}</div>
+                </div>
+              </div>
+            </>
+          )}
         </>
       )}
 
@@ -590,6 +626,70 @@ export default function EspaceAdminPlateforme({ activeTab }) {
             t('platform_admin.add_provider'),
           )}
         </>
+      )}
+
+      {/* Logs d'activité de la plateforme (Superadmin uniquement) */}
+      {activeTab === 'logs' && (
+        <div className="card" style={{ padding: '20px' }}>
+          <h3 className="dash-section-title" style={{ marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <span>Journaux d'activité plateforme</span>
+          </h3>
+
+          {platformAuditLogs.length === 0 ? (
+            <p style={{ fontSize: '13px', color: 'var(--text-secondary)', fontStyle: 'italic', textAlign: 'center', padding: '20px' }}>
+              Aucun log d'activité disponible sur la plateforme.
+            </p>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              {platformAuditLogs.map((log) => (
+                <div key={log.id} style={{
+                  padding: '12px 16px',
+                  background: 'var(--bg-secondary)',
+                  borderRadius: '10px',
+                  border: '1px solid var(--border-color)',
+                  fontSize: '13px',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '6px'
+                }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '6px' }}>
+                    <span style={{ fontWeight: '700', color: 'var(--indigo-strong)' }}>
+                      {log.action.toUpperCase()}
+                    </span>
+                    <span style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
+                      {new Date(log.createdAt).toLocaleString('fr-FR')}
+                    </span>
+                  </div>
+                  <div style={{ color: 'var(--text-primary)' }}>
+                    Entité : <span style={{ fontWeight: '600' }}>{log.entityType}</span> ({log.entityId || '—'})
+                  </div>
+                  <div style={{ fontSize: '12px', color: 'var(--text-secondary)', display: 'flex', flexWrap: 'wrap', gap: '12px' }}>
+                    <span>Utilisateur : <span style={{ color: 'var(--text-primary)' }}>{log.userEmail || log.userId}</span></span>
+                    <span>Agence : <span style={{ color: 'var(--text-primary)' }}>{log.agencyName || log.agencyId}</span></span>
+                    {log.ipAddress && <span>IP : {log.ipAddress}</span>}
+                  </div>
+                  {(log.oldValues || log.newValues) && (
+                    <details style={{ fontSize: '11px', color: 'var(--text-secondary)', cursor: 'pointer', marginTop: '4px' }}>
+                      <summary style={{ fontWeight: '600', outline: 'none' }}>Voir les détails de modification</summary>
+                      <div style={{
+                        marginTop: '6px',
+                        padding: '8px',
+                        background: 'var(--border-color)',
+                        borderRadius: '6px',
+                        fontFamily: 'monospace',
+                        whiteSpace: 'pre-wrap',
+                        overflowX: 'auto'
+                      }}>
+                        {log.oldValues && <div>Ancien : {JSON.stringify(log.oldValues, null, 2)}</div>}
+                        {log.newValues && <div style={{ marginTop: log.oldValues ? '6px' : '0' }}>Nouveau : {JSON.stringify(log.newValues, null, 2)}</div>}
+                      </div>
+                    </details>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
       )}
     </div>
   );

@@ -454,6 +454,9 @@ export const AppProvider = ({ children }) => {
   // (V1) cette liste se réduit à l'agence courante.
   const [platformAgencies, setPlatformAgencies] = useState([]);
   const [platformModuleEntitlements, setPlatformModuleEntitlements] = useState({});
+  const [platformStats, setPlatformStats] = useState(null);
+  const [platformAuditLogs, setPlatformAuditLogs] = useState([]);
+  const [platformAuditLogsTotal, setPlatformAuditLogsTotal] = useState(0);
   const [transfers, setTransfers] = useState([]);
   const [subscriptions, setSubscriptions] = useState([]);
   const [flightBookings, setFlightBookings] = useState([]);
@@ -625,9 +628,28 @@ export const AppProvider = ({ children }) => {
           if (mineAgency) setCurrentAgency(mineAgency);
         } catch (e) { console.warn('API agence courante indisponible:', e?.message); }
         try {
-          const myAgencies = await apiProvider.agencies.myList();
-          if (Array.isArray(myAgencies) && myAgencies.length) setPlatformAgencies(myAgencies);
+          const agenciesList = user?.role === 'superadmin'
+            ? await apiProvider.agencies.list()
+            : await apiProvider.agencies.myList();
+          if (Array.isArray(agenciesList)) setPlatformAgencies(agenciesList);
         } catch (e) { console.warn('API liste agences indisponible:', e?.message); }
+        if (user?.role === 'superadmin') {
+          try {
+            const stats = await apiProvider.agencies.getPlatformStats();
+            if (stats) setPlatformStats(stats);
+          } catch (e) { console.warn('API platform stats indisponible:', e?.message); }
+          try {
+            const allEnts = await apiProvider.agencies.getAllEntitlements();
+            if (allEnts) setPlatformModuleEntitlements(allEnts);
+          } catch (e) { console.warn('API platform entitlements indisponibles:', e?.message); }
+          try {
+            const logsRes = await apiProvider.agencies.getPlatformAuditLogs({ limit: 50 });
+            if (logsRes?.success) {
+              setPlatformAuditLogs(logsRes.data);
+              setPlatformAuditLogsTotal(logsRes.total);
+            }
+          } catch (e) { console.warn('API platform audit logs indisponible:', e?.message); }
+        }
         setIsUsingMock(false);
         setAccessError(null);
       } catch (err) {
@@ -2739,8 +2761,6 @@ export const AppProvider = ({ children }) => {
     const next = { ...moduleEntitlements, [moduleKey]: wantGranted };
     const targetId = targetAgencyId || agencyId || currentAgency?.id || null;
 
-    // Maintient à jour la carte des Droits_Module par Agence exposée à la
-    // supervision plateforme (Req 4.2, 5.1).
     const syncPlatformEntitlement = (aid) => {
       if (!aid) return;
       setPlatformModuleEntitlements((prev) => {
@@ -2749,11 +2769,23 @@ export const AppProvider = ({ children }) => {
       });
     };
 
+    if (isApiBackend) {
+      try {
+        const res = await apiProvider.agencies.updateAgencyEntitlement(targetId, moduleKey, wantGranted);
+        if (!res.success) throw new Error(res.error || "Échec de la mise à jour");
+        if (targetId === agencyId) setModuleEntitlements(next);
+        syncPlatformEntitlement(targetId);
+        return { success: true };
+      } catch (err) {
+        console.error('Error persisting module entitlement (API):', err);
+        return { success: false, error: err.message };
+      }
+    }
+
     if (isUsingMock) {
       setModuleEntitlements(next);
       updateLocalMock('forex_module_entitlements', next);
       syncPlatformEntitlement(targetId);
-      // Révocation : le module devient immédiatement non utilisable (Req 4.5).
       return { success: true };
     }
     const aid = targetAgencyId || agencyId;
@@ -2767,7 +2799,6 @@ export const AppProvider = ({ children }) => {
             module_key: moduleKey,
             granted: wantGranted,
             granted_by: user?.id || null,
-            granted_at: wantGranted ? new Date().toISOString() : null,
           },
           { onConflict: 'agency_id,module_key' },
         );
@@ -2794,8 +2825,8 @@ export const AppProvider = ({ children }) => {
     if (!AGENCY_STATES.includes(nextState)) {
       return { success: false, error: 'Etat_Agence invalide.' };
     }
-    const aid = targetAgencyId || agencyId;
-    if (!isValidAgencyId(aid)) return noAgencyResult();
+    const aid = targetAgencyId || agencyId || currentAgency?.id || null;
+    if (!aid) return noAgencyResult();
 
     const applyLocalState = () => {
       setPlatformAgencies((prev) =>
@@ -2805,6 +2836,18 @@ export const AppProvider = ({ children }) => {
       );
       setCurrentAgency((prev) => (prev?.id === aid ? { ...prev, state: nextState } : prev));
     };
+
+    if (isApiBackend) {
+      try {
+        const res = await apiProvider.agencies.updateAgencyState(aid, nextState);
+        if (!res.success) throw new Error(res.error || "Échec de la mise à jour");
+        applyLocalState();
+        return { success: true };
+      } catch (err) {
+        console.error('Error persisting agency state (API):', err);
+        return { success: false, error: err.message };
+      }
+    }
 
     if (isUsingMock) {
       applyLocalState();
@@ -3294,6 +3337,7 @@ export const AppProvider = ({ children }) => {
       localKey: 'forex_employees',
       list: employees,
       setList: setEmployees,
+      apiFn: apiProvider.members ? (id, body) => apiProvider.members.update(id, body) : null,
     });
   };
 
@@ -3318,16 +3362,30 @@ export const AppProvider = ({ children }) => {
   // { 'actif', 'désactivé' }. Gardé par `employes.gerer`.
   const setMemberActivation = async (memberId, activationState) => {
     if (!hasPermission('employes.gerer')) return permissionDeniedResult();
-    if (activationState !== 'actif' && activationState !== 'désactivé') {
+    
+    let isActif = false;
+    if (typeof activationState === 'boolean') {
+      isActif = activationState;
+    } else if (activationState === 'actif') {
+      isActif = true;
+    } else if (activationState === 'désactivé') {
+      isActif = false;
+    } else {
       return { success: false, error: "État d'activation invalide." };
     }
+
     return persistUpdate({
       table: 'agency_members',
       id: memberId,
-      updates: { activation_state: activationState },
+      updates: { 
+        activation_state: isActif ? 'actif' : 'désactivé',
+        is_active: isActif,
+        isActive: isActif,
+      },
       localKey: 'forex_employees',
       list: employees,
       setList: setEmployees,
+      apiFn: apiProvider.members ? (id, body) => apiProvider.members.update(id, body) : null,
     });
   };
 
@@ -3374,6 +3432,7 @@ export const AppProvider = ({ children }) => {
       list: invitations,
       setList: setInvitations,
       idPrefix: 'inv',
+      apiFn: apiProvider.invitations ? (r) => apiProvider.invitations.create(r) : null,
     });
   };
 
@@ -3473,6 +3532,19 @@ export const AppProvider = ({ children }) => {
     });
   };
 
+  const fetchPlatformAuditLogs = useCallback(async (params) => {
+    if (!isApiBackend || user?.role !== 'superadmin') return;
+    try {
+      const res = await apiProvider.agencies.getPlatformAuditLogs(params);
+      if (res?.success) {
+        setPlatformAuditLogs(res.data);
+        setPlatformAuditLogsTotal(res.total);
+      }
+    } catch (e) {
+      console.error('Erreur chargement logs plateforme:', e);
+    }
+  }, [isApiBackend, user]);
+
   return (
     <AppContext.Provider value={{
       wallets,
@@ -3489,6 +3561,10 @@ export const AppProvider = ({ children }) => {
       user,
       hasCredentials,
       isApiBackend,
+      platformStats,
+      platformAuditLogs,
+      platformAuditLogsTotal,
+      fetchPlatformAuditLogs,
       profilAcces,
       profileStatus,
       accessError,

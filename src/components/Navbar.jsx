@@ -52,6 +52,7 @@ export default function Navbar({
     { id: 'stats', label: t('platform_admin.nav_stats') || 'Statistiques', icon: LayoutDashboard },
     { id: 'agencies', label: t('platform_admin.nav_agencies') || 'Gestion Agences', icon: Building2 },
     { id: 'catalogs', label: t('platform_admin.nav_catalogs') || 'Catalogues de Référence', icon: Sliders },
+    { id: 'logs', label: "Logs d'Activité", icon: ClipboardList },
     { id: 'back-to-app', label: t('nav.dashboard') || 'Retour App', icon: ArrowLeft },
   ];
 

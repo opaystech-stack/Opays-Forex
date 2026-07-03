@@ -140,6 +140,30 @@ export const apiProvider = {
       const res = await agencyApi.myList();
       return res?.data || [];
     },
+    async list() {
+      const res = await agencyApi.list();
+      return res?.data || [];
+    },
+    async getPlatformStats() {
+      const res = await agencyApi.getPlatformStats();
+      return res?.success ? res.data : null;
+    },
+    async getPlatformAuditLogs(params) {
+      const res = await agencyApi.getPlatformAuditLogs(params);
+      return res?.success ? res : { success: false, data: [], total: 0 };
+    },
+    async getAllEntitlements() {
+      const res = await agencyApi.getAllEntitlements();
+      return res?.success ? res.data : {};
+    },
+    async updateAgencyState(id, state) {
+      const res = await agencyApi.updateAgencyState(id, state);
+      return { success: !!res?.success, error: res?.error || null };
+    },
+    async updateAgencyEntitlement(id, moduleName, granted) {
+      const res = await agencyApi.updateAgencyEntitlement(id, moduleName, granted);
+      return { success: !!res?.success, error: res?.error || null };
+    },
   },
 
   wallets: {
@@ -362,6 +386,18 @@ export const apiProvider = {
     async list() {
       const res = await employeeApi.list();
       return res?.data || [];
+    },
+    async create(body) {
+      const res = await employeeApi.create(body);
+      return res?.data;
+    },
+    async update(id, body) {
+      const res = await employeeApi.update(id, body);
+      return res?.data;
+    },
+    async delete(id) {
+      const res = await employeeApi.delete(id);
+      return res?.data;
     },
   },
 

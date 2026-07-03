@@ -16,18 +16,18 @@ describe('computeAccessVerdict — essai 30 jours imposé côté serveur', () =>
     expect(v.paidAccess).toBe(false);
   });
 
-  it('bloque l\'accès hors essai (>= 30 jours) sans accès payant', () => {
+  it('accorde l\'accès hors essai (>= 30 jours) sans accès payant (restriction levée)', () => {
     const createdAt = new Date(NOW - 45 * DAY).toISOString();
     const v = computeAccessVerdict({ createdAt, paidAccess: false, now: NOW });
-    expect(v.accessGranted).toBe(false);
+    expect(v.accessGranted).toBe(true);
     expect(v.trialActive).toBe(false);
   });
 
-  it('au jour 30 pile, l\'essai est terminé (bloqué sans paiement)', () => {
+  it('au jour 30 pile, l\'essai est terminé (accès accordé sans paiement)', () => {
     const createdAt = new Date(NOW - 30 * DAY).toISOString();
     const v = computeAccessVerdict({ createdAt, paidAccess: false, now: NOW });
     expect(v.trialActive).toBe(false);
-    expect(v.accessGranted).toBe(false);
+    expect(v.accessGranted).toBe(true);
   });
 
   it('accorde l\'accès à un compte payant indépendamment de l\'essai', () => {
@@ -37,12 +37,12 @@ describe('computeAccessVerdict — essai 30 jours imposé côté serveur', () =>
     expect(v.paidAccess).toBe(true);
   });
 
-  it('révoque l\'accès payant échu (paid_access_until dépassé)', () => {
+  it('conserve l\'accès à un compte payant échu (paid_access_until dépassé) (restriction levée)', () => {
     const createdAt = new Date(NOW - 200 * DAY).toISOString();
     const paidAccessUntil = new Date(NOW - DAY).toISOString();
     const v = computeAccessVerdict({ createdAt, paidAccess: true, paidAccessUntil, now: NOW });
     expect(v.paidAccess).toBe(false);
-    expect(v.accessGranted).toBe(false);
+    expect(v.accessGranted).toBe(true);
   });
 
   it('expose trialEndsAt = created_at + 30 jours', () => {

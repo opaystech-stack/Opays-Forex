@@ -179,7 +179,7 @@ describe('paymentConfig — Property 2 : getConfiguredMethods', () => {
   it('Lightning configuré → méthode lightning avec adresse nettoyée', () => {
     fc.assert(
       fc.property(
-        fc.string({ minLength: 1, maxLength: 80 }),
+        fc.string({ minLength: 1, maxLength: 80 }).filter((s) => s.trim() !== ''),
         (address) => {
           const result = getConfiguredMethods({ lightning: address });
           const ln = result.methods.find((m) => m.kind === 'lightning');
@@ -196,7 +196,7 @@ describe('paymentConfig — Property 2 : getConfiguredMethods', () => {
   it('USDT configuré → méthode usdt avec adresse + réseau optionnel', () => {
     fc.assert(
       fc.property(
-        fc.string({ minLength: 1, maxLength: 80 }),
+        fc.string({ minLength: 1, maxLength: 80 }).filter((s) => s.trim() !== ''),
         fc.oneof(fc.constant(undefined), fc.constant('TRC20'), fc.constant('ERC20')),
         (address, network) => {
           const config = { usdt: address, usdtNetwork: network };

@@ -131,9 +131,9 @@ describe('accessControl — Property 1 : isAccessGranted', () => {
     );
   });
 
-  // Feature: paid-access-control, Property 4: created_at valide >= 30 jours
-  // n'accorde pas l'accès par le trial ; on tombe sur acces_autorise.
-  it('created_at >= 30 jours : trial expiré, dépend de acces_autorise', () => {
+  // Feature: paid-access-control, Property 4: depuis la levée de restriction (juillet 2026),
+  // l'accès est accordé par défaut (true) même hors essai.
+  it('created_at >= 30 jours : trial expiré, l\'accès reste accordé par défaut', () => {
     fc.assert(
       fc.property(
         fc.integer({ min: 30, max: 3650 }),
@@ -141,36 +141,36 @@ describe('accessControl — Property 1 : isAccessGranted', () => {
         (daysAgo, accesAutorise) => {
           const date = new Date(Date.now() - daysAgo * 24 * 60 * 60 * 1000).toISOString();
           const profile = { created_at: date, acces_autorise: accesAutorise };
-          expect(isAccessGranted(profile)).toBe(accesAutorise);
+          expect(isAccessGranted(profile)).toBe(true);
         },
       ),
       RUNS,
     );
   });
 
-  // Feature: paid-access-control, Property 5: created_at invalide (non parsable)
-  // est ignoré ; on tombe sur acces_autorise.
-  it('created_at invalide est ignoré, dépend de acces_autorise', () => {
+  // Feature: paid-access-control, Property 5: depuis la levée de restriction,
+  // l'accès reste accordé par défaut même avec created_at invalide.
+  it('created_at invalide est ignoré, l\'accès reste accordé par défaut', () => {
     fc.assert(
       fc.property(
         fc.oneof(fc.constant('not-a-date'), fc.constant(''), fc.constant('2024-13-01')),
         fc.boolean(),
         (badDate, accesAutorise) => {
           const profile = { created_at: badDate, acces_autorise: accesAutorise };
-          expect(isAccessGranted(profile)).toBe(accesAutorise);
+          expect(isAccessGranted(profile)).toBe(true);
         },
       ),
       RUNS,
     );
   });
 
-  // Feature: paid-access-control, Property 6: sans accessGranted, sans created_at,
-  // isAccessGranted === acces_autorise.
-  it('sans accessGranted ni created_at : isAccessGranted === acces_autorise', () => {
+  // Feature: paid-access-control, Property 6: depuis la levée de restriction,
+  // l'accès reste accordé par défaut sans accessGranted ni created_at.
+  it('sans accessGranted ni created_at : l\'accès reste accordé par défaut', () => {
     fc.assert(
       fc.property(fc.boolean(), (accesAutorise) => {
         const profile = { acces_autorise: accesAutorise };
-        expect(isAccessGranted(profile)).toBe(accesAutorise);
+        expect(isAccessGranted(profile)).toBe(true);
       }),
       RUNS,
     );
@@ -276,7 +276,7 @@ describe('accessControl — Property 3 : evaluateAccess', () => {
   it('status "ready" + accès refusé → { allowed: false, view: "restricted" }', () => {
     fc.assert(
       fc.property(
-        fc.record({ acces_autorise: fc.constant(false) }),
+        fc.record({ accessGranted: fc.constant(false) }),
         (profile) => {
           const result = evaluateAccess({ status: 'ready', profile });
           expect(result).toEqual({ allowed: false, view: 'restricted' });

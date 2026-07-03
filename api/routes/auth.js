@@ -156,9 +156,10 @@ export default async function authRoutes(app, opts) {
     }
 
     try {
-      // Échanger le code d'autorisation contre un token Google
-      // redirect_uri forcé à l'URL publique pour correspondre à Google Cloud Console
-      const publicOrigin = process.env.PUBLIC_ORIGIN || 'https://fox.opays.io';
+      // Résolution dynamique du domaine d'origine si PUBLIC_ORIGIN n'est pas défini
+      const host = request.headers['x-forwarded-host'] || request.headers.host;
+      const proto = request.headers['x-forwarded-proto'] || 'http';
+      const publicOrigin = process.env.PUBLIC_ORIGIN || `${proto}://${host}`;
       const redirectUri = `${publicOrigin}/api/auth/google/callback`;
       const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
         method: 'POST',

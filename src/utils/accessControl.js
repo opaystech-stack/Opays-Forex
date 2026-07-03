@@ -11,7 +11,7 @@
 export const LOAD_TIMEOUT_MS = 10000;
 
 export const isAccessGranted = (profile) => {
-  if (!profile || typeof profile !== 'object') {
+  if (!profile || typeof profile !== 'object' || Array.isArray(profile)) {
     return false;
   }
 
@@ -31,7 +31,7 @@ export const isAccessGranted = (profile) => {
 //
 // Retourne un booléen.
 export const isAdmin = (profile) => {
-  if (!profile || typeof profile !== 'object') {
+  if (!profile || typeof profile !== 'object' || Array.isArray(profile)) {
     return false;
   }
   return profile.role === 'admin';
@@ -129,9 +129,7 @@ export const isRlsDenied = (error) => {
 //
 // Retourne { ok: true } ou { ok: false, code: 'missing_activator', message }.
 export const validateProfile = (profile) => {
-  if (!profile || typeof profile !== 'object') {
-    // Un profil absent n'est pas un accès actif : rien à tracer, donc valide
-    // au sens de l'invariant (l'absence d'accès est gérée par evaluateAccess).
+  if (!profile || typeof profile !== 'object' || Array.isArray(profile)) {
     return { ok: true };
   }
 

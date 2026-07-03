@@ -38,6 +38,7 @@ import auditLogRoutes from './routes/audit-logs.js';
 import geminiRoutes from './routes/gemini.js';
 import { resolveTenant } from './lib/tenant.js';
 import { computeAccessVerdict } from './lib/access.js';
+import { runMigrations } from './db/migrate.js';
 
 // --- Durcissement : validation des secrets critiques au démarrage (R3) ------
 // Le serveur REFUSE de démarrer si un secret critique est absent ou laissé à
@@ -80,6 +81,22 @@ const app = Fastify({
   // jusqu'a 10 Mo de media, soit ~13,7 Mo de JSON base64 ; sans cette limite,
   // Fastify rejetait avec 413 (defaut 1 Mo) et le scan/photo echouait.
   bodyLimit: 15 * 1024 * 1024,
+});
+
+// Handler d'erreur global (pour intercepter les erreurs de validation Zod)
+app.setErrorHandler((error, request, reply) => {
+  if (error.name === 'ZodError' || error.issues) {
+    return reply.status(400).send({
+      success: false,
+      error: 'Validation failed',
+      details: error.issues || error.message
+    });
+  }
+  request.log.error(error);
+  return reply.status(500).send({
+    success: false,
+    error: error.message || 'Internal Server Error'
+  });
 });
 
 // CORS : liste blanche incluant l'origine du site (même si CORS_ORIGIN est vide
@@ -281,9 +298,17 @@ const port = process.env.PORT || 3001;
 const host = process.env.HOST || '0.0.0.0';
 
 try {
+  // 1. Exécuter les migrations automatiques au démarrage
+  console.log('[Database] Exécution des migrations...');
+  await runMigrations({ status: false, rollback: false });
+
+  // 2. Tester la connexion à la base de données
+  const testConn = await pool.query('SELECT NOW()');
+  console.log(`[Database] Connexion réussie à la base de données. Heure du serveur : ${testConn.rows[0].now}`);
+
   await app.listen({ port, host });
   console.log(`OpaysFox API listening on ${host}:${port}`);
 } catch (err) {
-  console.error(err);
+  console.error('Erreur de démarrage du serveur:', err.message || err);
   process.exit(1);
 }

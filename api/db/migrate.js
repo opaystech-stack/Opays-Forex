@@ -34,8 +34,8 @@ async function markRollback(pool, filename) {
   await pool.query('DELETE FROM ' + TABLE_NAME + ' WHERE filename = $1', [filename]);
 }
 
-async function run() {
-  const opts = parseArgs();
+export async function runMigrations(customOpts = null) {
+  const opts = customOpts || parseArgs();
   const pool = new pg.Pool({
     connectionString: process.env.DATABASE_URL,
     ssl: false,
@@ -99,7 +99,9 @@ async function run() {
   }
 }
 
-run().catch(err => {
-  console.error('Erreur de migration:', err.message);
-  process.exit(1);
-});
+if (process.argv[1] && (process.argv[1].endsWith('migrate.js') || process.argv[1].endsWith('migrate'))) {
+  runMigrations().catch(err => {
+    console.error('Erreur de migration:', err.message);
+    process.exit(1);
+  });
+}

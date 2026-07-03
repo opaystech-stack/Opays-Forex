@@ -112,7 +112,9 @@ export default function SignUp() {
     setError('');
     setGoogleLoading(true);
     const result = await signInWithGoogle();
-    if (!result.success) {
+    if (result.success) {
+      navigate('/app');
+    } else {
       setGoogleLoading(false);
       setError(result.error || t('auth.signup.error_google'));
     }

@@ -48,7 +48,9 @@ export default function SignIn() {
     setError('');
     setGoogleLoading(true);
     const result = await signInWithGoogle();
-    if (!result.success) {
+    if (result.success) {
+      navigate('/app');
+    } else {
       setGoogleLoading(false);
       setError(result.error || t('auth.signin.error_google'));
     }

@@ -469,6 +469,7 @@ export const AppProvider = ({ children }) => {
   const [invoices, setInvoices] = useState([]);
   const [tickets, setTickets] = useState([]);
   const [myPaymentProofs, setMyPaymentProofs] = useState([]);
+  const [pricingPlans, setPricingPlans] = useState([]);
   const [auditLogs, setAuditLogs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [authChecked, setAuthChecked] = useState(false);
@@ -624,6 +625,13 @@ export const AppProvider = ({ children }) => {
         } catch (e) {
           console.warn('API my payment proofs history indisponible:', e?.message);
         }
+        try {
+          if (apiProvider.payments) {
+            setPricingPlans(await apiProvider.payments.listPlans());
+          }
+        } catch (e) {
+          console.warn('API pricing plans indisponibles:', e?.message);
+        }
         try { setTickets(await apiProvider.tickets.list()); } catch (e) { console.warn('API tickets indisponibles:', e?.message); }
         try { setAuditLogs(await apiProvider.auditLogs.list()); } catch (e) { console.warn('API audit logs indisponibles:', e?.message); }
         try { setRemoteOrders(await apiProvider.remoteOrders.list()); } catch (e) { console.warn('API remote orders indisponibles:', e?.message); }
@@ -720,6 +728,10 @@ export const AppProvider = ({ children }) => {
       setInvitations(readMock('forex_invitations', MOCK_INVITATIONS));
       setInvoices(readMock('forex_invoices', []));
       setMyPaymentProofs(readMock('forex_my_payment_proofs', []));
+      setPricingPlans(readMock('forex_pricing_plans', [
+        { id: 'pro', name: 'Professionnel', price_monthly: 19, price_yearly: 190, features: ["Jusqu'à 10 employés", "Tous les modules premium inclus", "Support prioritaire"] },
+        { id: 'enterprise', name: 'Entreprise', price_monthly: 49, price_yearly: 490, features: ["Employés illimités", "Multi-agences connecté", "Support dédié 24/7 + SLA"] }
+      ]));
       setIsUsingMock(true);
       setLoading(false);
       return;
@@ -851,8 +863,10 @@ export const AppProvider = ({ children }) => {
             if (!invRes.error) setInvoices(invRes.data || []);
             const pRes = await supabase.from('payment_proofs').select('*').order('submitted_at', { ascending: false });
             if (!pRes.error) setMyPaymentProofs(pRes.data || []);
+            const plansRes = await supabase.from('pricing_plans').select('*').order('price_monthly');
+            if (!plansRes.error) setPricingPlans(plansRes.data || []);
           } catch (invErr) {
-            console.warn('Table invoices ou payment_proofs indisponible, factures ignorées:', invErr?.message);
+            console.warn('Table invoices, payment_proofs ou pricing_plans indisponible, ignoré:', invErr?.message);
           }
         }
       } catch (agErr) {
@@ -1864,6 +1878,7 @@ export const AppProvider = ({ children }) => {
       setEmployees(MOCK_EMPLOYEES);
       setInvitations(MOCK_INVITATIONS);
       setMyPaymentProofs([]);
+      setPricingPlans([]);
     }
   };
 
@@ -3701,6 +3716,22 @@ export const AppProvider = ({ children }) => {
       setTickets,
       myPaymentProofs,
       setMyPaymentProofs,
+      pricingPlans,
+      setPricingPlans,
+      updatePricingPlan: async (id, body) => {
+        if (isUsingMock) {
+          setPricingPlans(prev => prev.map(p => p.id === id ? { ...p, ...body } : p));
+          return { success: true };
+        }
+        try {
+          const updated = await apiProvider.payments.updatePlan(id, body);
+          setPricingPlans(prev => prev.map(p => p.id === id ? { ...p, ...updated } : p));
+          return { success: true, data: updated };
+        } catch (err) {
+          console.error("Échec de la mise à jour du tarif SaaS:", err);
+          return { success: false, error: err.message };
+        }
+      },
       // CRUD des nouvelles entités
       createTransfer,
       deleteTransfer,

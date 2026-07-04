@@ -520,5 +520,13 @@ export const apiProvider = {
       const res = await paymentApi.toggleAccess(userId, paidAccess);
       return res?.data;
     },
+    async listPlans() {
+      const res = await paymentApi.listPlans();
+      return res?.data || [];
+    },
+    async updatePlan(id, body) {
+      const res = await paymentApi.updatePlan(id, body);
+      return res?.data;
+    },
   },
 };

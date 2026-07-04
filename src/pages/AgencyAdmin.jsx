@@ -18,10 +18,34 @@ export default function AgencyAdmin() {
     platformAgencies, setAgencyState, loading,
     wallets, transactions, expenses, loans, debts,
     isUsingMock, refreshData, deleteAgency,
-    profilAcces, myPaymentProofs,
+    profilAcces, myPaymentProofs, pricingPlans,
   } = useApp();
   const t = useT();
   const navigate = useNavigate();
+
+  const proPlan = useMemo(() => (pricingPlans || []).find(p => p.id === 'pro') || { price_monthly: 19, price_yearly: 190 }, [pricingPlans]);
+  const entPlan = useMemo(() => (pricingPlans || []).find(p => p.id === 'enterprise') || { price_monthly: 49, price_yearly: 490 }, [pricingPlans]);
+
+  const renderPlanPrice = (plan) => {
+    const originalMonthly = Number(plan.price_monthly);
+    const promoMonthly = plan.promo_price_monthly ? Number(plan.promo_price_monthly) : null;
+    
+    if (promoMonthly !== null && promoMonthly < originalMonthly) {
+      return (
+        <div style={{ margin: '16px 0 8px', display: 'flex', alignItems: 'baseline', gap: '8px' }}>
+          <span style={{ fontSize: '28px', fontWeight: '800', color: 'var(--indigo-strong)' }}>{promoMonthly.toFixed(0)} $</span>
+          <span style={{ fontSize: '16px', textDecoration: 'line-through', color: 'var(--text-muted)' }}>{originalMonthly.toFixed(0)} $</span>
+          <span style={{ fontSize: '13px', color: 'var(--text-muted)' }}> / mois</span>
+        </div>
+      );
+    }
+    return (
+      <div style={{ margin: '16px 0 8px' }}>
+        <span style={{ fontSize: '28px', fontWeight: '800' }}>{originalMonthly.toFixed(0)} $</span>
+        <span style={{ fontSize: '13px', color: 'var(--text-muted)' }}> / mois</span>
+      </div>
+    );
+  };
 
   const [activeTab, setActiveTab] = useState('info');
   const [viewInvoice, setViewInvoice] = useState(null);
@@ -532,12 +556,14 @@ export default function AgencyAdmin() {
                 <div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <h4 style={{ fontSize: '16px', fontWeight: '700', color: 'var(--indigo-strong)' }}>Professionnel</h4>
-                    <span style={{ fontSize: '10px', background: 'rgba(79, 70, 229, 0.1)', color: 'var(--indigo-strong)', padding: '2px 8px', borderRadius: '10px', fontWeight: '700' }}>POPULAIRE</span>
+                    {proPlan.promo_price_monthly && (
+                      <span style={{ fontSize: '10px', background: 'rgba(22, 163, 74, 0.1)', color: 'var(--color-green)', padding: '2px 8px', borderRadius: '10px', fontWeight: '700' }}>PROMO</span>
+                    )}
+                    {!proPlan.promo_price_monthly && (
+                      <span style={{ fontSize: '10px', background: 'rgba(79, 70, 229, 0.1)', color: 'var(--indigo-strong)', padding: '2px 8px', borderRadius: '10px', fontWeight: '700' }}>POPULAIRE</span>
+                    )}
                   </div>
-                  <div style={{ margin: '16px 0 8px' }}>
-                    <span style={{ fontSize: '28px', fontWeight: '800' }}>19 $</span>
-                    <span style={{ fontSize: '13px', color: 'var(--text-muted)' }}> / mois</span>
-                  </div>
+                  {renderPlanPrice(proPlan)}
                   <p style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '16px' }}>
                     Parfait pour les agences Forex en pleine croissance.
                   </p>
@@ -555,11 +581,13 @@ export default function AgencyAdmin() {
               {/* Plan Enterprise */}
               <div className="ofx-card" style={{ padding: '20px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', border: '1px solid var(--border-color)' }}>
                 <div>
-                  <h4 style={{ fontSize: '16px', fontWeight: '700', color: 'var(--text-secondary)' }}>Entreprise</h4>
-                  <div style={{ margin: '16px 0 8px' }}>
-                    <span style={{ fontSize: '28px', fontWeight: '800' }}>49 $</span>
-                    <span style={{ fontSize: '13px', color: 'var(--text-muted)' }}> / mois</span>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <h4 style={{ fontSize: '16px', fontWeight: '700', color: 'var(--text-secondary)' }}>Entreprise</h4>
+                    {entPlan.promo_price_monthly && (
+                      <span style={{ fontSize: '10px', background: 'rgba(22, 163, 74, 0.1)', color: 'var(--color-green)', padding: '2px 8px', borderRadius: '10px', fontWeight: '700' }}>PROMO</span>
+                    )}
                   </div>
+                  {renderPlanPrice(entPlan)}
                   <p style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '16px' }}>
                     Pour les grands réseaux multi-agences.
                   </p>

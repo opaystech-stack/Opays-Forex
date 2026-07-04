@@ -260,6 +260,8 @@ export const paymentApi = {
   listProofs: () => apiClient.get('/payments/proofs'),
   reviewProof: (id, body) => apiClient.put(`/payments/proofs/${id}`, body),
   toggleAccess: (userId, paidAccess) => apiClient.put(`/payments/users/${userId}/access`, { paid_access: paidAccess }),
+  listPlans: () => apiClient.get('/payments/plans'),
+  updatePlan: (id, body) => apiClient.put(`/payments/plans/${id}`, body),
 };
 
 export const geminiApi = {

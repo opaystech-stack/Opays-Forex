@@ -20,13 +20,25 @@ const ERROR_CODE_TO_KEY = {
 };
 
 export default function Paiement() {
-  const { submitPaymentProof, profilAcces, user } = useApp();
+  const { submitPaymentProof, profilAcces, user, pricingPlans } = useApp();
   const t = useT();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const planParam = searchParams.get('plan') || '';
 
   const planInfo = useMemo(() => {
+    const plans = pricingPlans || [];
+    const matchedPlan = plans.find(p => p.id.toLowerCase() === planParam.toLowerCase());
+    if (matchedPlan) {
+      const isPromo = matchedPlan.promo_price_monthly !== null && matchedPlan.promo_price_monthly !== undefined;
+      const finalPrice = isPromo ? Number(matchedPlan.promo_price_monthly) : Number(matchedPlan.price_monthly);
+      return { 
+        name: matchedPlan.name, 
+        amount: finalPrice, 
+        currency: 'USD' 
+      };
+    }
+    // Fallback static map if pricingPlans is still empty or loading
     if (planParam.toLowerCase() === 'pro') {
       return { name: 'Pro', amount: 19, currency: 'USD' };
     }
@@ -34,7 +46,7 @@ export default function Paiement() {
       return { name: 'Entreprise', amount: 49, currency: 'USD' };
     }
     return null;
-  }, [planParam]);
+  }, [planParam, pricingPlans]);
 
   // Coordonnées_Paiement configurées (build-time VITE_PAY_*), filtrées (R4.9/R4.10).
   const { methods, anyConfigured } = useMemo(

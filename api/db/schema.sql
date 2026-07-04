@@ -470,6 +470,20 @@ CREATE TABLE IF NOT EXISTS access_profiles (
 );
 
 -- ============================================================
+-- 28b. Tarifs des abonnements SaaS B2B
+-- ============================================================
+CREATE TABLE IF NOT EXISTS pricing_plans (
+  id VARCHAR(50) PRIMARY KEY,
+  name VARCHAR(100) NOT NULL,
+  price_monthly NUMERIC(24,8) NOT NULL CHECK (price_monthly >= 0),
+  price_yearly NUMERIC(24,8) NOT NULL CHECK (price_yearly >= 0),
+  promo_price_monthly NUMERIC(24,8) CHECK (promo_price_monthly >= 0),
+  promo_price_yearly NUMERIC(24,8) CHECK (promo_price_yearly >= 0),
+  features JSONB DEFAULT '[]'::jsonb,
+  updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- ============================================================
 -- 29. Messages WhatsApp
 -- ============================================================
 CREATE TABLE IF NOT EXISTS whatsapp_messages (

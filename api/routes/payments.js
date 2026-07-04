@@ -198,4 +198,67 @@ export default async function paymentRoutes(app) {
 
     return reply.send({ success: true, data: rows[0] });
   });
+
+  // GET /plans - Retrieve all pricing plans
+  app.get('/plans', async (request, reply) => {
+    const { rows } = await app.pg.query(
+      'SELECT * FROM pricing_plans ORDER BY price_monthly ASC'
+    );
+    return reply.send({ success: true, data: rows });
+  });
+
+  // PUT /plans/:id - Update plan pricing (Superadmin only)
+  app.put('/plans/:id', async (request, reply) => {
+    if (request.user.role !== 'superadmin') {
+      return reply.status(403).send({ success: false, error: 'Forbidden' });
+    }
+
+    const { id } = request.params;
+    const planUpdateSchema = z.object({
+      price_monthly: z.number().nonnegative(),
+      price_yearly: z.number().nonnegative(),
+      promo_price_monthly: z.number().nonnegative().nullable().optional(),
+      promo_price_yearly: z.number().nonnegative().nullable().optional(),
+    });
+
+    const { price_monthly, price_yearly, promo_price_monthly, promo_price_yearly } = planUpdateSchema.parse(request.body);
+
+    const { rows } = await app.pg.query(
+      `UPDATE pricing_plans 
+       SET price_monthly = $1, price_yearly = $2, promo_price_monthly = $3, promo_price_yearly = $4, updated_at = NOW()
+       WHERE id = $5
+       RETURNING *`,
+      [
+        price_monthly,
+        price_yearly,
+        promo_price_monthly === undefined ? null : promo_price_monthly,
+        promo_price_yearly === undefined ? null : promo_price_yearly,
+        id
+      ]
+    );
+
+    if (rows.length === 0) {
+      return reply.status(404).send({ success: false, error: 'Pricing plan not found' });
+    }
+
+    // Create audit log
+    try {
+      await app.pg.query(
+        `INSERT INTO audit_logs (agency_id, user_id, action, entity_type, entity_id, new_values)
+         VALUES ($1, $2, $3, $4, $5, $6)`,
+        [
+          request.user.agency_id || null,
+          request.user.id,
+          'update_pricing_plan',
+          'pricing_plan',
+          id,
+          JSON.stringify(rows[0]),
+        ]
+      );
+    } catch (e) {
+      request.log.warn('Failed to create audit log for pricing plan update:', e.message);
+    }
+
+    return reply.send({ success: true, data: rows[0] });
+  });
 }

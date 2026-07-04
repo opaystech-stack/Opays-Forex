@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import {
   Building2, CheckCircle2, AlertCircle, Lock, Plus, Check, X,
-  Power, Pencil, Save, ChevronRight, Sliders,
+  Power, Pencil, Save, ChevronRight, Sliders, Coins, Percent,
 } from 'lucide-react';
 import { useT } from '../i18n';
 import { countAgenciesByState } from '../utils/agencyStats';
@@ -57,6 +57,8 @@ export default function EspaceAdminPlateforme({ activeTab }) {
     platformAuditLogs,
     platformAuditLogsTotal,
     fetchPlatformAuditLogs,
+    pricingPlans,
+    updatePricingPlan,
   } = useApp();
 
   const [message, setMessage] = useState(null);
@@ -65,6 +67,46 @@ export default function EspaceAdminPlateforme({ activeTab }) {
   // Édition inline d'un libellé de catalogue : { kind: 'method'|'provider', id, label }.
   const [editing, setEditing] = useState(null);
   const [busy, setBusy] = useState(false);
+
+  // ---- Tarifs SaaS : modifier le prix ou la promo (Superadmin uniquement) ----
+  const [editingPlanId, setEditingPlanId] = useState(null);
+  const [editingPlanForm, setEditingPlanForm] = useState({
+    price_monthly: 0,
+    price_yearly: 0,
+    promo_active: false,
+    promo_price_monthly: 0,
+    promo_price_yearly: 0,
+  });
+
+  const handleStartEditPlan = (plan) => {
+    setEditingPlanId(plan.id);
+    setEditingPlanForm({
+      price_monthly: Number(plan.price_monthly),
+      price_yearly: Number(plan.price_yearly),
+      promo_active: plan.promo_price_monthly !== null && plan.promo_price_monthly !== undefined,
+      promo_price_monthly: plan.promo_price_monthly ? Number(plan.promo_price_monthly) : 0,
+      promo_price_yearly: plan.promo_price_yearly ? Number(plan.promo_price_yearly) : 0,
+    });
+  };
+
+  const handleSavePlan = async (planId) => {
+    if (busy) return;
+    setBusy(true);
+    const payload = {
+      price_monthly: Number(editingPlanForm.price_monthly),
+      price_yearly: Number(editingPlanForm.price_yearly),
+      promo_price_monthly: editingPlanForm.promo_active ? Number(editingPlanForm.promo_price_monthly) : null,
+      promo_price_yearly: editingPlanForm.promo_active ? Number(editingPlanForm.promo_price_yearly) : null,
+    };
+    const res = await updatePricingPlan(planId, payload);
+    setBusy(false);
+    if (res?.success) {
+      setEditingPlanId(null);
+      showMessage('success', t('platform_admin.save'));
+    } else {
+      showMessage('error', res?.error || "Erreur lors de la mise à jour des prix");
+    }
+  };
 
   // Garde de page : réservé à l'Editeur_Plateforme (Req 4.7, 5.5). Le mode démo
   // est autorisé à explorer l'écran (les actions du contexte tolèrent `isDemo`).
@@ -689,6 +731,133 @@ export default function EspaceAdminPlateforme({ activeTab }) {
               ))}
             </div>
           )}
+        </div>
+      )}
+
+      {/* Tab: Gestion des Tarifs SaaS */}
+      {activeTab === 'pricing' && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+          <div className="card" style={{ padding: '20px' }}>
+            <h3 style={{ fontSize: '16px', fontWeight: '700', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <Coins size={18} color="var(--indigo-strong)" />
+              <span>Gestion des Tarifs et Promotions SaaS</span>
+            </h3>
+            <p style={{ fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '20px' }}>
+              Définissez les prix mensuels/annuels de base pour chaque plan et activez des remises promotionnelles pour attirer de nouvelles agences.
+            </p>
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '20px' }}>
+              {(pricingPlans || []).map((plan) => {
+                const isEditing = editingPlanId === plan.id;
+                const hasPromo = plan.promo_price_monthly !== null && plan.promo_price_monthly !== undefined;
+
+                return (
+                  <div key={plan.id} className="card" style={{ padding: '20px', border: isEditing ? '2px solid var(--indigo-strong)' : '1px solid var(--border-color)' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+                      <h4 style={{ fontSize: '16px', fontWeight: '800', margin: 0 }}>
+                        {plan.name}
+                      </h4>
+                      <span className="badge" style={{ fontSize: '11px', textTransform: 'uppercase', background: 'rgba(79, 70, 229, 0.1)', color: 'var(--indigo-strong)' }}>
+                        ID: {plan.id}
+                      </span>
+                    </div>
+
+                    {!isEditing ? (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                        {/* Monthly Price Display */}
+                        <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid var(--border-color)' }}>
+                          <span style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>Prix Mensuel original</span>
+                          <span style={{ fontSize: '13px', fontWeight: '600' }}>{Number(plan.price_monthly).toFixed(2)} $</span>
+                        </div>
+
+                        {/* Yearly Price Display */}
+                        <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid var(--border-color)' }}>
+                          <span style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>Prix Annuel original</span>
+                          <span style={{ fontSize: '13px', fontWeight: '600' }}>{Number(plan.price_yearly).toFixed(2)} $</span>
+                        </div>
+
+                        {/* Promo monthly/yearly */}
+                        <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid var(--border-color)' }}>
+                          <span style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>Statut Promotionnel</span>
+                          <span className={`badge badge--${hasPromo ? 'success' : 'danger'}`} style={{
+                            padding: '4px 8px', borderRadius: '6px', fontSize: '11px', fontWeight: '700',
+                            background: hasPromo ? 'rgba(34, 197, 94, 0.1)' : 'rgba(239, 68, 68, 0.1)',
+                            color: hasPromo ? 'var(--color-green)' : 'var(--color-red)'
+                          }}>
+                            {hasPromo ? 'Promo active' : 'Pas de promo'}
+                          </span>
+                        </div>
+
+                        {hasPromo && (
+                          <>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid var(--border-color)' }}>
+                              <span style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>Prix Promo Mensuel</span>
+                              <span style={{ fontSize: '13px', fontWeight: '700', color: 'var(--color-green)' }}>{Number(plan.promo_price_monthly).toFixed(2)} $</span>
+                            </div>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid var(--border-color)' }}>
+                              <span style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>Prix Promo Annuel</span>
+                              <span style={{ fontSize: '13px', fontWeight: '700', color: 'var(--color-green)' }}>{Number(plan.promo_price_yearly).toFixed(2)} $</span>
+                            </div>
+                          </>
+                        )}
+
+                        <button type="button" onClick={() => handleStartEditPlan(plan)} className="btn btn-outline" style={{ marginTop: '16px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}>
+                          <Pencil size={14} />
+                          <span>Ajuster les tarifs</span>
+                        </button>
+                      </div>
+                    ) : (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                        {/* Price Fields */}
+                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                          <div className="form-group">
+                            <label className="form-label">Prix Mensuel ($)</label>
+                            <input type="number" className="form-control" value={editingPlanForm.price_monthly} onChange={(e) => setEditingPlanForm({ ...editingPlanForm, price_monthly: e.target.value })} />
+                          </div>
+                          <div className="form-group">
+                            <label className="form-label">Prix Annuel ($)</label>
+                            <input type="number" className="form-control" value={editingPlanForm.price_yearly} onChange={(e) => setEditingPlanForm({ ...editingPlanForm, price_yearly: e.target.value })} />
+                          </div>
+                        </div>
+
+                        {/* Promo Toggle */}
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '8px 0' }}>
+                          <input type="checkbox" id={`promo-active-${plan.id}`} checked={editingPlanForm.promo_active} onChange={(e) => setEditingPlanForm({ ...editingPlanForm, promo_active: e.target.checked })} style={{ width: '16px', height: '16px', cursor: 'pointer' }} />
+                          <label htmlFor={`promo-active-${plan.id}`} style={{ fontSize: '13px', fontWeight: '600', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                            <Percent size={14} color="var(--color-green)" />
+                            <span>Activer une réduction / promotion</span>
+                          </label>
+                        </div>
+
+                        {editingPlanForm.promo_active && (
+                          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', padding: '12px', background: 'rgba(34, 197, 94, 0.05)', borderRadius: '10px', border: '1px solid rgba(34, 197, 94, 0.15)' }}>
+                            <div className="form-group" style={{ marginBottom: 0 }}>
+                              <label className="form-label" style={{ color: 'var(--color-green)' }}>Promo Mensuel ($)</label>
+                              <input type="number" className="form-control" value={editingPlanForm.promo_price_monthly} onChange={(e) => setEditingPlanForm({ ...editingPlanForm, promo_price_monthly: e.target.value })} />
+                            </div>
+                            <div className="form-group" style={{ marginBottom: 0 }}>
+                              <label className="form-label" style={{ color: 'var(--color-green)' }}>Promo Annuel ($)</label>
+                              <input type="number" className="form-control" value={editingPlanForm.promo_price_yearly} onChange={(e) => setEditingPlanForm({ ...editingPlanForm, promo_price_yearly: e.target.value })} />
+                            </div>
+                          </div>
+                        )}
+
+                        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '16px' }}>
+                          <button type="button" onClick={() => setEditingPlanId(null)} className="btn btn-ghost" style={{ fontSize: '13px' }}>
+                            Annuler
+                          </button>
+                          <button type="button" onClick={() => handleSavePlan(plan.id)} className="btn btn-primary" style={{ fontSize: '13px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                            <Save size={14} />
+                            <span>Enregistrer</span>
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
         </div>
       )}
     </div>

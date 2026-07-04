@@ -152,7 +152,7 @@ export default async function authRoutes(app, opts) {
   app.get('/google/callback', async (request, reply) => {
     const { code } = request.query;
     if (!code) {
-      return reply.redirect('/signup?error=missing_code');
+      return reply.redirect('/register?error=missing_code');
     }
 
     try {
@@ -175,7 +175,7 @@ export default async function authRoutes(app, opts) {
 
       if (!tokenRes.ok) {
         app.log.error({ status: tokenRes.status }, 'Google token exchange failed');
-        return reply.redirect('/signup?error=auth_failed');
+        return reply.redirect('/register?error=auth_failed');
       }
 
       const tokenData = await tokenRes.json();
@@ -185,14 +185,14 @@ export default async function authRoutes(app, opts) {
       const verifyRes = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${idToken}`);
       if (!verifyRes.ok) {
         app.log.error({ status: verifyRes.status }, 'Google token verification failed');
-        return reply.redirect('/signup?error=auth_failed');
+        return reply.redirect('/register?error=auth_failed');
       }
 
       const payload = await verifyRes.json();
 
       // Vérifier que l'audience correspond à notre application
       if (payload.aud !== GOOGLE_CLIENT_ID) {
-        return reply.redirect('/signup?error=token_mismatch');
+        return reply.redirect('/register?error=token_mismatch');
       }
 
       const email = payload.email;
@@ -200,7 +200,7 @@ export default async function authRoutes(app, opts) {
       const lastName = payload.family_name || '';
 
       if (!email) {
-        return reply.redirect('/signup?error=no_email');
+        return reply.redirect('/register?error=no_email');
       }
 
       // Vérifier si l'utilisateur existe déjà
@@ -240,7 +240,7 @@ export default async function authRoutes(app, opts) {
       }
 
       if (!user.is_active) {
-        return reply.redirect('/signup?error=account_disabled');
+        return reply.redirect('/register?error=account_disabled');
       }
 
       await app.pg.query('UPDATE users SET last_login_at = NOW() WHERE id = $1', [user.id]);
@@ -267,7 +267,7 @@ export default async function authRoutes(app, opts) {
       return reply.redirect(`${publicOrigin}/app?google_auth=1`);
     } catch (err) {
       app.log.error(err, 'Google callback error');
-      return reply.redirect('/signup?error=server_error');
+      return reply.redirect('/register?error=server_error');
     }
   });
 

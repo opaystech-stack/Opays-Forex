@@ -46,7 +46,7 @@ const GIS_SCRIPT_URL = 'https://accounts.google.com/gsi/client';
 const GIS_SCRIPT_ID = 'gsi-client-script';
 const GOOGLE_CLIENT_ID =
   import.meta.env.VITE_GOOGLE_CLIENT_ID ||
-  '234409145334-fdvn7490d4avgf4ud437abmps192j2cd.apps.googleusercontent.com';
+  '234409145334-4d7hll2ec9c82hrarvr54oojc9l7anm2.apps.googleusercontent.com';
 // Délai de sécurité anti-blocage : si aucun `callback` GIS n'arrive (pop-up
 // bloquée), `signInWithGoogle()` se résout avec une erreur explicite au lieu de
 // rester en chargement infini. Configurable via `VITE_GOOGLE_AUTH_TIMEOUT_MS`.

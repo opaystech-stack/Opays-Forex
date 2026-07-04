@@ -238,6 +238,30 @@ export default async function authRoutes(app, opts) {
         } finally {
           client.release();
         }
+      } else if (!user.agency_id) {
+        // L'utilisateur existe déjà mais n'a plus d'agence (ex: nettoyage de base de données).
+        // On lui en crée une par défaut pour éviter un état sans agence active.
+        const client = await app.pg.connect();
+        try {
+          await client.query('BEGIN');
+          const slug = `${(firstName || user.first_name || 'opays').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'agency'}-${Date.now().toString(36)}`;
+          const agencyRes = await client.query(
+            'INSERT INTO agencies (name, slug, email, is_active) VALUES ($1, $2, $3, true) RETURNING id',
+            [`${firstName || user.first_name || 'Opays'}'s Agency`, slug, email]
+          );
+          const agencyId = agencyRes.rows[0].id;
+
+          await client.query('UPDATE users SET agency_id = $1 WHERE id = $2', [agencyId, user.id]);
+          await client.query('UPDATE agencies SET owner_id = $1 WHERE id = $2', [user.id, agencyId]);
+          await autoEnableAllModules(client, agencyId);
+          await client.query('COMMIT');
+          user.agency_id = agencyId;
+        } catch (e) {
+          await client.query('ROLLBACK');
+          throw e;
+        } finally {
+          client.release();
+        }
       }
 
       if (!user.is_active) {

@@ -569,6 +569,10 @@ function AppShell() {
           setActiveTab('dashboard');
         }}
       />
+      <ProfileDrawer
+        isOpen={profileDrawerOpen}
+        onClose={() => setProfileDrawerOpen(false)}
+      />
     </div>
   );
 }

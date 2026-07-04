@@ -20,6 +20,7 @@
 
     /* Couleur de texte principale par défaut */
     --text-primary: #0F172A;
+    --bg-primary: #FFFFFF;
 
     /* Source de vérité principale : Indigo Fintech */
     --indigo-strong: #4F46E5;
@@ -325,12 +326,14 @@
 @media (min-width: 900px) {
   .main-layout {
     padding-bottom: 0;
-    margin-left: 240px;
+    margin-left: 260px !important;
   }
   .mobile-navbar {
     top: 0;
+    left: 0 !important;
     right: auto;
-    width: 240px;
+    width: 260px !important;
+    transform: none !important;
     height: 100dvh;
     border-top: none;
     border-right: 1px solid var(--border-color);
@@ -2962,7 +2965,9 @@ select.form-control { cursor: pointer; }
 
   /* --- Sidebar améliorée --- */
   .mobile-navbar {
-    width: 260px;
+    left: 0 !important;
+    transform: none !important;
+    width: 260px !important;
     background: #FFFFFF;
     border-right: 1px solid #E5E7EB;
     box-shadow: 2px 0 12px rgba(0,0,0,0.04);

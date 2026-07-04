@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useApp } from '../context/AppContext';
+import { apiProvider, getDataBackend } from '../services/dataProvider';
 import { supabase } from '../services/supabase';
 import { useT } from '../i18n';
 import { Shield, Check, X, FileText, RefreshCw, ChevronLeft, ChevronRight, Download, Search } from 'lucide-react';
@@ -132,6 +133,8 @@ export default function ConsoleAdmin() {
   const { user } = useApp();
   const t = useT();
 
+  const isApiBackend = useMemo(() => getDataBackend() === 'api', []);
+
   const [entries, setEntries] = useState([]);
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
@@ -150,29 +153,43 @@ export default function ConsoleAdmin() {
 
   const loadData = useCallback(async () => {
     if (user?.isDemo) {
-      // Mode_Démo : court-circuit vers les données d'exemple en mémoire. Avec
-      // des clés placeholder, `supabase` n'est pas null, d'où la garde explicite
-      // sur `isDemo` (et non plus seulement `!supabase`). Pas de bannière d'erreur.
       setError(null);
       setEntries(DEMO_ADMIN_ENTRIES);
-      setLoading(false);
-      return;
-    }
-    if (!supabase) {
-      setEntries([]);
       setLoading(false);
       return;
     }
     setLoading(true);
     setError(null);
     try {
-      const [profRes, proofRes] = await Promise.all([
-        supabase.from('access_profiles').select('*'),
-        supabase.from('payment_proofs').select('*').order('submitted_at', { ascending: false }),
-      ]);
-      if (profRes.error) throw profRes.error;
-      if (proofRes.error) throw proofRes.error;
-      setEntries(buildEntries(profRes.data || [], proofRes.data || []));
+      if (isApiBackend) {
+        const proofs = await apiProvider.payments.listProofs();
+        // Construct profiles list from proofs list to build unified entries
+        const profilesMap = new Map();
+        for (const p of proofs) {
+          if (!profilesMap.has(p.user_id)) {
+            profilesMap.set(p.user_id, {
+              user_id: p.user_id,
+              email: p.user_email,
+              acces_autorise: p.user_paid_access,
+            });
+          }
+        }
+        const profiles = Array.from(profilesMap.values());
+        setEntries(buildEntries(profiles, proofs));
+      } else {
+        if (!supabase) {
+          setEntries([]);
+          setLoading(false);
+          return;
+        }
+        const [profRes, proofRes] = await Promise.all([
+          supabase.from('access_profiles').select('*'),
+          supabase.from('payment_proofs').select('*').order('submitted_at', { ascending: false }),
+        ]);
+        if (profRes.error) throw profRes.error;
+        if (proofRes.error) throw proofRes.error;
+        setEntries(buildEntries(profRes.data || [], proofRes.data || []));
+      }
     } catch (err) {
       console.error('Échec du chargement de la Console_Admin:', err?.message || err);
       setError(t('admin.update_error'));
@@ -180,7 +197,7 @@ export default function ConsoleAdmin() {
     } finally {
       setLoading(false);
     }
-  }, [t, user?.isDemo]);
+  }, [t, user?.isDemo, isApiBackend]);
 
   useEffect(() => {
     // Chargement initial des données (effet de synchronisation au montage).
@@ -194,7 +211,7 @@ export default function ConsoleAdmin() {
     setSelectedProof(proof);
     setPreviewUrl(null);
     setPreviewUnavailable(false);
-    if (!supabase || user?.isDemo) {
+    if (user?.isDemo) {
       // Mode_Démo : aucune URL signée, reçu indisponible (R6.12).
       setPreviewUnavailable(true);
       return;
@@ -204,24 +221,35 @@ export default function ConsoleAdmin() {
       return;
     }
     try {
-      const { data, error: signErr } = await supabase.storage
-        .from('receipts')
-        .createSignedUrl(proof.recu_path, 300);
-      if (signErr || !data?.signedUrl) {
-        setPreviewUnavailable(true);
-        return;
+      if (isApiBackend) {
+        // En mode API, recu_path est déjà sous la forme 'uploads/:id' ou similaire.
+        const match = proof.recu_path.match(/uploads\/(.+)/);
+        const fileId = match ? match[1] : proof.recu_path;
+        setPreviewUrl(`${import.meta.env.VITE_API_URL || 'http://127.0.0.1:3001'}/api/uploads/${fileId}`);
+      } else {
+        if (!supabase) {
+          setPreviewUnavailable(true);
+          return;
+        }
+        const { data, error: signErr } = await supabase.storage
+          .from('receipts')
+          .createSignedUrl(proof.recu_path, 300);
+        if (signErr || !data?.signedUrl) {
+          setPreviewUnavailable(true);
+          return;
+        }
+        setPreviewUrl(data.signedUrl);
       }
-      setPreviewUrl(data.signedUrl);
     } catch (err) {
       console.error('Reçu indisponible:', err?.message || err);
       setPreviewUnavailable(true);
     }
-  }, [user?.isDemo]);
+  }, [user?.isDemo, isApiBackend]);
 
   // Active/désactive l'accès d'un Utilisateur (R6.4, R6.5). En cas d'échec,
   // conserve la valeur précédente et affiche un message d'erreur (R6.8).
   const handleAccessChange = useCallback(async (userId, actif) => {
-    if (!supabase || user?.isDemo) {
+    if (user?.isDemo) {
       // Mode_Démo : bascule l'état local sans appel réseau ni erreur.
       setError(null);
       setEntries((prev) =>
@@ -230,6 +258,19 @@ export default function ConsoleAdmin() {
       return;
     }
     setError(null);
+    if (isApiBackend) {
+      try {
+        await apiProvider.payments.toggleAccess(userId, actif);
+        setEntries((prev) =>
+          prev.map((e) => (e.user_id === userId ? { ...e, acces_autorise: actif } : e))
+        );
+      } catch (err) {
+        console.error('Échec de la mise à jour de l\'accès via API:', err?.message || err);
+        setError(t('admin.update_error'));
+      }
+      return;
+    }
+    if (!supabase) return;
     const patch = buildActivationPatch(actif, adminId);
     const { error: updErr } = await supabase
       .from('access_profiles')
@@ -243,12 +284,12 @@ export default function ConsoleAdmin() {
     setEntries((prev) =>
       prev.map((e) => (e.user_id === userId ? { ...e, acces_autorise: actif } : e))
     );
-  }, [adminId, t, user?.isDemo]);
+  }, [adminId, t, user?.isDemo, isApiBackend]);
 
   // Valide/rejette une Preuve_Paiement (R6.6, R6.7). En cas d'échec, conserve
   // l'état précédent et affiche un message d'erreur (R6.8).
   const handleReview = useCallback(async (proof, statut) => {
-    if (!supabase || user?.isDemo) {
+    if (user?.isDemo) {
       // Mode_Démo : applique la revue en local (même logique que le succès réel),
       // sans appel réseau ni erreur.
       setError(null);
@@ -263,6 +304,27 @@ export default function ConsoleAdmin() {
       return;
     }
     setError(null);
+    if (isApiBackend) {
+      try {
+        await apiProvider.payments.reviewProof(proof.id, statut, '');
+        // Mise à jour locale : statut de la preuve + statut le plus récent de l'entrée.
+        setEntries((prev) =>
+          prev.map((e) => {
+            if (e.user_id !== proof.user_id) return e;
+            const proofs = e.proofs.map((p) => (p.id === proof.id ? { ...p, statut } : p));
+            // Si validée, l'accès utilisateur passe aussi à true.
+            const updatedAccess = statut === 'validee' ? true : (statut === 'rejetee' ? false : e.acces_autorise);
+            return { ...e, acces_autorise: updatedAccess, proofs, latestStatus: latestProofStatus(proofs) };
+          })
+        );
+        setSelectedProof((prev) => (prev && prev.id === proof.id ? { ...prev, statut } : prev));
+      } catch (err) {
+        console.error('Échec de la revue de la preuve via API:', err?.message || err);
+        setError(t('admin.update_error'));
+      }
+      return;
+    }
+    if (!supabase) return;
     const patch = buildReviewPatch(statut, adminId);
     const { error: updErr } = await supabase
       .from('payment_proofs')
@@ -282,7 +344,7 @@ export default function ConsoleAdmin() {
       })
     );
     setSelectedProof((prev) => (prev && prev.id === proof.id ? { ...prev, statut } : prev));
-  }, [adminId, t, user?.isDemo]);
+  }, [adminId, t, user?.isDemo, isApiBackend]);
 
   const statusLabel = (status) => {
     if (!status) return t('admin.status_none');

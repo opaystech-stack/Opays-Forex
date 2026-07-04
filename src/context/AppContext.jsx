@@ -468,6 +468,7 @@ export const AppProvider = ({ children }) => {
   const [orderLinks, setOrderLinks] = useState([]);
   const [invoices, setInvoices] = useState([]);
   const [tickets, setTickets] = useState([]);
+  const [myPaymentProofs, setMyPaymentProofs] = useState([]);
   const [auditLogs, setAuditLogs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [authChecked, setAuthChecked] = useState(false);
@@ -616,6 +617,13 @@ export const AppProvider = ({ children }) => {
         try { setInvoices(await apiProvider.invoices.list()); } catch (e) { console.warn('API invoices indisponibles:', e?.message); }
         try { setTransfers(await apiProvider.transfers.list()); } catch (e) { console.warn('API transfers indisponibles:', e?.message); }
         try { setSubscriptions(await apiProvider.subscriptions.list()); } catch (e) { console.warn('API subscriptions indisponibles:', e?.message); }
+        try {
+          if (apiProvider.payments) {
+            setMyPaymentProofs(await apiProvider.payments.myProofs());
+          }
+        } catch (e) {
+          console.warn('API my payment proofs history indisponible:', e?.message);
+        }
         try { setTickets(await apiProvider.tickets.list()); } catch (e) { console.warn('API tickets indisponibles:', e?.message); }
         try { setAuditLogs(await apiProvider.auditLogs.list()); } catch (e) { console.warn('API audit logs indisponibles:', e?.message); }
         try { setRemoteOrders(await apiProvider.remoteOrders.list()); } catch (e) { console.warn('API remote orders indisponibles:', e?.message); }
@@ -711,6 +719,7 @@ export const AppProvider = ({ children }) => {
       setEmployees(readMock('forex_employees', MOCK_EMPLOYEES));
       setInvitations(readMock('forex_invitations', MOCK_INVITATIONS));
       setInvoices(readMock('forex_invoices', []));
+      setMyPaymentProofs(readMock('forex_my_payment_proofs', []));
       setIsUsingMock(true);
       setLoading(false);
       return;
@@ -840,8 +849,10 @@ export const AppProvider = ({ children }) => {
           try {
             const invRes = await supabase.from('invoices').select('*').order('created_at', { ascending: false });
             if (!invRes.error) setInvoices(invRes.data || []);
+            const pRes = await supabase.from('payment_proofs').select('*').order('submitted_at', { ascending: false });
+            if (!pRes.error) setMyPaymentProofs(pRes.data || []);
           } catch (invErr) {
-            console.warn('Table invoices indisponible, factures ignorées:', invErr?.message);
+            console.warn('Table invoices ou payment_proofs indisponible, factures ignorées:', invErr?.message);
           }
         }
       } catch (agErr) {
@@ -1132,6 +1143,7 @@ export const AppProvider = ({ children }) => {
         paidAccess: user.paidAccess ?? false,
         createdAt: user.createdAt,
         created_at: user.createdAt,
+        is_platform_editor: user.role === 'superadmin',
       });
       setProfileStatus('ready');
       return;
@@ -1186,7 +1198,7 @@ export const AppProvider = ({ children }) => {
   //
   // Mode démo / Supabase absent : succès simulé localement, aucun appel réseau
   // (préserve le mode démo existant) — la validation pure reste appliquée.
-  const submitPaymentProof = async ({ mode, reference, file } = {}) => {
+  const submitPaymentProof = async ({ mode, reference, file, amount, currency_code } = {}) => {
     // 1. Validation pure préalable (aucun effet de bord si invalide).
     const validation = validateProofSubmission({ mode, file });
     if (!validation.ok) {
@@ -1199,12 +1211,29 @@ export const AppProvider = ({ children }) => {
       try {
         const uploaded = await apiProvider.storage.upload(file, 'payment_proof');
         const recuPath = uploaded?.id ? `uploads/${uploaded.id}` : buildReceiptPath(user.id, file.name);
+        
+        const res = await apiProvider.payments.submitProof({
+          mode_paiement: mode,
+          reference: reference || null,
+          recu_path: recuPath,
+          amount: amount ? Number(amount) : null,
+          currency_code: currency_code || 'USD'
+        });
+        
+        // Refresh billing proofs list
+        try {
+          const freshProofs = await apiProvider.payments.myProofs();
+          setMyPaymentProofs(freshProofs);
+        } catch (e) {
+          console.warn('Failed to refresh billing history:', e.message);
+        }
+        
         return {
           success: true,
-          data: buildProofRecord({ userId: user.id, mode, reference, recuPath }),
+          data: res,
         };
       } catch (err) {
-        console.error('Échec du téléversement via API:', err?.message || err);
+        console.error('Échec de la soumission de preuve via API:', err?.message || err);
         return { success: false, error: err?.message || String(err), code: 'error_upload' };
       }
     }
@@ -1811,6 +1840,7 @@ export const AppProvider = ({ children }) => {
       localStorage.removeItem('forex_remote_orders');
       localStorage.removeItem('forex_employees');
       localStorage.removeItem('forex_invitations');
+      localStorage.removeItem('forex_my_payment_proofs');
       setWallets(MOCK_WALLETS);
       setRates(MOCK_RATES);
       setTransactions(MOCK_TRANSACTIONS);
@@ -1833,6 +1863,7 @@ export const AppProvider = ({ children }) => {
       setRemoteOrders(MOCK_REMOTE_ORDERS);
       setEmployees(MOCK_EMPLOYEES);
       setInvitations(MOCK_INVITATIONS);
+      setMyPaymentProofs([]);
     }
   };
 
@@ -3668,6 +3699,8 @@ export const AppProvider = ({ children }) => {
       invoices,
       tickets,
       setTickets,
+      myPaymentProofs,
+      setMyPaymentProofs,
       // CRUD des nouvelles entités
       createTransfer,
       deleteTransfer,

@@ -39,10 +39,12 @@ export default async function uploadRoutes(app) {
   // Streaming sécurisé : seul un membre de l'agence détentrice peut lire le
   // fichier (filtre agency_id) + garde anti-traversal sur le chemin résolu.
   app.get('/:id', async (request, reply) => {
-    const { rows } = await app.pg.query(
-      'SELECT * FROM uploads WHERE id = $1 AND agency_id = $2 LIMIT 1',
-      [request.params.id, request.agencyId]
-    );
+    const isSuper = request.user?.role === 'superadmin';
+    const query = isSuper
+      ? { text: 'SELECT * FROM uploads WHERE id = $1 LIMIT 1', params: [request.params.id] }
+      : { text: 'SELECT * FROM uploads WHERE id = $1 AND agency_id = $2 LIMIT 1', params: [request.params.id, request.agencyId || ''] };
+
+    const { rows } = await app.pg.query(query.text, query.params);
     if (rows.length === 0) return reply.status(404).send({ success: false, error: 'Fichier introuvable' });
 
     const record = rows[0];

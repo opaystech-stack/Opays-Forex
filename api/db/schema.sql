@@ -444,6 +444,11 @@ CREATE TABLE IF NOT EXISTS uploads (
 CREATE TABLE IF NOT EXISTS payment_proofs (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id UUID REFERENCES users(id) ON DELETE CASCADE,
+  mode_paiement VARCHAR(50),
+  reference VARCHAR(100),
+  recu_path VARCHAR(255),
+  amount NUMERIC(24,8),
+  currency_code VARCHAR(3) DEFAULT 'USD',
   statut VARCHAR(20) DEFAULT 'en_attente',
   submitted_at TIMESTAMPTZ DEFAULT NOW(),
   reviewed_at TIMESTAMPTZ,

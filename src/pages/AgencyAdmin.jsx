@@ -6,8 +6,9 @@ import { supabase } from '../services/supabase';
 import {
   Building2, Users, Settings, Shield, Mail, Calendar,
   CheckCircle2, AlertCircle, X, UserPlus, ToggleLeft, ToggleRight,
-  Activity, Wallet, TrendingUp, BarChart3, Trash2, Edit3, Save,
+  Activity, Wallet, TrendingUp, BarChart3, Trash2, Edit3, Save, Receipt, Printer
 } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 
 export default function AgencyAdmin() {
   const {
@@ -17,10 +18,13 @@ export default function AgencyAdmin() {
     platformAgencies, setAgencyState, loading,
     wallets, transactions, expenses, loans, debts,
     isUsingMock, refreshData, deleteAgency,
+    profilAcces, myPaymentProofs,
   } = useApp();
   const t = useT();
+  const navigate = useNavigate();
 
   const [activeTab, setActiveTab] = useState('info');
+  const [viewInvoice, setViewInvoice] = useState(null);
   const [message, setMessage] = useState(null);
   const [inviteEmail, setInviteEmail] = useState('');
   const [inviteRole, setInviteRole] = useState('employee');
@@ -116,6 +120,7 @@ export default function AgencyAdmin() {
     { key: 'employees', label: 'Employés', icon: Users },
     { key: 'modules', label: 'Modules', icon: Settings },
     { key: 'stats', label: 'Statistiques', icon: BarChart3 },
+    { key: 'billing', label: 'Abonnement', icon: Wallet },
   ];
 
   if (!agency) {
@@ -456,6 +461,255 @@ export default function AgencyAdmin() {
                 <span style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>Dettes</span>
                 <span style={{ fontSize: '13px', fontWeight: '600' }}>{(debts || []).length}</span>
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Tab: Abonnement (Billing) */}
+      {activeTab === 'billing' && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+          {/* Statut de l'abonnement */}
+          <div className="ofx-card glass-card" style={{ padding: '24px', background: 'linear-gradient(135deg, rgba(79, 70, 229, 0.05), rgba(99, 102, 241, 0.05))', border: '1px solid rgba(79, 70, 229, 0.15)' }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '16px' }}>
+              <div>
+                <span className="badge" style={{ background: 'rgba(79, 70, 229, 0.1)', color: 'var(--indigo-strong)', padding: '6px 12px', borderRadius: '9999px', fontSize: '12px', fontWeight: '700', textTransform: 'uppercase' }}>
+                  Abonnement Actuel
+                </span>
+                <h3 style={{ fontSize: '22px', fontWeight: '800', marginTop: '12px', fontFamily: 'Space Grotesk, sans-serif' }}>
+                  {profilAcces?.paidAccess ? 'Plan Pro / Premium' : (profilAcces?.trialActive ? 'Essai Gratuit (30 Jours)' : 'Plan Expiré')}
+                </h3>
+                <p style={{ fontSize: '13px', color: 'var(--text-secondary)', marginTop: '4px' }}>
+                  {profilAcces?.paidAccess 
+                    ? `Votre abonnement est actif jusqu'au ${new Date(profilAcces.paidAccessUntil).toLocaleDateString('fr-FR')}`
+                    : (profilAcces?.trialActive 
+                        ? `Votre période d'essai gratuit prend fin le ${new Date(profilAcces.trialEndsAt).toLocaleDateString('fr-FR')}`
+                        : "Votre accès est restreint. Veuillez souscrire à un plan pour continuer d'utiliser Opays Forex."
+                      )
+                  }
+                </p>
+              </div>
+              <div>
+                {(!profilAcces?.paidAccess) && (
+                  <button type="button" onClick={() => navigate('/paiement?plan=pro')} className="btn btn-primary" style={{ padding: '12px 24px', borderRadius: '30px', boxShadow: '0 4px 12px rgba(79, 70, 229, 0.2)' }}>
+                    Mettre à niveau maintenant
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Grille de comparaison des prix */}
+          <div>
+            <h3 style={{ fontSize: '16px', fontWeight: '700', marginBottom: '16px', fontFamily: 'Space Grotesk, sans-serif' }}>
+              Choisissez votre forfait
+            </h3>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '16px' }}>
+              {/* Plan Free */}
+              <div className="ofx-card" style={{ padding: '20px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', border: '1px solid var(--border-color)' }}>
+                <div>
+                  <h4 style={{ fontSize: '16px', fontWeight: '700', color: 'var(--text-secondary)' }}>Essai / Démo</h4>
+                  <div style={{ margin: '16px 0 8px' }}>
+                    <span style={{ fontSize: '28px', fontWeight: '800' }}>0 $</span>
+                    <span style={{ fontSize: '13px', color: 'var(--text-muted)' }}> / 30 jours</span>
+                  </div>
+                  <p style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '16px' }}>
+                    Idéal pour tester les fonctionnalités de la plateforme.
+                  </p>
+                  <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '12px', color: 'var(--text-secondary)' }}>
+                    <li style={{ display: 'flex', alignItems: 'center', gap: '6px' }}><CheckCircle2 size={12} color="var(--color-green)" /> Jusqu'à 2 employés</li>
+                    <li style={{ display: 'flex', alignItems: 'center', gap: '6px' }}><CheckCircle2 size={12} color="var(--color-green)" /> Modules de base uniquement</li>
+                    <li style={{ display: 'flex', alignItems: 'center', gap: '6px' }}><CheckCircle2 size={12} color="var(--color-green)" /> Support standard</li>
+                  </ul>
+                </div>
+                <button type="button" disabled className="btn btn-outline" style={{ marginTop: '24px', width: '100%', pointerEvents: 'none', opacity: 0.6 }}>
+                  Plan Actuel
+                </button>
+              </div>
+
+              {/* Plan Pro */}
+              <div className="ofx-card" style={{ padding: '20px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', border: '2px solid var(--indigo-strong)', boxShadow: '0 8px 30px rgba(79, 70, 229, 0.1)' }}>
+                <div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <h4 style={{ fontSize: '16px', fontWeight: '700', color: 'var(--indigo-strong)' }}>Professionnel</h4>
+                    <span style={{ fontSize: '10px', background: 'rgba(79, 70, 229, 0.1)', color: 'var(--indigo-strong)', padding: '2px 8px', borderRadius: '10px', fontWeight: '700' }}>POPULAIRE</span>
+                  </div>
+                  <div style={{ margin: '16px 0 8px' }}>
+                    <span style={{ fontSize: '28px', fontWeight: '800' }}>19 $</span>
+                    <span style={{ fontSize: '13px', color: 'var(--text-muted)' }}> / mois</span>
+                  </div>
+                  <p style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '16px' }}>
+                    Parfait pour les agences Forex en pleine croissance.
+                  </p>
+                  <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '12px', color: 'var(--text-secondary)' }}>
+                    <li style={{ display: 'flex', alignItems: 'center', gap: '6px' }}><CheckCircle2 size={12} color="var(--color-green)" /> Jusqu'à 10 employés</li>
+                    <li style={{ display: 'flex', alignItems: 'center', gap: '6px' }}><CheckCircle2 size={12} color="var(--color-green)" /> Tous les modules premium inclus</li>
+                    <li style={{ display: 'flex', alignItems: 'center', gap: '6px' }}><CheckCircle2 size={12} color="var(--color-green)" /> Support prioritaire</li>
+                  </ul>
+                </div>
+                <button type="button" onClick={() => navigate('/paiement?plan=pro')} className="btn btn-primary" style={{ marginTop: '24px', width: '100%', background: 'var(--indigo-strong)', border: 'none' }}>
+                  Passer au plan Pro
+                </button>
+              </div>
+
+              {/* Plan Enterprise */}
+              <div className="ofx-card" style={{ padding: '20px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', border: '1px solid var(--border-color)' }}>
+                <div>
+                  <h4 style={{ fontSize: '16px', fontWeight: '700', color: 'var(--text-secondary)' }}>Entreprise</h4>
+                  <div style={{ margin: '16px 0 8px' }}>
+                    <span style={{ fontSize: '28px', fontWeight: '800' }}>49 $</span>
+                    <span style={{ fontSize: '13px', color: 'var(--text-muted)' }}> / mois</span>
+                  </div>
+                  <p style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '16px' }}>
+                    Pour les grands réseaux multi-agences.
+                  </p>
+                  <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '12px', color: 'var(--text-secondary)' }}>
+                    <li style={{ display: 'flex', alignItems: 'center', gap: '6px' }}><CheckCircle2 size={12} color="var(--color-green)" /> Employés illimités</li>
+                    <li style={{ display: 'flex', alignItems: 'center', gap: '6px' }}><CheckCircle2 size={12} color="var(--color-green)" /> Multi-agences connecté</li>
+                    <li style={{ display: 'flex', alignItems: 'center', gap: '6px' }}><CheckCircle2 size={12} color="var(--color-green)" /> Support dédié 24/7 + SLA</li>
+                  </ul>
+                </div>
+                <button type="button" onClick={() => navigate('/paiement?plan=enterprise')} className="btn btn-outline" style={{ marginTop: '24px', width: '100%' }}>
+                  Passer au plan Entreprise
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Historique de facturation */}
+          <div className="ofx-card" style={{ padding: '20px' }}>
+            <h3 style={{ fontSize: '16px', fontWeight: '700', marginBottom: '16px', fontFamily: 'Space Grotesk, sans-serif' }}>
+              Historique des Paiements
+            </h3>
+            {(!myPaymentProofs || myPaymentProofs.length === 0) ? (
+              <div style={{ textAlign: 'center', padding: '30px 20px', color: 'var(--text-secondary)' }}>
+                Aucune facture ou preuve de paiement soumise pour le moment.
+              </div>
+            ) : (
+              <div style={{ overflowX: 'auto' }}>
+                <table className="ofx-table" style={{ width: '100%', borderCollapse: 'collapse' }}>
+                  <thead>
+                    <tr style={{ textAlign: 'left', borderBottom: '2px solid var(--border-color)', fontSize: '12px', color: 'var(--text-muted)', textTransform: 'uppercase' }}>
+                      <th style={{ padding: '12px 8px' }}>Date</th>
+                      <th style={{ padding: '12px 8px' }}>Référence</th>
+                      <th style={{ padding: '12px 8px' }}>Méthode</th>
+                      <th style={{ padding: '12px 8px' }}>Montant</th>
+                      <th style={{ padding: '12px 8px' }}>Statut</th>
+                      <th style={{ padding: '12px 8px', textAlign: 'right' }}>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {myPaymentProofs.map((proof) => (
+                      <tr key={proof.id} style={{ borderBottom: '1px solid var(--border-color)', fontSize: '13px' }}>
+                        <td style={{ padding: '12px 8px' }}>{new Date(proof.submitted_at || proof.created_at).toLocaleDateString('fr-FR')}</td>
+                        <td style={{ padding: '12px 8px', fontFamily: 'monospace' }}>{proof.reference || '—'}</td>
+                        <td style={{ padding: '12px 8px', textTransform: 'capitalize' }}>{(proof.mode_paiement || 'mobile_money').replace(/_/g, ' ')}</td>
+                        <td style={{ padding: '12px 8px', fontWeight: '600' }}>
+                          {proof.amount ? `${Number(proof.amount).toFixed(2)} ${proof.currency_code || 'USD'}` : '—'}
+                        </td>
+                        <td style={{ padding: '12px 8px' }}>
+                          <span className={`badge badge--${proof.statut === 'validee' ? 'success' : (proof.statut === 'rejetee' ? 'danger' : 'warning')}`} style={{
+                            padding: '4px 8px', borderRadius: '6px', fontSize: '11px', fontWeight: '700',
+                            background: proof.statut === 'validee' ? 'rgba(34, 197, 94, 0.1)' : (proof.statut === 'rejetee' ? 'rgba(239, 68, 68, 0.1)' : 'rgba(234, 179, 8, 0.1)'),
+                            color: proof.statut === 'validee' ? 'var(--color-green)' : (proof.statut === 'rejetee' ? 'var(--color-red)' : 'var(--color-orange)')
+                          }}>
+                            {proof.statut === 'validee' ? 'Validée' : (proof.statut === 'rejetee' ? 'Rejetée' : 'En attente')}
+                          </span>
+                        </td>
+                        <td style={{ padding: '12px 8px', textAlign: 'right' }}>
+                          {proof.statut === 'validee' && (
+                            <button type="button" onClick={() => setViewInvoice(proof)} className="btn btn-ghost" style={{ padding: '4px 10px', fontSize: '11px', color: 'var(--indigo-strong)' }}>
+                              <Receipt size={14} style={{ marginRight: '4px' }} />
+                              Facture
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Modal Facture SaaS B2B */}
+      {viewInvoice && (
+        <div className="modal-overlay" style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: '16px' }} onClick={() => setViewInvoice(null)}>
+          <div className="ofx-card" style={{ maxWidth: '600px', width: '100%', background: '#fff', borderRadius: '16px', padding: '32px', boxShadow: '0 20px 50px rgba(0,0,0,0.15)', position: 'relative' }} onClick={(e) => e.stopPropagation()}>
+            <button type="button" onClick={() => setViewInvoice(null)} style={{ position: 'absolute', top: '16px', right: '16px', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)' }}>
+              <X size={20} />
+            </button>
+
+            {/* Print Area */}
+            <div id="saas-invoice-print-area">
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', borderBottom: '2px solid var(--border-color)', paddingBottom: '20px', marginBottom: '20px' }}>
+                <div>
+                  <h2 style={{ fontSize: '24px', fontWeight: '800', color: 'var(--indigo-strong)', fontFamily: 'Space Grotesk, sans-serif' }}>OPAYS FOREX</h2>
+                  <p style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Plateforme SaaS de Gestion Forex & Trésorerie</p>
+                </div>
+                <div style={{ textAlign: 'right' }}>
+                  <h3 style={{ fontSize: '14px', fontWeight: '700', textTransform: 'uppercase' }}>Reçu de Paiement</h3>
+                  <p style={{ fontSize: '12px', fontFamily: 'monospace', fontWeight: '600', color: 'var(--indigo-strong)', marginTop: '4px' }}>
+                    #FAC-PP-{viewInvoice.id.slice(0, 8).toUpperCase()}
+                  </p>
+                </div>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px', marginBottom: '24px', fontSize: '13px' }}>
+                <div>
+                  <h4 style={{ fontSize: '11px', textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: '4px' }}>Facturé à :</h4>
+                  <p style={{ fontWeight: '700' }}>{agency.name}</p>
+                  <p style={{ color: 'var(--text-secondary)' }}>ID Agence : {agency.id.slice(0, 8).toUpperCase()}</p>
+                  <p style={{ color: 'var(--text-secondary)' }}>Email : {user?.email}</p>
+                </div>
+                <div style={{ textAlign: 'right' }}>
+                  <h4 style={{ fontSize: '11px', textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: '4px' }}>Détails du paiement :</h4>
+                  <p>Date : {new Date(viewInvoice.submitted_at || viewInvoice.created_at).toLocaleDateString('fr-FR')}</p>
+                  <p>Mode : <span style={{ textTransform: 'capitalize' }}>{(viewInvoice.mode_paiement || 'mobile_money').replace(/_/g, ' ')}</span></p>
+                  <p>Réf : {viewInvoice.reference || 'Direct'}</p>
+                </div>
+              </div>
+
+              {/* Items Table */}
+              <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: '24px', fontSize: '13px' }}>
+                <thead>
+                  <tr style={{ borderBottom: '2px solid var(--border-color)', textAlign: 'left', color: 'var(--text-muted)', fontSize: '11px', textTransform: 'uppercase' }}>
+                    <th style={{ padding: '8px 0' }}>Description</th>
+                    <th style={{ padding: '8px 0', textAlign: 'right' }}>Total</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr style={{ borderBottom: '1px solid var(--border-color)' }}>
+                    <td style={{ padding: '12px 0' }}>
+                      <strong>Abonnement Mensuel Opays Forex SaaS</strong><br />
+                      <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Accès illimité à tous les modules premium de l'agence</span>
+                    </td>
+                    <td style={{ padding: '12px 0', textAlign: 'right', fontWeight: '700' }}>
+                      {viewInvoice.amount ? `${Number(viewInvoice.amount).toFixed(2)} ${viewInvoice.currency_code || 'USD'}` : '19.00 USD'}
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '2px solid var(--indigo-strong)', paddingTop: '16px', fontSize: '14px' }}>
+                <span style={{ fontWeight: '700' }}>Statut de la Facture :</span>
+                <span style={{ color: 'var(--color-green)', fontWeight: '800', textTransform: 'uppercase', fontSize: '12px', background: 'rgba(34, 197, 94, 0.1)', padding: '6px 12px', borderRadius: '6px' }}>
+                  PAYÉE & VÉRIFIÉE
+                </span>
+              </div>
+            </div>
+
+            {/* Actions */}
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '32px', borderTop: '1px solid var(--border-color)', paddingTop: '20px' }}>
+              <button type="button" onClick={() => setViewInvoice(null)} className="btn btn-ghost" style={{ padding: '8px 16px', fontSize: '13px' }}>
+                Fermer
+              </button>
+              <button type="button" onClick={() => window.print()} className="btn btn-primary" style={{ padding: '8px 16px', fontSize: '13px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <Printer size={14} />
+                <span>Imprimer</span>
+              </button>
             </div>
           </div>
         </div>

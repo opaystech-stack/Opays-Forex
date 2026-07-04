@@ -34,6 +34,7 @@ import {
   invoiceApi,
   auditLogApi,
   notificationApi,
+  paymentApi,
 } from '../api';
 import {
   toSnakeWallet,
@@ -495,6 +496,29 @@ export const apiProvider = {
     async markRead(id) {
       await notificationApi.markRead(id);
       return { success: true };
+    },
+  },
+
+  payments: {
+    async submitProof(body) {
+      const res = await paymentApi.submitProof(body);
+      return res?.data;
+    },
+    async myProofs() {
+      const res = await paymentApi.myProofs();
+      return res?.data || [];
+    },
+    async listProofs() {
+      const res = await paymentApi.listProofs();
+      return res?.data || [];
+    },
+    async reviewProof(id, status, note) {
+      const res = await paymentApi.reviewProof(id, { statut: status, note });
+      return res?.data;
+    },
+    async toggleAccess(userId, paidAccess) {
+      const res = await paymentApi.toggleAccess(userId, paidAccess);
+      return res?.data;
     },
   },
 };

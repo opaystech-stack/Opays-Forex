@@ -1,5 +1,5 @@
 import { useState, useMemo, useRef, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Copy, Check, CheckCircle2, AlertCircle, Upload, ArrowLeft } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { useT } from '../i18n';
@@ -23,6 +23,18 @@ export default function Paiement() {
   const { submitPaymentProof, profilAcces, user } = useApp();
   const t = useT();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const planParam = searchParams.get('plan') || '';
+
+  const planInfo = useMemo(() => {
+    if (planParam.toLowerCase() === 'pro') {
+      return { name: 'Pro', amount: 19, currency: 'USD' };
+    }
+    if (planParam.toLowerCase() === 'enterprise') {
+      return { name: 'Entreprise', amount: 49, currency: 'USD' };
+    }
+    return null;
+  }, [planParam]);
 
   // Coordonnées_Paiement configurées (build-time VITE_PAY_*), filtrées (R4.9/R4.10).
   const { methods, anyConfigured } = useMemo(
@@ -76,7 +88,13 @@ export default function Paiement() {
     setMessage(null);
 
     setSubmitting(true);
-    const res = await submitPaymentProof({ mode, reference, file });
+    const res = await submitPaymentProof({
+      mode,
+      reference,
+      file,
+      amount: planInfo?.amount || null,
+      currency_code: planInfo?.currency || 'USD'
+    });
     setSubmitting(false);
 
     if (res.success) {
@@ -515,6 +533,14 @@ export default function Paiement() {
         <section style={{ marginBottom: '32px' }}>
           <h3 className="section-title" style={{ fontSize: '18px', marginBottom: '16px' }}>Soumettre votre preuve</h3>
           
+          {planInfo && (
+            <div className="card glass-card" style={{ padding: '16px', borderRadius: '12px', marginBottom: '16px', borderLeft: '4px solid var(--indigo-strong)', background: 'var(--bg-light)' }}>
+              <p style={{ fontSize: '13px', margin: 0, color: 'var(--text-secondary)' }}>
+                Vous effectuez un paiement pour la mise à niveau vers l'abonnement <strong>Plan {planInfo.name}</strong> d'un montant de <strong>{planInfo.amount} $ USD</strong>.
+              </p>
+            </div>
+          )}
+
           {message && (
             <div className={`alert ${message.type === 'success' ? 'alert-success' : 'alert-error'}`} style={{
               display: 'flex', alignItems: 'center', gap: '8px', padding: '12px 16px', borderRadius: '10px',

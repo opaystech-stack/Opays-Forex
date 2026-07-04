@@ -254,6 +254,14 @@ export const userApi = {
   createAgency: (name) => apiClient.post('/auth/create-agency', { name }),
 };
 
+export const paymentApi = {
+  submitProof: (body) => apiClient.post('/payments/proof', body),
+  myProofs: () => apiClient.get('/payments/my-proofs'),
+  listProofs: () => apiClient.get('/payments/proofs'),
+  reviewProof: (id, body) => apiClient.put(`/payments/proofs/${id}`, body),
+  toggleAccess: (userId, paidAccess) => apiClient.put(`/payments/users/${userId}/access`, { paid_access: paidAccess }),
+};
+
 export const geminiApi = {
   // `signal` (optionnel) permet d'annuler reellement la requete au timeout.
   proxy: (payload, signal) => apiClient.post('/gemini/proxy', payload, signal ? { signal } : {}),

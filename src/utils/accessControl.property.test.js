@@ -502,7 +502,7 @@ describe('accessControl — Property 5 : validateProfile', () => {
           fc.constant('admin-001'),
           fc.constant('user_abc'),
           fc.constant('  admin  '),
-          fc.string({ minLength: 1, maxLength: 20 }),
+          fc.string({ minLength: 1, maxLength: 20 }).filter((s) => s.trim() !== ''),
         ),
         (activator) => {
           const profile = { acces_autorise: true, activated_by: activator };

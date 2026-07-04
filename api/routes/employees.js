@@ -8,6 +8,15 @@ const schema = z.object({
   isActive: z.boolean().default(true),
   permissions: z.array(z.string()).default([]),
 });
+const updateSchema = z.object({
+  firstName: z.string().min(1).optional(),
+  lastName: z.string().min(1).optional(),
+  phone: z.string().optional(),
+  email: z.string().email().optional().nullable(),
+  role: z.enum(['cashier', 'agent', 'supervisor']).optional(),
+  isActive: z.boolean().optional(),
+  permissions: z.array(z.string()).optional(),
+});
 export default async function(app, _opts) {
   app.addHook('preHandler', app.authenticate);
   app.addHook('preHandler', app.requireAgency);
@@ -22,7 +31,7 @@ export default async function(app, _opts) {
     return reply.status(201).send({ success: true, data: mapEmployee(rows[0]) });
   });
   app.put('/:id', async (req, reply) => {
-    const b = schema.partial().parse(req.body);
+    const b = updateSchema.parse(req.body);
     const { rows } = await app.pg.query('UPDATE employees SET first_name = COALESCE($3, first_name), last_name = COALESCE($4, last_name), phone = COALESCE($5, phone), email = COALESCE($6, email), role = COALESCE($7, role), is_active = COALESCE($8, is_active), permissions = COALESCE($9, permissions), updated_at = NOW() WHERE id = $1 AND agency_id = $2 RETURNING *', [req.params.id, req.agencyId, b.firstName || null, b.lastName || null, b.phone || null, b.email || null, b.role || null, b.isActive === undefined ? null : b.isActive, b.permissions ? JSON.stringify(b.permissions) : null]);
     if (rows.length === 0) return reply.status(404).send({ success: false, error: 'Not found' });
     return { success: true, data: mapEmployee(rows[0]) };

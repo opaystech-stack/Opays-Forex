@@ -8,6 +8,15 @@ const schema = z.object({
   kycStatus: z.enum(['pending', 'verified', 'rejected']).default('pending'),
   metadata: z.record(z.any()).default({}),
 });
+const updateSchema = z.object({
+  name: z.string().min(1).optional(),
+  phone: z.string().optional(),
+  email: z.string().email().optional().nullable(),
+  idNumber: z.string().optional(),
+  address: z.string().optional(),
+  kycStatus: z.enum(['pending', 'verified', 'rejected']).optional(),
+  metadata: z.record(z.any()).optional(),
+});
 export default async function(app, _opts) {
   app.addHook('preHandler', app.authenticate);
   app.addHook('preHandler', app.requireAgency);
@@ -22,7 +31,7 @@ export default async function(app, _opts) {
     return reply.status(201).send({ success: true, data: mapCustomer(rows[0]) });
   });
   app.put('/:id', async (req, reply) => {
-    const b = schema.partial().parse(req.body);
+    const b = updateSchema.parse(req.body);
     const { rows } = await app.pg.query('UPDATE customers SET name = COALESCE($3, name), phone = COALESCE($4, phone), email = COALESCE($5, email), id_number = COALESCE($6, id_number), address = COALESCE($7, address), kyc_status = COALESCE($8, kyc_status), updated_at = NOW() WHERE id = $1 AND agency_id = $2 RETURNING *', [req.params.id, req.agencyId, b.name || null, b.phone || null, b.email || null, b.idNumber || null, b.address || null, b.kycStatus || null]);
     if (rows.length === 0) return reply.status(404).send({ success: false, error: 'Not found' });
     return { success: true, data: mapCustomer(rows[0]) };

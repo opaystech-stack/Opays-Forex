@@ -1,10 +1,9 @@
-import { useState, useEffect } from 'react';
+import { useState, useMemo } from 'react';
 import { useApp } from '../context/AppContext';
-import { useT } from '../i18n';
 import { apiClient } from '../services/api';
 import { supabase } from '../services/supabase';
 import {
-  Building2, Users, Settings, Shield, Mail, Calendar,
+  Building2, Users, Settings, Mail,
   CheckCircle2, AlertCircle, X, UserPlus, ToggleLeft, ToggleRight,
   Activity, Wallet, TrendingUp, BarChart3, Trash2, Edit3, Save, Receipt, Printer
 } from 'lucide-react';
@@ -15,12 +14,10 @@ export default function AgencyAdmin() {
     currentAgency, agencyId, user, employees, invitations, customers,
     moduleStates, isModuleEnabled, setModuleEnabled,
     createInvitation, updateMemberRole, setMemberActivation,
-    platformAgencies, setAgencyState, loading,
     wallets, transactions, expenses, loans, debts,
     isUsingMock, refreshData, deleteAgency,
     profilAcces, myPaymentProofs, pricingPlans,
   } = useApp();
-  const t = useT();
   const navigate = useNavigate();
 
   const proPlan = useMemo(() => (pricingPlans || []).find(p => p.id === 'pro') || { price_monthly: 19, price_yearly: 190 }, [pricingPlans]);

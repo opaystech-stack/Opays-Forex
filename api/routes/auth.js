@@ -174,7 +174,8 @@ export default async function authRoutes(app, opts) {
       });
 
       if (!tokenRes.ok) {
-        app.log.error({ status: tokenRes.status }, 'Google token exchange failed');
+        const errText = await tokenRes.text();
+        app.log.error({ status: tokenRes.status, response: errText }, 'Google token exchange failed');
         return reply.redirect('/register?error=auth_failed');
       }
 

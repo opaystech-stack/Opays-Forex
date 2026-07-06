@@ -112,10 +112,8 @@ Exemple de réponse JSON attendue :
             'Content-Type': 'application/json',
             'Authorization': `Bearer ${apiKey}`
           },
-            'Authorization': `Bearer ${apiKey}`
-          },
           body: JSON.stringify({
-            model: 'kimi-k2.7-code-free',
+            model: process.env.OPENROUTER_MODEL || 'kimi-k2.7-code-free',
             messages: [
               { role: 'system', content: systemPrompt },
               ...history.map(h => ({ role: h.role, content: h.content })),

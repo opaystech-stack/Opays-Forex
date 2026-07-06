@@ -268,3 +268,8 @@ export const geminiApi = {
   // `signal` (optionnel) permet d'annuler reellement la requete au timeout.
   proxy: (payload, signal) => apiClient.post('/gemini/proxy', payload, signal ? { signal } : {}),
 };
+
+export const agentApi = {
+  chat: (message, history = []) => apiClient.post('/agent/chat', { message, history }),
+};
+

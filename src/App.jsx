@@ -44,8 +44,9 @@ const Clients = lazy(() => import('./pages/Clients'));
 const Factures = lazy(() => import('./pages/Factures'));
 const Rapports = lazy(() => import('./pages/Rapports'));
 const AuthCallback = lazy(() => import('./pages/AuthCallback'));
+const Agent = lazy(() => import('./pages/Agent'));
 
-import { Loader2, Settings, Users, Mic, ShieldAlert, Shield, ShieldCheck, ChevronRight, Tv, Plane, ClipboardList, SendHorizonal, Sliders, Coins } from 'lucide-react';
+import { Loader2, Settings, Users, Mic, ShieldAlert, Shield, ShieldCheck, ChevronRight, Tv, Plane, ClipboardList, SendHorizonal, Sliders, Coins, Bot } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useT } from './i18n';
 
@@ -142,6 +143,13 @@ function MoreMenuPage({ setActiveTab, hasPermission, isModuleEnabled }) {
       icon: ShieldCheck,
       description: 'Consulter le journal d\'audit des actions',
       show: isPlatformEditor,
+    },
+    {
+      id: 'agent',
+      label: t('nav.agent') || 'Agent IA',
+      icon: Bot,
+      description: 'Posez des questions sur votre trésorerie et vos finances',
+      show: true,
     },
     {
       id: 'settings',
@@ -313,6 +321,8 @@ function AppShell() {
         return <Clients />;
       case 'factures':
         return <Factures />;
+      case 'agent':
+        return <Agent />;
       case 'settings':
         return <SettingsPage />;
       case 'debts':
@@ -383,15 +393,20 @@ function AppShell() {
           isOpen={sheetOpen || activeTab !== 'dashboard'}
           onClose={() => setSheetOpen(false)}
           title={
-            activeTab === 'dashboard'
-              ? t('dashboard.details') || 'Détails Trésorerie'
-              : activeTab === 'wallets'
-              ? t('nav.wallets') || 'Caisses'
-              : activeTab === 'expenses'
-              ? t('nav.expenses') || 'Dépenses'
-              : activeTab === 'more'
-              ? t('nav.more') || 'Menu Options'
-              : t('nav.transactions') || 'Historique'
+            activeTab === 'dashboard' ? (t('dashboard.details') || 'Détails Trésorerie') :
+            activeTab === 'wallets' ? (t('nav.wallets') || 'Caisses') :
+            activeTab === 'expenses' ? (t('nav.expenses') || 'Dépenses') :
+            activeTab === 'more' ? (t('nav.more') || 'Menu Options') :
+            activeTab === 'clients' ? (t('nav.clients') || 'Clients') :
+            activeTab === 'factures' ? (t('nav.factures') || 'Factures') :
+            activeTab === 'tickets' ? (t('nav.tickets') || 'Tickets') :
+            activeTab === 'settings' ? (t('nav.settings') || 'Paramètres') :
+            activeTab === 'loans' ? (t('nav.loans') || 'Prêts') :
+            activeTab === 'debts' ? (t('nav.debts') || 'Dettes') :
+            activeTab === 'admin' ? (t('nav.admin') || 'Administration') :
+            activeTab === 'agent' ? (t('nav.agent') || 'Agent IA') :
+            activeTab === 'transactions' ? (t('nav.transactions') || 'Transactions') :
+            (t('nav.transactions') || 'Historique')
           }
           isMobile={true}
         >

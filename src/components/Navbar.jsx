@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { LayoutDashboard, ArrowLeftRight, TrendingDown, Landmark, Coins, Users, FileText, MessageSquare, BarChart3,
   SendHorizonal, Tv, Plane, ClipboardList, MoreHorizontal, Shield, ShieldCheck, Sliders,
-  Building2, ArrowLeft, Plus, Menu, User
+  Building2, ArrowLeft, Plus, Menu, User, Bot
 } from 'lucide-react';
 import { useT } from '../i18n';
 import { useApp } from '../context/AppContext';
@@ -45,6 +45,7 @@ export default function Navbar({
     { id: 'factures',     label: t('nav.factures') || 'Factures', icon: FileText },
     { id: 'rapports',     label: t('nav.rapports') || 'Rapports', icon: BarChart3 },
     { id: 'tickets',      label: t('nav.tickets') || 'Tickets', icon: MessageSquare },
+    { id: 'agent',        label: t('nav.agent') || 'Agent IA',          icon: Bot },
   ];
 
   // Onglets de super-administration plateforme

@@ -37,6 +37,7 @@ import notificationRoutes from './routes/notifications.js';
 import auditLogRoutes from './routes/audit-logs.js';
 import geminiRoutes from './routes/gemini.js';
 import paymentRoutes from './routes/payments.js';
+import agentRoutes from './routes/agent.js';
 import { resolveTenant } from './lib/tenant.js';
 import { computeAccessVerdict } from './lib/access.js';
 import { runMigrations } from './db/migrate.js';
@@ -295,6 +296,7 @@ await app.register(notificationRoutes, { prefix: '/api/notifications' });
 await app.register(auditLogRoutes, { prefix: '/api/audit-logs' });
 await app.register(geminiRoutes, { prefix: '/api/gemini' });
 await app.register(paymentRoutes, { prefix: '/api/payments' });
+await app.register(agentRoutes, { prefix: '/api/agent' });
 
 const port = process.env.PORT || 3001;
 const host = process.env.HOST || '0.0.0.0';

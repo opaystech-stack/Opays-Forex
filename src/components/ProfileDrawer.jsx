@@ -158,14 +158,16 @@ export default function ProfileDrawer({ isOpen, onClose }) {
                         <span className="agency-name">{agency.name}</span>
                         {isActive && <Check size={16} className="agency-check" />}
                       </button>
-                      <button
-                        type="button"
-                        className="profile-delete-agency-btn"
-                        onClick={() => setShowDeleteConfirm(agency.id)}
-                        title="Supprimer cette agence"
-                      >
-                        <Trash2 size={14} />
-                      </button>
+                      {!isActive && (
+                        <button
+                          type="button"
+                          className="profile-delete-agency-btn"
+                          onClick={() => setShowDeleteConfirm(agency.id)}
+                          title="Supprimer cette agence"
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      )}
                     </div>
                   );
                 })}

@@ -45,6 +45,8 @@ const Factures = lazy(() => import('./pages/Factures'));
 const Rapports = lazy(() => import('./pages/Rapports'));
 const AuthCallback = lazy(() => import('./pages/AuthCallback'));
 
+import CopilotWidget from './components/CopilotWidget';
+
 import { Loader2, Settings, Users, Mic, ShieldAlert, Shield, ShieldCheck, ChevronRight, Tv, Plane, ClipboardList, SendHorizonal, Sliders, Coins, Bot } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useT } from './i18n';
@@ -494,19 +496,7 @@ function AppShell() {
           }}
         />
         {/* 8. Copilote floating button */}
-        <button
-          onClick={() => {
-            if (window.myPageAgentInstance) {
-              window.myPageAgentInstance.panel?.show();
-              window.myPageAgentInstance.panel?.expand();
-            }
-          }}
-          className="copilote-floating-btn"
-          title="Copilote"
-        >
-          <Bot size={18} />
-          <span>Copilote</span>
-        </button>
+        <CopilotWidget activeTab={activeTab} setActiveTab={setActiveTab} />
       </div>
     );
   }
@@ -629,19 +619,7 @@ function AppShell() {
         onClose={() => setProfileDrawerOpen(false)}
       />
       {/* 8. Copilote floating button */}
-      <button
-        onClick={() => {
-          if (window.myPageAgentInstance) {
-            window.myPageAgentInstance.panel?.show();
-            window.myPageAgentInstance.panel?.expand();
-          }
-        }}
-        className="copilote-floating-btn"
-        title="Copilote"
-      >
-        <Bot size={18} />
-        <span>Copilote</span>
-      </button>
+      <CopilotWidget activeTab={activeTab} setActiveTab={setActiveTab} />
     </div>
   );
 }

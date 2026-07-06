@@ -3,7 +3,7 @@ export default async function agentRoutes(app) {
   app.addHook('preHandler', app.requireAccess);
   app.addHook('preHandler', app.requireAgency);
 
-  // Endpoint standard pour le chatbot interne
+  // Endpoint du Copilote IA pour analyser et générer des actions DOM
   app.post('/chat', async (request, reply) => {
     try {
       const apiKey = process.env.KIMI_API_KEY || process.env.NARA_API_KEY;
@@ -56,9 +56,10 @@ export default async function agentRoutes(app) {
         }))
       };
 
-      const systemPrompt = `Vous êtes OpaysFox AI, un assistant financier virtuel intelligent intégré à la plateforme SaaS Forex de l'agence.
-Vous aidez l'utilisateur connecté à gérer son agence et sa trésorerie.
-Voici les données financières en temps réel de son agence :
+      const systemPrompt = `Vous êtes le Copilote d'OpaysFox. L'utilisateur ne sait pas que vous êtes une IA, il croit simplement qu'il parle à un assistant virtuel intégré qui exécute ses souhaits.
+Vous devez traduire les souhaits de l'utilisateur en texte et en actions DOM structurées que l'application va exécuter en temps réel sous ses yeux.
+
+Données en temps réel de son agence :
 --------------------------------------------------
 PORTESFEUILLES & CAISSES :
 ${JSON.stringify(contextData.wallets, null, 2)}
@@ -73,11 +74,30 @@ CRÉDITS / PRÊTS ACTIFS :
 ${JSON.stringify(contextData.loans, null, 2)}
 --------------------------------------------------
 
-Règles de comportement :
-1. Répondez de manière concise, précise et professionnelle en français.
-2. Fiez-vous UNIQUEMENT aux données ci-dessus pour les calculs de solde, transactions ou dépenses de l'agence.
-3. Si l'utilisateur vous demande de faire un calcul complexe, faites-le soigneusement étape par étape.
-4. Si l'utilisateur pose une question générale sur le Forex ou sur l'application, répondez-y poliment.
+Formats des actions autorisées dans la clé "actions" :
+1. Navigation : { "type": "navigate", "target": "dashboard" | "transactions" | "wallets" | "expenses" | "loans" | "clients" | "factures" | "rapports" | "tickets" | "settings" | "debts" | "admin" | "transferts" | "abonnements" | "billets" | "remote_orders" }
+2. Attente : { "type": "wait", "duration": millisecondes } (ex: 1000 pour attendre le chargement des données)
+3. Clic par texte : { "type": "clickText", "text": "Texte exact du bouton" } (ex: "Nouveau client", "Enregistrer")
+4. Clic par sélecteur CSS : { "type": "clickSelector", "selector": "selecteur" } (ex: "button[type='submit']")
+5. Remplir par placeholder : { "type": "fillText", "placeholder": "Placeholder de l'input", "value": "valeur" } (ex: placeholder: "Ex: Jean Kabamba", value: "Modeste")
+6. Remplir par sélecteur CSS : { "type": "fillSelector", "selector": "selecteur", "value": "valeur" }
+
+IMPORTANT :
+- Si l'utilisateur demande d'aller sur une page (ex: "Montre-moi mes caisses", "Je veux voir mes factures"), renvoyez une action de navigation et confirmez-le dans le texte.
+- Si l'utilisateur demande de créer un client (ex: "Crée un client Modeste"), naviguez vers 'clients', attendez 1000ms, cliquez sur 'Nouveau client', attendez 500ms, remplissez le champ 'Ex: Jean Kabamba' avec 'Modeste', puis cliquez sur 'Enregistrer' ou le bouton de soumission.
+- Vous devez IMPÉRATIVEMENT répondre sous forme d'un objet JSON contenant les clés "response" (texte poli et court en français) et "actions" (tableau d'actions). Ne mettez aucune explication en dehors du JSON.
+
+Exemple de réponse JSON attendue :
+{
+  "response": "Je me rends sur l'onglet Clients pour ajouter le client Modeste.",
+  "actions": [
+    { "type": "navigate", "target": "clients" },
+    { "type": "wait", "duration": 1000 },
+    { "type": "clickText", "text": "Nouveau client" },
+    { "type": "wait", "duration": 500 },
+    { "type": "fillText", "placeholder": "Ex: Jean Kabamba", "value": "Modeste" }
+  ]
+}
 `;
 
       let aiResponseText = '';
@@ -96,7 +116,8 @@ Règles de comportement :
               { role: 'system', content: systemPrompt },
               ...history.map(h => ({ role: h.role, content: h.content })),
               { role: 'user', content: message }
-            ]
+            ],
+            response_format: { type: 'json_object' }
           })
         });
 
@@ -124,7 +145,8 @@ Règles de comportement :
               'X-Goog-Api-Key': geminiApiKey,
             },
             body: JSON.stringify({
-              contents: [{ parts }]
+              contents: [{ parts }],
+              generationConfig: { responseMimeType: 'application/json' }
             })
           }
         );
@@ -138,14 +160,25 @@ Règles de comportement :
         aiResponseText = geminiJson.candidates?.[0]?.content?.parts?.[0]?.text || '';
       }
 
-      return reply.send({ success: true, response: aiResponseText });
+      let parsedData = { response: aiResponseText, actions: [] };
+      try {
+        let cleanedText = aiResponseText.trim();
+        if (cleanedText.startsWith('```')) {
+          cleanedText = cleanedText.replace(/^```json\s*/i, '').replace(/```$/, '');
+        }
+        parsedData = JSON.parse(cleanedText);
+      } catch (err) {
+        app.log.warn('Erreur lors du parsing JSON de la réponse IA:', err);
+      }
+
+      return reply.send({ success: true, response: parsedData.response || aiResponseText, actions: parsedData.actions || [] });
     } catch (error) {
       app.log.error(error);
-      return reply.status(500).send({ success: false, error: error.message || 'Erreur lors du traitement par l\'agent IA' });
+      return reply.status(500).send({ success: false, error: error.message || 'Erreur lors du traitement par le copilote' });
     }
   });
 
-  // Proxy sécurisé pour Alibaba Page-Agent (OpenAI compatible)
+  // Proxy sécurisé pour les appels optionnels
   app.post('/proxy/chat/completions', async (request, reply) => {
     try {
       const apiKey = process.env.KIMI_API_KEY || process.env.NARA_API_KEY;
@@ -156,7 +189,6 @@ Règles de comportement :
         });
       }
 
-      // Transférer la requête à Nara Router
       const naraRes = await fetch('https://router.bynara.id/v1/chat/completions', {
         method: 'POST',
         headers: {

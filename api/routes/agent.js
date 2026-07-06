@@ -6,13 +6,14 @@ export default async function agentRoutes(app) {
   // Endpoint du Copilote IA pour analyser et générer des actions DOM
   app.post('/chat', async (request, reply) => {
     try {
-      const apiKey = process.env.KIMI_API_KEY || process.env.NARA_API_KEY;
+      const apiKey = process.env.OPENROUTER_API_KEY || process.env.KIMI_API_KEY || process.env.NARA_API_KEY;
+      const baseURL = process.env.OPENROUTER_BASE_URL || 'https://router.bynara.id/v1';
       const geminiApiKey = process.env.GEMINI_API_KEY;
 
       if (!apiKey && !geminiApiKey) {
         return reply.status(500).send({
           success: false,
-          error: 'Aucune clé API IA (KIMI_API_KEY, NARA_API_KEY ou GEMINI_API_KEY) n\'est configurée sur le serveur.'
+          error: 'Aucune clé API IA (OPENROUTER_API_KEY, KIMI_API_KEY, NARA_API_KEY ou GEMINI_API_KEY) n\'est configurée sur le serveur.'
         });
       }
 
@@ -103,11 +104,14 @@ Exemple de réponse JSON attendue :
       let aiResponseText = '';
 
       if (apiKey) {
-        // Appeler Nara Router avec Kimi
-        const naraRes = await fetch('https://router.bynara.id/v1/chat/completions', {
+        // Appeler Nara Router ou OpenRouter avec Kimi
+        const completionsUrl = `${baseURL.replace(/\/$/, '')}/chat/completions`;
+        const naraRes = await fetch(completionsUrl, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
+            'Authorization': `Bearer ${apiKey}`
+          },
             'Authorization': `Bearer ${apiKey}`
           },
           body: JSON.stringify({
@@ -181,15 +185,17 @@ Exemple de réponse JSON attendue :
   // Proxy sécurisé pour les appels optionnels
   app.post('/proxy/chat/completions', async (request, reply) => {
     try {
-      const apiKey = process.env.KIMI_API_KEY || process.env.NARA_API_KEY;
+      const apiKey = process.env.OPENROUTER_API_KEY || process.env.KIMI_API_KEY || process.env.NARA_API_KEY;
+      const baseURL = process.env.OPENROUTER_BASE_URL || 'https://router.bynara.id/v1';
       if (!apiKey) {
         return reply.status(500).send({
           success: false,
-          error: 'La clé API (KIMI_API_KEY ou NARA_API_KEY) n\'est pas configurée sur le serveur.'
+          error: 'La clé API (OPENROUTER_API_KEY, KIMI_API_KEY ou NARA_API_KEY) n\'est pas configurée sur le serveur.'
         });
       }
 
-      const naraRes = await fetch('https://router.bynara.id/v1/chat/completions', {
+      const completionsUrl = `${baseURL.replace(/\/$/, '')}/chat/completions`;
+      const naraRes = await fetch(completionsUrl, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

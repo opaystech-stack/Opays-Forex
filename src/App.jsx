@@ -44,7 +44,6 @@ const Clients = lazy(() => import('./pages/Clients'));
 const Factures = lazy(() => import('./pages/Factures'));
 const Rapports = lazy(() => import('./pages/Rapports'));
 const AuthCallback = lazy(() => import('./pages/AuthCallback'));
-const Agent = lazy(() => import('./pages/Agent'));
 
 import { Loader2, Settings, Users, Mic, ShieldAlert, Shield, ShieldCheck, ChevronRight, Tv, Plane, ClipboardList, SendHorizonal, Sliders, Coins, Bot } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -143,13 +142,6 @@ function MoreMenuPage({ setActiveTab, hasPermission, isModuleEnabled }) {
       icon: ShieldCheck,
       description: 'Consulter le journal d\'audit des actions',
       show: isPlatformEditor,
-    },
-    {
-      id: 'agent',
-      label: t('nav.agent') || 'Agent IA',
-      icon: Bot,
-      description: 'Posez des questions sur votre trésorerie et vos finances',
-      show: true,
     },
     {
       id: 'settings',
@@ -358,8 +350,6 @@ function AppShell() {
         return <Clients />;
       case 'factures':
         return <Factures />;
-      case 'agent':
-        return <Agent />;
       case 'settings':
         return <SettingsPage />;
       case 'debts':
@@ -441,7 +431,6 @@ function AppShell() {
             activeTab === 'loans' ? (t('nav.loans') || 'Prêts') :
             activeTab === 'debts' ? (t('nav.debts') || 'Dettes') :
             activeTab === 'admin' ? (t('nav.admin') || 'Administration') :
-            activeTab === 'agent' ? (t('nav.agent') || 'Agent IA') :
             activeTab === 'transactions' ? (t('nav.transactions') || 'Transactions') :
             (t('nav.transactions') || 'Historique')
           }
@@ -504,6 +493,20 @@ function AppShell() {
             setSheetOpen(true);
           }}
         />
+        {/* 8. Copilote floating button */}
+        <button
+          onClick={() => {
+            if (window.myPageAgentInstance) {
+              window.myPageAgentInstance.panel?.show();
+              window.myPageAgentInstance.panel?.expand();
+            }
+          }}
+          className="copilote-floating-btn"
+          title="Copilote"
+        >
+          <Bot size={18} />
+          <span>Copilote</span>
+        </button>
       </div>
     );
   }
@@ -625,6 +628,20 @@ function AppShell() {
         isOpen={profileDrawerOpen}
         onClose={() => setProfileDrawerOpen(false)}
       />
+      {/* 8. Copilote floating button */}
+      <button
+        onClick={() => {
+          if (window.myPageAgentInstance) {
+            window.myPageAgentInstance.panel?.show();
+            window.myPageAgentInstance.panel?.expand();
+          }
+        }}
+        className="copilote-floating-btn"
+        title="Copilote"
+      >
+        <Bot size={18} />
+        <span>Copilote</span>
+      </button>
     </div>
   );
 }

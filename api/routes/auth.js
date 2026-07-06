@@ -158,7 +158,11 @@ export default async function authRoutes(app, opts) {
     try {
       // Résolution dynamique du domaine d'origine si PUBLIC_ORIGIN n'est pas défini
       const host = request.headers['x-forwarded-host'] || request.headers.host;
-      const proto = request.headers['x-forwarded-proto'] || 'http';
+      let proto = request.headers['x-forwarded-proto'] || 'http';
+      // Forcer https en production (hors localhost/127.0.0.1) pour éviter les incohérences HTTP/HTTPS de proxy
+      if (host && !host.includes('localhost') && !host.includes('127.0.0.1')) {
+        proto = 'https';
+      }
       const publicOrigin = process.env.PUBLIC_ORIGIN || `${proto}://${host}`;
       const redirectUri = `${publicOrigin}/api/auth/google/callback`;
       const tokenRes = await fetch('https://oauth2.googleapis.com/token', {

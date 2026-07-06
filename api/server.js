@@ -298,7 +298,9 @@ await app.register(geminiRoutes, { prefix: '/api/gemini' });
 await app.register(paymentRoutes, { prefix: '/api/payments' });
 await app.register(agentRoutes, { prefix: '/api/agent' });
 
-const port = process.env.PORT || 3001;
+// Écouter toujours sur le port 3001 en interne pour correspondre à la configuration Nginx
+// et éviter les conflits si la plateforme d'hébergement injecte PORT=80.
+const port = 3001;
 const host = process.env.HOST || '0.0.0.0';
 
 try {

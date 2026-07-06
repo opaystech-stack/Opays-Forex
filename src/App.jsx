@@ -254,6 +254,43 @@ function AppShell() {
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
+  // Initialisation globale de l'Alibaba PageAgent (Copilote IA)
+  useEffect(() => {
+    if (user) {
+      let script = document.querySelector('script[src*="page-agent"]');
+      if (!script) {
+        script = document.createElement('script');
+        script.src = 'https://cdn.jsdelivr.net/npm/page-agent@latest/dist/iife/page-agent.demo.js?autoInit=false';
+        script.crossOrigin = 'anonymous';
+        script.async = true;
+        script.onload = initPageAgent;
+        document.body.appendChild(script);
+      } else if (window.PageAgent) {
+        initPageAgent();
+      }
+    } else {
+      // Nettoyer si déconnecté
+      if (window.myPageAgentInstance) {
+        try {
+          window.myPageAgentInstance.panel?.hide();
+        } catch (e) {}
+        window.myPageAgentInstance = null;
+      }
+    }
+
+    function initPageAgent() {
+      if (window.PageAgent && !window.myPageAgentInstance) {
+        window.myPageAgentInstance = new window.PageAgent({
+          baseURL: window.location.origin + '/api/agent/proxy',
+          apiKey: 'proxy',
+          model: 'kimi-k2.7-code-free',
+          language: 'fr-FR'
+        });
+        console.log('[PageAgent] Initialisé avec Nara Router & Kimi.');
+      }
+    }
+  }, [user]);
+
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const tabParam = params.get('tab');

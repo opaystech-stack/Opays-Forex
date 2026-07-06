@@ -3,6 +3,7 @@ export default async function agentRoutes(app) {
   app.addHook('preHandler', app.requireAccess);
   app.addHook('preHandler', app.requireAgency);
 
+  // Endpoint standard pour le chatbot interne
   app.post('/chat', async (request, reply) => {
     try {
       const apiKey = process.env.KIMI_API_KEY || process.env.NARA_API_KEY;
@@ -83,22 +84,20 @@ Règles de comportement :
 
       if (apiKey) {
         // Appeler Nara Router avec Kimi
-        const payload = {
-          model: 'kimi-k2.7-code-free',
-          messages: [
-            { role: 'system', content: systemPrompt },
-            ...history.map(h => ({ role: h.role, content: h.content })),
-            { role: 'user', content: message }
-          ]
-        };
-
         const naraRes = await fetch('https://router.bynara.id/v1/chat/completions', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
             'Authorization': `Bearer ${apiKey}`
           },
-          body: JSON.stringify(payload)
+          body: JSON.stringify({
+            model: 'kimi-k2.7-code-free',
+            messages: [
+              { role: 'system', content: systemPrompt },
+              ...history.map(h => ({ role: h.role, content: h.content })),
+              { role: 'user', content: message }
+            ]
+          })
         });
 
         if (!naraRes.ok) {
@@ -111,7 +110,6 @@ Règles de comportement :
       } else {
         // Utiliser Gemini en repli
         const parts = [{ text: systemPrompt }];
-        // Ajouter l'historique dans le prompt Gemini
         history.forEach(h => {
           parts.push({ text: `${h.role === 'user' ? 'Client' : 'Assistant'}: ${h.content}` });
         });
@@ -140,14 +138,44 @@ Règles de comportement :
         aiResponseText = geminiJson.candidates?.[0]?.content?.parts?.[0]?.text || '';
       }
 
-      if (!aiResponseText) {
-        throw new Error('Réponse vide reçue de l\'intelligence artificielle.');
-      }
-
       return reply.send({ success: true, response: aiResponseText });
     } catch (error) {
       app.log.error(error);
       return reply.status(500).send({ success: false, error: error.message || 'Erreur lors du traitement par l\'agent IA' });
+    }
+  });
+
+  // Proxy sécurisé pour Alibaba Page-Agent (OpenAI compatible)
+  app.post('/proxy/chat/completions', async (request, reply) => {
+    try {
+      const apiKey = process.env.KIMI_API_KEY || process.env.NARA_API_KEY;
+      if (!apiKey) {
+        return reply.status(500).send({
+          success: false,
+          error: 'La clé API (KIMI_API_KEY ou NARA_API_KEY) n\'est pas configurée sur le serveur.'
+        });
+      }
+
+      // Transférer la requête à Nara Router
+      const naraRes = await fetch('https://router.bynara.id/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${apiKey}`
+        },
+        body: JSON.stringify(request.body)
+      });
+
+      if (!naraRes.ok) {
+        const errText = await naraRes.text();
+        throw new Error(`Erreur API Nara Router: ${naraRes.statusText} - ${errText}`);
+      }
+
+      const data = await naraRes.json();
+      return reply.code(naraRes.status).send(data);
+    } catch (error) {
+      app.log.error(error);
+      return reply.status(500).send({ success: false, error: error.message });
     }
   });
 }

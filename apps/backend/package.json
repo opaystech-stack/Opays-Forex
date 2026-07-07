@@ -30,6 +30,7 @@
     "bcryptjs": "^2.4.3",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.14.1",
+    "cookie-parser": "^1.4.7",
     "helmet": "^8.0.0",
     "pdfkit": "^0.15.1",
     "pg": "^8.22.0",
@@ -41,6 +42,7 @@
   "devDependencies": {
     "@nestjs/testing": "^10.4.4",
     "@types/bcryptjs": "^2.4.6",
+    "@types/cookie-parser": "^1.4.10",
     "@types/jest": "^29.5.13",
     "@types/node": "^20.16.10",
     "@types/pdfkit": "^0.13.5",

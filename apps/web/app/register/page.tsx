@@ -123,6 +123,12 @@ export default function RegisterPage() {
       <p style={{ marginTop: 16 }}>
         Déjà un compte ? <Link href="/login">Se connecter</Link>
       </p>
+      <div style={{ marginTop: 24, display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div style={{ textAlign: 'center', color: 'var(--opb-muted)', fontSize: '0.875rem' }}>ou</div>
+        <a className="opb-btn" href={api.googleAuthUrl()} style={{ textDecoration: 'none', textAlign: 'center', background: '#fff', color: '#444', border: '1px solid #ddd' }}>
+          S'inscrire avec Google
+        </a>
+      </div>
     </section>
   );
 }

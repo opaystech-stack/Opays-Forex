@@ -2,6 +2,7 @@ import 'reflect-metadata';
 import { ValidationPipe, Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import cookieParser from 'cookie-parser';
 import { AppModule } from './app.module';
 
 function parseCorsOrigin(): boolean | string | string[] {
@@ -19,6 +20,9 @@ async function bootstrap() {
   // `rawBody: true` conserve le corps brut des requêtes (Buffer `req.rawBody`), nécessaire à la
   // vérification de signature HMAC des webhooks WhatsApp entrants (R13.1) sans altérer le parsing.
   const app = await NestFactory.create(AppModule, { rawBody: true });
+
+  // cookie-parser pour lire les cookies (OAuth Google state CSRF, etc.)
+  app.use(cookieParser());
 
   // CORS : origines de confiance en production, permissif en dev.
   const corsOrigin = parseCorsOrigin();

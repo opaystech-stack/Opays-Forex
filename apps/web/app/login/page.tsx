@@ -88,6 +88,12 @@ export default function LoginPage() {
       <p style={{ marginTop: 16 }}>
         Pas encore de compte ? <Link href="/register">Créer un compte</Link>
       </p>
+      <div style={{ marginTop: 24, display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div style={{ textAlign: 'center', color: 'var(--opb-muted)', fontSize: '0.875rem' }}>ou</div>
+        <a className="opb-btn" href={api.googleAuthUrl()} style={{ textDecoration: 'none', textAlign: 'center', background: '#fff', color: '#444', border: '1px solid #ddd' }}>
+          Continuer avec Google
+        </a>
+      </div>
     </section>
   );
 }

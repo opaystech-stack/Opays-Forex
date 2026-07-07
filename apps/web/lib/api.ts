@@ -255,12 +255,13 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ phone, password }),
     }),
+  me: () => request<AuthUser>('/auth/me'),
+  googleAuthUrl: () => `${BASE_URL}/auth/google`,
   register: (body: { businessName: string; name: string; phone: string; password: string }) =>
     request<LoginResponse>('/auth/register', {
       method: 'POST',
       body: JSON.stringify(body),
     }),
-  me: () => request<AuthUser>('/auth/me'),
   dashboard: () => request<DashboardResponse>('/analytics/dashboard'),
   forecast: (days = 7) => request<ForecastResponse>(`/analytics/forecast?days=${days}`),
   products: () => request<ProductDto[]>('/products'),

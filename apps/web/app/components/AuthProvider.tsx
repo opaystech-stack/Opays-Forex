@@ -1,7 +1,7 @@
 'use client';
 
 import { createContext, useContext, useEffect, useState, useCallback } from 'react';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import {
   api,
   getToken,
@@ -23,10 +23,19 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
-const PUBLIC_PATHS = ['/', '/login', '/register', '/order'];
+const PUBLIC_PATHS = ['/', '/login', '/register', '/order', '/google-callback'];
 
 function isPublicPath(pathname: string): boolean {
   return PUBLIC_PATHS.some((p) => p === pathname || (p !== '/' && pathname.startsWith(p)));
+}
+
+function decodeOAuthUser(param: string | null): AuthUser | null {
+  if (!param) return null;
+  try {
+    return JSON.parse(decodeURIComponent(param)) as AuthUser;
+  } catch {
+    return null;
+  }
 }
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
@@ -34,6 +43,27 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true);
   const router = useRouter();
   const pathname = usePathname();
+  const searchParams = useSearchParams();
+
+  // Consomme le résultat OAuth Google redirigé depuis le backend.
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (pathname !== '/google-callback') return;
+    const accessToken = searchParams.get('accessToken');
+    const refreshToken = searchParams.get('refreshToken');
+    const oauthUser = decodeOAuthUser(searchParams.get('user'));
+    if (accessToken && oauthUser) {
+      setToken(accessToken);
+      setStoredUser(oauthUser);
+      setUser(oauthUser);
+      if (refreshToken) {
+        window.localStorage.setItem('opb_refresh', refreshToken);
+      }
+      router.replace('/dashboard');
+    } else {
+      router.replace('/login?error=google');
+    }
+  }, [pathname, searchParams, router]);
 
   const logout = useCallback(() => {
     clearToken();

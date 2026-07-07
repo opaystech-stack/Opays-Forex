@@ -23,6 +23,13 @@ export class UserEntity {
   @Column('varchar')
   phone: string;
 
+  @Index({ unique: true, where: '"googleId" IS NOT NULL' })
+  @Column({ type: 'varchar', nullable: true })
+  googleId: string | null;
+
+  @Column({ type: 'varchar', nullable: true })
+  email: string | null;
+
   @Column('varchar')
   passwordHash: string;
 

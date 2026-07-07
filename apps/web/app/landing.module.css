@@ -588,7 +588,9 @@
 
 @media (min-width: 900px) {
   .pricing {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: 1fr;
+    max-width: 520px;
+    margin: 0 auto;
   }
 }
 

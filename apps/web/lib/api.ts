@@ -182,38 +182,43 @@ export interface LoanApplication {
   id: string;
   requestedAmountMinor: number;
   currency: string;
-  status: string;
-  purpose: string;
-  durationDays: number;
+  score: number;
   grade: string;
   maxLoanMinor: number;
+  recommendedTermDays: number;
+  status: string;
   createdAt: string;
 }
 
 export interface InsuranceProduct {
   code: string;
   name: string;
-  provider: string;
   coverageType: string;
   currency: string;
 }
 
 export interface InsuranceQuote {
-  premiumMinor: number;
+  productCode: string;
+  coverageType: string;
+  currency: string;
   insuredAmountMinor: number;
   termDays: number;
-  currency: string;
+  riskBand: string;
+  premiumMinor: number;
 }
 
 export interface InsurancePolicy {
   id: string;
   productCode: string;
-  productName: string;
+  coverageType: string;
+  currency: string;
   insuredAmountMinor: number;
   premiumMinor: number;
+  termDays: number;
+  startDate: string;
+  endDate: string;
   status: string;
-  currency: string;
-  validUntil: string;
+  createdAt: Date;
 }
 
 export interface PlatformStats {
@@ -276,20 +281,23 @@ export const api = {
   createWebhook: (url: string, events: string[]) => request('/webhooks', { method: 'POST', body: JSON.stringify({ url, events }) }),
   toggleWebhook: (id: string, active: boolean) => request<void>(`/webhooks/${id}/toggle`, { method: 'POST', body: JSON.stringify({ active }) }),
   // Abonnements
-  getSubscription: () => request<SubscriptionDto>('/subscriptions'),
-  listPlans: () => request<PlanDto[]>('/subscriptions/plans'),
-  changePlan: (planCode: string) => request('/subscriptions/plan', { method: 'POST', body: JSON.stringify({ planCode }) }),
+  getSubscription: () => request<SubscriptionDto>('/subscription'),
+  listPlans: () => request<PlanDto[]>('/subscription/plans'),
+  changePlan: (planCode: string) => request('/subscription/change', { method: 'POST', body: JSON.stringify({ planCode }) }),
   // Paramètres / localisation
   listCountries: () => request<CountryProfile[]>('/reference/countries'),
-  getFxRate: (from: string, to: string) => request<FxRate>(`/reference/fx-rate?from=${from}&to=${to}`),
+  getFxRate: (from: string, to: string) => request<FxRate>(`/reference/fx?from=${from}&to=${to}`),
   // Financement
-  creditScore: () => request<CreditScoreResult>('/credits/score'),
-  applyLoan: (body: { amountMinor: number; purpose: string; durationDays: number }) => request('/credits/loans', { method: 'POST', body: JSON.stringify(body) }),
-  listLoanApplications: () => request<LoanApplication[]>('/credits/loans'),
+  creditScore: () => request<CreditScoreResult>('/credit-scoring/score'),
+  applyLoan: (body: { requestedAmountMinor: number; currency?: string }) =>
+    request('/credit-scoring/applications', { method: 'POST', body: JSON.stringify(body) }),
+  listLoanApplications: () => request<LoanApplication[]>('/credit-scoring/applications'),
   insuranceProducts: () => request<InsuranceProduct[]>('/insurance/products'),
-  quoteInsurance: (body: { productCode: string; insuredAmountMinor: number; termDays: number }) => request<InsuranceQuote>('/insurance/quote', { method: 'POST', body: JSON.stringify(body) }),
+  quoteInsurance: (body: { productCode: string; insuredAmountMinor: number; termDays: number }) =>
+    request<InsuranceQuote>('/insurance/quote', { method: 'POST', body: JSON.stringify(body) }),
   listPolicies: () => request<InsurancePolicy[]>('/insurance/policies'),
-  subscribeInsurance: (body: { productCode: string; insuredAmountMinor: number; termDays: number }) => request('/insurance/subscribe', { method: 'POST', body: JSON.stringify(body) }),
+  subscribeInsurance: (body: { productCode: string; insuredAmountMinor: number; termDays: number }) =>
+    request('/insurance/policies', { method: 'POST', body: JSON.stringify(body) }),
   // Plateforme
   platformStats: () => request<PlatformStats>('/platform/stats'),
   platformTenants: () => request<PlatformTenant[]>('/platform/tenants'),
@@ -313,7 +321,12 @@ export async function publicSubmitOrder(linkId: string, body: Record<string, unk
   await publicApi.submitOrder(linkId, body);
 }
 
+const ZERO_DECIMAL_CURRENCIES = new Set(['XOF', 'XAF']);
+
 export function formatMoney(minor: number, currency = 'USD'): string {
+  if (ZERO_DECIMAL_CURRENCIES.has(currency)) {
+    return new Intl.NumberFormat('fr-FR', { style: 'currency', currency }).format(minor);
+  }
   const major = minor / 100;
   return new Intl.NumberFormat('fr-FR', {
     style: 'currency',
@@ -321,8 +334,9 @@ export function formatMoney(minor: number, currency = 'USD'): string {
   }).format(major);
 }
 
-export function toMinor(amount: string | number): number {
-  return Math.round(parseFloat(String(amount || '0')) * 100);
+export function toMinor(amount: string | number, currency = 'USD'): number {
+  const factor = ZERO_DECIMAL_CURRENCIES.has(currency) ? 1 : 100;
+  return Math.round(parseFloat(String(amount || '0')) * factor);
 }
 
 export const ALL_FEATURE_KEYS = [

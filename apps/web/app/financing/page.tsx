@@ -148,7 +148,7 @@ export default function FinancingPage() {
   async function requestLoan(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
-    const amountMinor = toMinor(loanAmount);
+    const amountMinor = toMinor(loanAmount, loanCurrency);
     const duration = 30;
     if (amountMinor <= 0) {
       setError('Veuillez saisir un montant positif.');
@@ -156,7 +156,7 @@ export default function FinancingPage() {
     }
     setRequesting(true);
     try {
-      await api.applyLoan({ amountMinor, purpose: 'Working capital', durationDays: duration });
+      await api.applyLoan({ requestedAmountMinor: amountMinor, currency: loanCurrency });
       setLoanAmount('');
       setLastDecision(true);
       setApplications(await api.listLoanApplications());
@@ -172,7 +172,7 @@ export default function FinancingPage() {
     e.preventDefault();
     setError(null);
     setQuote(null);
-    const amountMinor = toMinor(insuredAmount);
+    const amountMinor = toMinor(insuredAmount, selectedProduct?.currency ?? 'USD');
     const days = parseInt(termDays || '0', 10);
     if (amountMinor <= 0 || days <= 0) {
       setError('Veuillez saisir un montant assuré et une durée valides.');
@@ -196,7 +196,7 @@ export default function FinancingPage() {
     try {
       await api.subscribeInsurance({
         productCode,
-        insuredAmountMinor: toMinor(insuredAmount),
+        insuredAmountMinor: toMinor(insuredAmount, selectedProduct?.currency ?? 'USD'),
         termDays: parseInt(termDays || '0', 10),
       });
       setQuote(null);
@@ -370,7 +370,7 @@ export default function FinancingPage() {
                 <li key={p.id}>
                   <span>
                     {p.productCode} — {formatMoney(p.insuredAmountMinor, p.currency)} (prime{' '}
-                    {formatMoney(p.premiumMinor, p.currency)})
+                    {formatMoney(p.premiumMinor, p.currency)}) — jusqu'au {p.endDate}
                   </span>
                   <strong style={{ color: p.status === 'ACTIVE' ? 'var(--opb-success)' : 'var(--opb-muted)' }}>
                     {p.status}

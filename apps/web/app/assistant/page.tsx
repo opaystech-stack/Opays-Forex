@@ -1,21 +1,35 @@
 'use client';
 
-import { useState } from 'react';
-import { api } from '../../lib/api';
+import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { api, getToken } from '../../lib/api';
 
 export default function AssistantPage() {
+  const router = useRouter();
   const [question, setQuestion] = useState('');
   const [answer, setAnswer] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
+  useEffect(() => {
+    if (!getToken()) {
+      router.replace('/login');
+    }
+  }, [router]);
+
   async function handleAsk(e: React.FormEvent) {
     e.preventDefault();
+    if (!question.trim()) return;
     setLoading(true);
     setAnswer(null);
     try {
-      const res = await api.assistantAsk(question);
+      const res = await api.assistantAsk(question.trim());
       setAnswer(res.answer);
     } catch (err) {
+      const status = (err as { status?: number }).status;
+      if (status === 401 || status === 403) {
+        router.replace('/login');
+        return;
+      }
       setAnswer(`Erreur : ${(err as Error).message}`);
     } finally {
       setLoading(false);

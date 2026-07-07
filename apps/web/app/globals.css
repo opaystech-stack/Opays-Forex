@@ -49,12 +49,58 @@ a {
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 12px;
+}
+
+.opb-brand {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #fff;
+}
+
+.opb-brand span {
+  color: var(--opb-accent);
+}
+
+.opb-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
 }
 
 .opb-nav a {
   color: #cfe8e3;
-  margin-left: 16px;
+}
+
+.opb-nav a.active {
+  color: #fff;
+  font-weight: 600;
+}
+
+.opb-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.opb-profile {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+}
+
+.opb-profile-name {
+  font-weight: 600;
+}
+
+.opb-profile-role {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  color: var(--opb-muted);
+  background: rgba(255, 255, 255, 0.12);
+  padding: 2px 6px;
+  border-radius: 4px;
 }
 
 .opb-grid {
@@ -110,6 +156,10 @@ a {
   margin-bottom: 12px;
 }
 
+.opb-input-error {
+  border-color: var(--opb-danger);
+}
+
 .opb-btn {
   background: var(--opb-accent);
   color: #fff;
@@ -124,8 +174,30 @@ a {
   cursor: not-allowed;
 }
 
+.opb-btn-sm {
+  min-height: 36px;
+  padding: 0 12px;
+  font-size: 0.9rem;
+  width: auto;
+}
+
+.opb-btn-ghost {
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  color: #fff;
+}
+
+.opb-field-error {
+  color: var(--opb-danger);
+  font-size: 0.875rem;
+  margin: -8px 0 12px;
+}
+
 .opb-error {
   color: var(--opb-danger);
+  background: rgba(192, 57, 43, 0.08);
+  padding: 12px;
+  border-radius: var(--opb-radius);
 }
 
 .opb-list {
@@ -139,4 +211,36 @@ a {
   border-bottom: 1px solid #eee;
   display: flex;
   justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.opb-list li:last-child {
+  border-bottom: none;
+}
+
+.opb-loading-full {
+  min-height: 60vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--opb-muted);
+}
+
+@media (max-width: 720px) {
+  .opb-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .opb-nav {
+    width: 100%;
+    justify-content: flex-start;
+  }
+  .opb-header-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .opb-profile {
+    flex-wrap: wrap;
+  }
 }

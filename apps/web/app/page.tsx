@@ -244,9 +244,9 @@ export default function LandingPage() {
             ))}
           </div>
           <div className={styles.videoCard}>
-            <button className={styles.playBtn} type="button" aria-label="Lire la démo">
-              <span />
-            </button>
+            <div className={styles.videoPlaceholder}>
+              <span>Démo interactive — disponible prochainement</span>
+            </div>
           </div>
         </div>
       </section>
@@ -387,14 +387,14 @@ export default function LandingPage() {
           <div className={styles.footerCol}>
             <h5>Entreprise</h5>
             <a href="#how">Comment ça marche</a>
-            <a href="#">À propos</a>
-            <a href="#">Contact</a>
+            <span className={styles.footerSoon}>À propos — bientôt</span>
+            <span className={styles.footerSoon}>Contact — bientôt</span>
           </div>
           <div className={styles.footerCol}>
             <h5>Légal</h5>
-            <a href="#">Conditions d&apos;utilisation</a>
-            <a href="#">Confidentialité</a>
-            <a href="#">Mentions légales</a>
+            <span className={styles.footerSoon}>Conditions d&apos;utilisation — bientôt</span>
+            <span className={styles.footerSoon}>Confidentialité — bientôt</span>
+            <span className={styles.footerSoon}>Mentions légales — bientôt</span>
           </div>
         </div>
         <div className={styles.footerBottom}>

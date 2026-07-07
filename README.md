@@ -11,14 +11,15 @@ Plateforme SaaS de **gestion commerciale intelligente** pour les PME et commerç
 - **WhatsApp-natif** — notifications, commandes, factures, relances, catalogue.
 
 ## Statut
-✅ **12 phases livrées, compilées et testées** (backend, web, IA, mobile). Voir le rapport
-complet : [`docs/final_project_summary.md`](docs/final_project_summary.md) et l'historique
-d'ingénierie : [`docs/roadmap.md`](docs/roadmap.md).
+✅ **Priorité 1 — Backend + Web fonctionnels** : build, tests unitaires et e2e passent.
+✅ **Priorité 2 — Environnement Expo** : `bun install` + `bunx expo start --lan` démarrent.
+⏳ **Priorité 3 — Test iPhone** : serveur Expo prêt, en attente de scan physique via Expo Go.
+⏳ **Priorité 4 — Qualité** : README mis à jour, ESLint/Husky/CI à finaliser.
 
 ## Structure du monorepo
 ```
 apps/
-  mobile/      React Native via Expo (Router) — Android, offline-first, Drizzle ORM + Expo SQLite/SQLCipher
+  mobile/      React Native via Expo (Router) — iOS/Android, offline-first, Drizzle ORM + Expo SQLite
   web/         Next.js (responsive desktop + mobile)
   backend/     NestJS (API REST, sync, providers, abonnements, admin)
 services/
@@ -31,124 +32,84 @@ docs/          Documentation technique (specs par phase, synthese finale, handov
 ```
 
 ## Prérequis
-- **Node.js 20+** (détecté : v24.15.0) · **npm** (gestionnaire par défaut, workspaces)
+- **Node.js 20+** (détecté : v24.15.0) · **npm** (backend) · **Bun 1.3+** (mobile recommandé)
 - **Python 3.11+** (détecté : 3.11.6)
-- **Expo CLI / EAS CLI** (mobile React Native ; SDK Expo épinglé, build natif via EAS Build)
+- **Expo CLI / EAS CLI** (mobile React Native)
 - **Docker Desktop** (optionnel en dev ; recommandé pour la production)
 
-> Windows / PowerShell : séparateur de commandes `;` (jamais `&&`). Ne pas lancer les serveurs
-> de dev en commande bloquante (process d'arrière-plan ou exécution manuelle).
+> Windows / git-bash (MSYS) : préférer `&&` et les chemins POSIX. PowerShell : séparateur `;`.
 
 ---
 
 ## Démarrage rapide (local)
 
-Depuis la racine du monorepo, installer les dépendances JS (workspaces npm) :
-```powershell
-npm install
-```
-
-### 1. Backend — NestJS (`apps/backend`)
-```powershell
+### Backend — NestJS (`apps/backend`)
+```bash
 cd apps/backend
+npm install
 npm run start:dev      # API sur http://localhost:3000 (Swagger : /docs)
 ```
 Tests :
-```powershell
-npm test               # tests unitaires (domaine)
-npm run test:e2e       # tests end-to-end (--runInBand)
+```bash
+npm test               # tests unitaires (265 passed)
+npm run test:e2e       # tests end-to-end (73 passed)
 ```
-> En dev/test, la base est une **SQLite sql.js** (aucune installation requise). Pour la
-> production, configurer PostgreSQL (voir « Vers la production »).
+> En dev/test, la base est une **SQLite sql.js** (aucune installation requise). En production,
+> configurer PostgreSQL avec `DB_SYNCHRONIZE=false` et migrations TypeORM.
 
-### 2. Web — Next.js (`apps/web`)
-```powershell
+### Web — Next.js (`apps/web`)
+```bash
 cd apps/web
-npm run dev            # http://localhost:3000 par defaut du framework (adapter le port si besoin)
-```
-Build de production :
-```powershell
-npx next build
+npm install
+npx next dev             # http://localhost:3000
+npx next build           # build de production
 ```
 > Configurer `NEXT_PUBLIC_API_URL` pour pointer vers l'API backend.
 
-### 3. Service IA — FastAPI (`services/ai`)
-```powershell
+### Service IA — FastAPI (`services/ai`)
+```bash
 cd services/ai
 python -m venv .venv
-.\.venv\Scripts\Activate.ps1
+source .venv/bin/activate  # Windows : .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 uvicorn app.main:app --reload --port 8000
 ```
 Tests :
-```powershell
-.\.venv\Scripts\python -m pytest
+```bash
+python -m pytest
 ```
-> Les modèles lourds (PaddleOCR/Whisper/LLM) sont en import paresseux et non committés ;
-> providers mock par défaut pour les tests.
 
-### 4. Mobile — React Native via Expo (`apps/mobile`)
-```powershell
+### Mobile — React Native via Expo (`apps/mobile`)
+```bash
 cd apps/mobile
-npm install
-npm run typecheck      # TypeScript strict
-npm test               # Jest + React Native Testing Library + fast-check (run once)
-npx expo start         # serveur de dev (Expo Router) ; build natif via EAS Build
+bun install              # ou npm install
+bun run typecheck        # TypeScript strict
+bun test                 # Jest + React Native Testing Library
+bunx expo start --lan    # serveur de dev avec QR code LAN
 ```
-> L'app cible `API_BASE_URL` (défaut émulateur Android : `http://10.0.2.2:3000`), surchargeable
-> via la configuration Expo (`app.config` / variables d'environnement `EXPO_PUBLIC_*`).
+> Ouvrir **Expo Go** sur l'iPhone (même Wi-Fi) et scanner le QR code.
+> L'URL par défaut ressemble à `exp://192.168.1.69:8081`.
 
 ---
 
-## Vers la production (recommandations)
+## Sécurité backend (production)
+- **JWT** : `JWT_ACCESS_SECRET` et `JWT_REFRESH_SECRET` obligatoires en production.
+- **TypeORM** : `DB_SYNCHRONIZE=false` en production + `migrationsRun=true`.
+- **CORS** : restreint aux origines listées dans `CORS_ORIGIN`.
+- **Healthcheck** : endpoint public `GET /health` vérifiant la base de données.
 
-Étapes recommandées pour passer du local à la production :
+Voir `apps/backend/.env.example` pour la liste complète des variables.
 
-1. **Secrets & configuration**
-   - Fournir tous les secrets via variables d'environnement (jamais commités) : `JWT_ACCESS_SECRET`,
-     `JWT_REFRESH_SECRET`, identifiants base de données, clés providers (WhatsApp Business API,
-     Mobile Money), accès stockage objet. Partir de `.env.example`.
+---
 
-2. **Base de données — PostgreSQL managé**
-   - Provisionner **PostgreSQL 15+** (ex. AWS RDS en `af-south-1` / Le Cap pour la latence RDC).
-   - Basculer TypeORM de `sqljs` vers le driver `postgres` (le code métier reste inchangé).
-   - **Désactiver `synchronize`** et adopter des **migrations** versionnées. Activer la
-     **Row-Level Security** pour renforcer l'isolation multi-tenant côté base.
-   - Chiffrement au repos (AES-256), sauvegardes automatiques, réplicas de lecture si besoin.
-
-3. **Conteneurisation & orchestration — Docker / Kubernetes**
-   - Images Docker par service (backend NestJS, web Next.js, services IA FastAPI).
-   - Déploiement **Kubernetes** (AWS `af-south-1`), avec autoscaling, sondes liveness/readiness,
-     secrets gérés (Secrets Manager / Vault), TLS 1.3 terminé à l'ingress.
-   - **Redis + BullMQ** managés pour sessions, files de sync et tâches asynchrones.
-   - **MinIO / S3** pour le stockage objet (photos produits, factures, reçus, modèles IA).
-
-4. **CI/CD**
-   - Pipeline (GitHub Actions / GitLab CI) : lint + **tests** (unit, e2e, pytest, jest/fast-check) +
-     **scan de sécurité** des dépendances + build des images + déploiement.
-   - **Revue humaine obligatoire** avant merge ; jamais de merge automatique. Tout code (y compris
-     généré par IA) passe la même CI/CD.
-   - Versionner les dépendances (versions patchées), build APK/AAB signé via **EAS Build** pour le mobile.
-
-5. **Services IA en production**
-   - Héberger PaddleOCR / Whisper / LLM (Llama/Mistral) + base vectorielle RAG (Qdrant/ChromaDB)
-     sur des serveurs dédiés (GPU si nécessaire) ; monter les **modèles volumineux** via volume
-     ou stockage objet (non committés).
-   - Modèles légers (Whisper tiny/base, LLM quantisé 4-bit) embarqués pour l'offline mobile.
-
-6. **WhatsApp & paiements**
-   - Basculer `WhatsAppProvider` d'OpenWA (proto) vers la **Business API officielle**
-     (360dialog/Twilio). Vérification de signature, anti-rejeu, rate limiting, idempotence.
-   - Intégrer Mobile Money (M-Pesa, Airtel Money, Orange Money) derrière des abstractions.
-
-7. **Observabilité & exploitation**
-   - **Grafana + Prometheus** (métriques), logs centralisés, traçabilité.
-   - **Audit log immuable** des actions sensibles (qui, quoi, quand).
-   - Alerting sur erreurs de sync, échecs de webhooks, latence.
-
-8. **Conformité**
-   - RGPD / OHADA sur les données personnelles et de conversation ; privacy-by-design ;
-     anonymisation des données d'entraînement IA.
+## CI/CD (à finaliser)
+Pipeline cible (GitHub Actions) :
+1. Lint (ESLint) + format (Prettier)
+2. Tests backend unit + e2e
+3. Build Next.js
+4. Typecheck + tests mobile
+5. Scan de sécurité des dépendances
+6. Build EAS (mobile) sur demande
 
 ---
 
@@ -157,3 +118,4 @@ npx expo start         # serveur de dev (Expo Router) ; build natif via EAS Buil
 - Feuille de route & phases : [`docs/roadmap.md`](docs/roadmap.md)
 - Spécifications par phase : `docs/phase_<n>_spec.md`
 - Conventions & vision : `.kiro/steering/*.md`
+- Historique de nettoyage mobile : `apps/mobile/CLEANUP_REPORT.md`

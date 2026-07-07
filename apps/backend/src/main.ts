@@ -1,18 +1,29 @@
 import 'reflect-metadata';
-import { ValidationPipe } from '@nestjs/common';
+import { ValidationPipe, Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { AppModule } from './app.module';
+
+function parseCorsOrigin(): boolean | string | string[] {
+  const raw = process.env.CORS_ORIGIN;
+  if (!raw) {
+    // En production, on ne veut pas d'origine joker.
+    return process.env.NODE_ENV === 'production' ? [] : true;
+  }
+  if (raw === '*') return true;
+  if (raw.includes(',')) return raw.split(',').map((o) => o.trim());
+  return raw;
+}
 
 async function bootstrap() {
   // `rawBody: true` conserve le corps brut des requêtes (Buffer `req.rawBody`), nécessaire à la
   // vérification de signature HMAC des webhooks WhatsApp entrants (R13.1) sans altérer le parsing.
   const app = await NestFactory.create(AppModule, { rawBody: true });
 
-  // CORS : autorise le frontend web (origine configurable) à appeler l'API depuis le navigateur.
-  // En production, restreindre via CORS_ORIGIN (liste d'origines de confiance).
+  // CORS : origines de confiance en production, permissif en dev.
+  const corsOrigin = parseCorsOrigin();
   app.enableCors({
-    origin: process.env.CORS_ORIGIN ?? true,
+    origin: corsOrigin,
     credentials: true,
   });
 
@@ -36,15 +47,12 @@ async function bootstrap() {
   SwaggerModule.setup('docs', app, document);
 
   const port = Number(process.env.BACKEND_PORT ?? 3000);
-  // Écoute sur 0.0.0.0 (toutes les interfaces) pour que les appareils du
-  // réseau Wi-Fi (téléphones de test) puissent joindre l'API, pas seulement
-  // localhost.
   const host = process.env.BACKEND_HOST ?? '0.0.0.0';
   await app.listen(port, host);
-  // eslint-disable-next-line no-console
-  console.log(
-    `OpaysBiz backend démarré sur http://${host}:${port} (docs: /docs)`,
-  );
+
+  const logger = new Logger('Bootstrap');
+  logger.log(`OpaysBiz backend démarré sur http://${host}:${port} (docs: /docs)`);
+  logger.log(`CORS actif : ${JSON.stringify(corsOrigin)}`);
 }
 
 bootstrap();

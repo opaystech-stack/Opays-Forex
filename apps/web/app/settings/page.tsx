@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { api, type CountryProfile, type FxRate } from '../../lib/api';
+import { useRouter } from 'next/navigation';
+import { api, getToken, type CountryProfile, type FxRate } from '../../lib/api';
 
 const LOCALE_LABELS: Record<string, string> = {
   fr: 'Français',
@@ -13,6 +14,7 @@ const PREF_COUNTRY_KEY = 'opb_pref_country';
 const PREF_CURRENCY_KEY = 'opb_pref_currency';
 
 export default function SettingsPage() {
+  const router = useRouter();
   const [countries, setCountries] = useState<CountryProfile[]>([]);
   const [countryCode, setCountryCode] = useState('');
   const [locale, setLocale] = useState('');
@@ -29,12 +31,15 @@ export default function SettingsPage() {
   );
 
   useEffect(() => {
+    if (!getToken()) {
+      router.replace('/login');
+      return;
+    }
     api
       .listCountries()
       .then((list) => {
         setCountries(list);
         if (list.length === 0) return;
-        // Restaure les préférences locales si disponibles, sinon le 1er pays.
         const savedCountry =
           typeof window !== 'undefined'
             ? window.localStorage.getItem(PREF_COUNTRY_KEY)
@@ -48,8 +53,15 @@ export default function SettingsPage() {
         setLocale(initial.defaultLocale);
         setCurrency(savedCurrency ?? initial.defaultCurrency);
       })
-      .catch((e) => setError((e as Error).message));
-  }, []);
+      .catch((e) => {
+        const status = (e as { status?: number }).status;
+        if (status === 401 || status === 403) {
+          router.replace('/login');
+          return;
+        }
+        setError((e as Error).message);
+      });
+  }, [router]);
 
   // Persiste pays + devise et rafraîchit l'aperçu du taux de change.
   useEffect(() => {

@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { api } from '../../lib/api';
+import { useRouter } from 'next/navigation';
+import { api, getToken } from '../../lib/api';
 
 interface ApiKey {
   id: string;
@@ -17,53 +18,85 @@ interface Webhook {
 }
 
 export default function DevelopersPage() {
+  const router = useRouter();
   const [keys, setKeys] = useState<ApiKey[]>([]);
   const [webhooks, setWebhooks] = useState<Webhook[]>([]);
   const [keyName, setKeyName] = useState('');
   const [newSecret, setNewSecret] = useState<string | null>(null);
   const [hookUrl, setHookUrl] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  function handleAuthError(e: unknown) {
+    const status = (e as { status?: number }).status;
+    if (status === 401 || status === 403) {
+      router.replace('/login');
+      return true;
+    }
+    return false;
+  }
 
   async function load() {
+    if (!getToken()) {
+      router.replace('/login');
+      return;
+    }
     try {
       setKeys(await api.listApiKeys());
       setWebhooks(await api.listWebhooks());
     } catch (e) {
+      if (handleAuthError(e)) return;
       setError((e as Error).message);
     }
   }
 
   useEffect(() => {
     load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   async function createKey(e: React.FormEvent) {
     e.preventDefault();
+    if (!keyName.trim()) return;
+    setBusy(true);
     setError(null);
     try {
-      const created = await api.createApiKey(keyName);
+      const created = await api.createApiKey(keyName.trim());
       setNewSecret(created.key);
       setKeyName('');
       await load();
     } catch (e) {
+      if (handleAuthError(e)) return;
       setError((e as Error).message);
+    } finally {
+      setBusy(false);
     }
   }
 
   async function revoke(id: string) {
-    await api.revokeApiKey(id);
-    await load();
+    try {
+      await api.revokeApiKey(id);
+      await load();
+    } catch (e) {
+      if (handleAuthError(e)) return;
+      setError((e as Error).message);
+    }
   }
 
   async function createHook(e: React.FormEvent) {
     e.preventDefault();
+    if (!hookUrl.trim()) return;
+    setBusy(true);
     setError(null);
     try {
-      await api.createWebhook(hookUrl, ['sale.created']);
+      await api.createWebhook(hookUrl.trim(), ['sale.created']);
       setHookUrl('');
       await load();
     } catch (e) {
+      if (handleAuthError(e)) return;
       setError((e as Error).message);
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -82,8 +115,8 @@ export default function DevelopersPage() {
             value={keyName}
             onChange={(e) => setKeyName(e.target.value)}
           />
-          <button className="opb-btn" style={{ width: 'auto' }} type="submit">
-            Générer
+          <button className="opb-btn" style={{ width: 'auto' }} type="submit" disabled={busy || !keyName.trim()}>
+            {busy ? 'Génération…' : 'Générer'}
           </button>
         </form>
         {newSecret && (
@@ -119,8 +152,8 @@ export default function DevelopersPage() {
             value={hookUrl}
             onChange={(e) => setHookUrl(e.target.value)}
           />
-          <button className="opb-btn" style={{ width: 'auto' }} type="submit">
-            Ajouter
+          <button className="opb-btn" style={{ width: 'auto' }} type="submit" disabled={busy || !hookUrl.trim()}>
+            {busy ? 'Ajout…' : 'Ajouter'}
           </button>
         </form>
         <ul className="opb-list" style={{ marginTop: 12 }}>

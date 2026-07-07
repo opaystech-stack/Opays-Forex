@@ -1,13 +1,17 @@
 {
   "expo": {
     "name": "OpaysBiz",
-    "slug": "opaysbiz-mobile",
+    "slug": "lamsasfenelon",
     "scheme": "opaysbiz",
     "version": "0.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
-    "platforms": ["android", "ios", "web"],
+    "platforms": [
+      "android",
+      "ios",
+      "web"
+    ],
     "runtimeVersion": {
       "policy": "appVersion"
     },
@@ -35,8 +39,10 @@
     },
     "extra": {
       "eas": {
-        "projectId": "00000000-0000-0000-0000-000000000000"
-      }
-    }
+        "projectId": "141921e6-2b9b-4f04-8657-93252f3d1877"
+      },
+      "router": {}
+    },
+    "owner": "opays-teem"
   }
 }

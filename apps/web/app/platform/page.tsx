@@ -1,28 +1,45 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { api, type PlatformStats, type PlatformTenant } from '../../lib/api';
+import { useRouter } from 'next/navigation';
+import { api, getToken, type PlatformStats, type PlatformTenant } from '../../lib/api';
 
 const PLAN_CODES = ['FREE', 'PRO', 'ENTERPRISE'];
 
 export default function PlatformPage() {
+  const router = useRouter();
   const [stats, setStats] = useState<PlatformStats | null>(null);
   const [tenants, setTenants] = useState<PlatformTenant[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  function handleAuthError(e: unknown) {
+    const status = (e as { status?: number }).status;
+    if (status === 401 || status === 403) {
+      router.replace('/login');
+      return true;
+    }
+    return false;
+  }
+
   async function load() {
+    if (!getToken()) {
+      router.replace('/login');
+      return;
+    }
     try {
       const [s, t] = await Promise.all([api.platformStats(), api.platformTenants()]);
       setStats(s);
       setTenants(t);
     } catch (e) {
+      if (handleAuthError(e)) return;
       setError((e as Error).message);
     }
   }
 
   useEffect(() => {
     load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   async function act(fn: () => Promise<unknown>) {
@@ -32,6 +49,7 @@ export default function PlatformPage() {
       await fn();
       await load();
     } catch (e) {
+      if (handleAuthError(e)) return;
       setError((e as Error).message);
     } finally {
       setBusy(false);

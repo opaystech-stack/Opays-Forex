@@ -19,19 +19,33 @@ export default function PublicOrderPage({ params }: { params: { linkId: string }
   const [quantity, setQuantity] = useState(1);
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);
+  const [touched, setTouched] = useState({
+    customerName: false,
+    customerPhone: false,
+    address: false,
+    quantity: false,
+  });
 
   useEffect(() => {
     publicGetLink(linkId)
       .then(setLink)
-      .catch((e) => setError(e.message));
+      .catch((e) => {
+        setError(e.message);
+        setLink(null);
+      });
   }, [linkId]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    setTouched({ customerName: true, customerPhone: true, address: true, quantity: true });
+    if (!customerName.trim() || !customerPhone.trim() || !address.trim() || quantity < 1) {
+      setError('Veuillez remplir tous les champs requis.');
+      return;
+    }
     setSubmitting(true);
     setError(null);
     try {
-      await publicSubmitOrder(linkId, { customerName, customerPhone, address, quantity });
+      await publicSubmitOrder(linkId, { customerName: customerName.trim(), customerPhone: customerPhone.trim(), address: address.trim(), quantity });
       setDone(true);
     } catch (err) {
       setError((err as Error).message);

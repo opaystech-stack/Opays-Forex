@@ -34,7 +34,7 @@ export class HttpAiProvider implements AiProvider {
 
   async ocrInvoice(file: UploadedFileLike): Promise<OcrInvoiceResult> {
     const fd = new FormData();
-    fd.append('file', new Blob([file.buffer]), file.originalname);
+    fd.append('file', new Blob([new Uint8Array(file.buffer)]), file.originalname);
     const res = await fetch(`${this.baseUrl}/ocr/invoice`, { method: 'POST', body: fd });
     if (!res.ok) throw new Error(`AI OCR a échoué (${res.status})`);
     return this.snakeToCamelOcr(await res.json());
@@ -46,7 +46,7 @@ export class HttpAiProvider implements AiProvider {
   }): Promise<VoiceSaleResult> {
     const fd = new FormData();
     if (input.text) fd.append('text', input.text);
-    if (input.file) fd.append('file', new Blob([input.file.buffer]), input.file.originalname);
+    if (input.file) fd.append('file', new Blob([new Uint8Array(input.file.buffer)]), input.file.originalname);
     const res = await fetch(`${this.baseUrl}/voice/transcribe`, { method: 'POST', body: fd });
     if (!res.ok) throw new Error(`AI voice a échoué (${res.status})`);
     const raw: any = await res.json();

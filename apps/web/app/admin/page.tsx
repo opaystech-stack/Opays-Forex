@@ -1,13 +1,15 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import {
   ALL_FEATURE_KEYS,
   FEATURE_LABELS,
   api,
   formatMoney,
-  type PlanDefinition,
-  type SubscriptionOverview,
+  getToken,
+  type PlanDto,
+  type SubscriptionDto,
 } from '../../lib/api';
 
 function quotaLabel(value: number): string {
@@ -15,31 +17,50 @@ function quotaLabel(value: number): string {
 }
 
 export default function AdminPage() {
-  const [overview, setOverview] = useState<SubscriptionOverview | null>(null);
-  const [plans, setPlans] = useState<PlanDefinition[]>([]);
+  const router = useRouter();
+  const [overview, setOverview] = useState<SubscriptionDto | null>(null);
+  const [plans, setPlans] = useState<PlanDto[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  function handleAuthError(e: unknown) {
+    const status = (e as { status?: number }).status;
+    if (status === 401 || status === 403) {
+      router.replace('/login');
+      return true;
+    }
+    return false;
+  }
+
   async function load() {
+    if (!getToken()) {
+      router.replace('/login');
+      return;
+    }
     try {
       const [ov, pl] = await Promise.all([api.getSubscription(), api.listPlans()]);
       setOverview(ov);
       setPlans(pl);
     } catch (e) {
+      if (handleAuthError(e)) return;
       setError((e as Error).message);
     }
   }
 
   useEffect(() => {
     load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   async function change(planCode: string) {
     setBusy(true);
     setError(null);
     try {
-      setOverview(await api.changePlan(planCode));
+      await api.changePlan(planCode);
+      const ov = await api.getSubscription();
+      setOverview(ov);
     } catch (e) {
+      if (handleAuthError(e)) return;
       setError((e as Error).message);
     } finally {
       setBusy(false);

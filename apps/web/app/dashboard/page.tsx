@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { api, formatMoney } from '../../lib/api';
+import { useRouter } from 'next/navigation';
+import { api, formatMoney, getToken } from '../../lib/api';
 
 interface Dashboard {
   todaySalesMinor: number;
@@ -11,25 +12,37 @@ interface Dashboard {
 }
 
 export default function DashboardPage() {
+  const router = useRouter();
   const [data, setData] = useState<Dashboard | null>(null);
   const [forecast, setForecast] = useState<number[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    if (!getToken()) {
+      router.replace('/login');
+      return;
+    }
     api
       .dashboard()
       .then(setData)
-      .catch((e) => setError(e.message));
+      .catch((e) => {
+        const status = (e as { status?: number }).status;
+        if (status === 401 || status === 403) {
+          router.replace('/login');
+          return;
+        }
+        setError(e.message);
+      });
     api
       .forecast(7)
       .then((f) => setForecast(f.predictions))
       .catch(() => undefined);
-  }, []);
+  }, [router]);
 
   if (error) {
     return (
       <p className="opb-error">
-        Impossible de charger le tableau de bord. Connectez-vous d&apos;abord. ({error})
+        Impossible de charger le tableau de bord. ({error})
       </p>
     );
   }

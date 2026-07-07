@@ -46,21 +46,51 @@ import { WhatsAppModule } from './whatsapp/whatsapp.module';
  * Sécurité : JwtAuthGuard global (routes ouvertes via @Public()), puis RolesGuard (@Roles()),
  * puis FeatureGuard (@RequiresFeature()).
  */
+/**
+ * Construit la configuration TypeORM selon l'environnement.
+ *
+ * - SQLite/sql.js en dev/test ( léger, sans Docker).
+ * - PostgreSQL en production (DB_TYPE=postgres).
+ *
+ * Règles de sécurité :
+ * - En production, `synchronize` est FORCÉ à false. Seules des migrations
+ *   versionnées sont autorisées (DB_SYNCHRONIZE n'a aucun effet).
+ * - En dev/test SQLite, `synchronize` reste true pour le confort.
+ * - En production, si DB_PASSWORD est vide, un avertissement est émis et
+ *   l'application peut refuser de démarrer (DB_REQUIRE_PASSWORD=true).
+ */
 function buildTypeOrmOptions(): TypeOrmModuleOptions {
+  const isProduction = process.env.NODE_ENV === 'production';
+
   if (process.env.DB_TYPE === 'postgres') {
+    const password = process.env.DB_PASSWORD ?? '';
+    if (isProduction && process.env.DB_REQUIRE_PASSWORD !== 'false' && !password) {
+      throw new Error(
+        'DB_PASSWORD est requis en production. Définissez DB_PASSWORD ou DB_REQUIRE_PASSWORD=false si vous êtes en mode local.',
+      );
+    }
+
+    // En production, interdiction formelle de synchroniser le schéma.
+    const userWantsSync = process.env.DB_SYNCHRONIZE === 'true';
+    if (isProduction && userWantsSync) {
+      throw new Error(
+        'DB_SYNCHRONIZE=true est interdit en production. Utilisez des migrations TypeORM (npm run migration:run).',
+      );
+    }
+
     return {
       type: 'postgres',
       host: process.env.DB_HOST ?? 'localhost',
       port: Number(process.env.DB_PORT ?? 5432),
       username: process.env.DB_USERNAME ?? 'opaysbiz',
-      password: process.env.DB_PASSWORD ?? '',
+      password,
       database: process.env.DB_DATABASE ?? 'opaysbiz',
       autoLoadEntities: true,
-      // En production, préférer des migrations versionnées (DB_SYNCHRONIZE=false).
-      synchronize: process.env.DB_SYNCHRONIZE === 'true',
+      synchronize: false,
       ssl: process.env.DB_SSL === 'true' ? { rejectUnauthorized: false } : undefined,
     };
   }
+
   return {
     type: 'sqljs',
     location: process.env.NODE_ENV === 'test' ? undefined : 'opaysbiz.dev.sqlite',

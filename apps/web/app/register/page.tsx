@@ -1,33 +1,75 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { api, setToken } from '../../lib/api';
+import { api, setStoredUser } from '../../lib/api';
+import { useAuth } from '../components/AuthProvider';
+
+function isValidPhone(phone: string): boolean {
+  return /^\+?[0-9]{8,}$/.test(phone.replace(/\s/g, ''));
+}
 
 export default function RegisterPage() {
   const router = useRouter();
+  const { login } = useAuth();
   const [businessName, setBusinessName] = useState('');
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [message, setMessage] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [touched, setTouched] = useState({
+    businessName: false,
+    name: false,
+    phone: false,
+    password: false,
+  });
+
+  useEffect(() => {
+    if (typeof window !== 'undefined' && window.localStorage.getItem('opb_token')) {
+      router.replace('/dashboard');
+    }
+  }, [router]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    setTouched({ businessName: true, name: true, phone: true, password: true });
+
+    if (!businessName.trim() || !name.trim()) {
+      setMessage('Veuillez renseigner le nom du commerce et votre nom.');
+      return;
+    }
+    if (!isValidPhone(phone)) {
+      setMessage('Veuillez saisir un numéro de téléphone valide.');
+      return;
+    }
+    if (password.length < 8) {
+      setMessage('Le mot de passe doit contenir au moins 8 caractères.');
+      return;
+    }
+
     setLoading(true);
     setMessage(null);
     try {
       const res = await api.register({ businessName, name, phone, password });
-      setToken(res.accessToken);
-      router.push('/dashboard');
+      setStoredUser(res.user);
+      login(res.accessToken, res.refreshToken, res.user);
     } catch (err) {
-      setMessage(`Échec de l'inscription : ${(err as Error).message}`);
-    } finally {
+      const status = (err as { status?: number }).status;
+      if (status === 409) {
+        setMessage('Ce numéro de téléphone est déjà enregistré.');
+      } else if (status === 400) {
+        setMessage('Données invalides. Vérifiez les champs du formulaire.');
+      } else {
+        setMessage(`Échec de l'inscription : ${(err as Error).message}`);
+      }
       setLoading(false);
     }
   }
+
+  const phoneError = touched.phone && !isValidPhone(phone);
+  const passwordError = touched.password && password.length < 8;
 
   return (
     <section style={{ maxWidth: 380, margin: '40px auto' }}>
@@ -35,7 +77,7 @@ export default function RegisterPage() {
       <p style={{ color: 'var(--opb-muted)' }}>
         Créez votre compte commerçant en quelques secondes. Aucune carte bancaire requise.
       </p>
-      <form onSubmit={handleSubmit}>
+      <form onSubmit={handleSubmit} noValidate>
         <input
           className="opb-input"
           placeholder="Nom de votre commerce"
@@ -51,22 +93,28 @@ export default function RegisterPage() {
           required
         />
         <input
-          className="opb-input"
+          className={`opb-input ${phoneError ? 'opb-input-error' : ''}`}
           placeholder="Téléphone (+243…)"
           value={phone}
           onChange={(e) => setPhone(e.target.value)}
+          onBlur={() => setTouched((t) => ({ ...t, phone: true }))}
           autoComplete="username"
+          inputMode="tel"
           required
         />
+        {phoneError && <p className="opb-field-error">Numéro de téléphone invalide.</p>}
         <input
-          className="opb-input"
+          className={`opb-input ${passwordError ? 'opb-input-error' : ''}`}
           type="password"
           placeholder="Mot de passe (8 caractères min.)"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
+          onBlur={() => setTouched((t) => ({ ...t, password: true }))}
           autoComplete="new-password"
+          minLength={8}
           required
         />
+        {passwordError && <p className="opb-field-error">Le mot de passe doit faire au moins 8 caractères.</p>}
         <button className="opb-btn" type="submit" disabled={loading}>
           {loading ? 'Création…' : 'Créer mon compte'}
         </button>

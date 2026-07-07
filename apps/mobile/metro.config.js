@@ -18,4 +18,8 @@ config.resolver.nodeModulesPaths = [
   path.resolve(monorepoRoot, 'node_modules'),
 ];
 
+// Lorsque Expo CLI bundle pour le web via Metro, il doit localiser les assets .wasm d'expo-sqlite
+// installés à la racine du monorepo.
+config.resolver.assetExts = [...(config.resolver.assetExts ?? []), 'wasm'];
+
 module.exports = config;

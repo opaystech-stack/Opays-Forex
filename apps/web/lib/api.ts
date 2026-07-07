@@ -2,6 +2,15 @@
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000';
 
 const TOKEN_KEY = 'opb_token';
+const USER_KEY = 'opb_user';
+
+export interface AuthUser {
+  id: string;
+  tenantId: string;
+  name: string;
+  phone: string;
+  role: string;
+}
 
 export function getToken(): string | null {
   if (typeof window === 'undefined') return null;
@@ -17,7 +26,36 @@ export function setToken(token: string): void {
 export function clearToken(): void {
   if (typeof window !== 'undefined') {
     window.localStorage.removeItem(TOKEN_KEY);
+    window.localStorage.removeItem(USER_KEY);
   }
+}
+
+export function getStoredUser(): AuthUser | null {
+  if (typeof window === 'undefined') return null;
+  const raw = window.localStorage.getItem(USER_KEY);
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw) as AuthUser;
+  } catch {
+    return null;
+  }
+}
+
+export function setStoredUser(user: AuthUser): void {
+  if (typeof window !== 'undefined') {
+    window.localStorage.setItem(USER_KEY, JSON.stringify(user));
+  }
+}
+
+export function clearStoredUser(): void {
+  if (typeof window !== 'undefined') {
+    window.localStorage.removeItem(USER_KEY);
+  }
+}
+
+export interface ApiError {
+  status: number;
+  message: string;
 }
 
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
@@ -30,227 +68,152 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
 
   const res = await fetch(`${BASE_URL}${path}`, { ...options, headers });
   if (!res.ok) {
-    const message = await res.text();
-    throw new Error(`Erreur ${res.status}: ${message}`);
+    let message = res.statusText;
+    try {
+      const body = await res.json();
+      message = body.message ?? body.error ?? JSON.stringify(body);
+    } catch {
+      try {
+        message = await res.text();
+      } catch {
+        // ignore
+      }
+    }
+    const err = new Error(message) as Error & ApiError;
+    err.status = res.status;
+    throw err;
+  }
+  if (res.status === 204) {
+    return undefined as T;
   }
   return (await res.json()) as T;
 }
 
-export const api = {
-  login: (phone: string, password: string) =>
-    request<{ accessToken: string }>('/auth/login', {
-      method: 'POST',
-      body: JSON.stringify({ phone, password }),
-    }),
-  register: (body: { businessName: string; name: string; phone: string; password: string }) =>
-    request<{ accessToken: string }>('/auth/register', {
-      method: 'POST',
-      body: JSON.stringify(body),
-    }),
-  dashboard: () =>
-    request<{
-      todaySalesMinor: number;
-      todaySalesCount: number;
-      lowStockCount: number;
-      topProducts: Array<{ productId: string; name: string; quantity: number }>;
-    }>('/analytics/dashboard'),
-  forecast: (days = 7) =>
-    request<{ predictions: number[]; dailyAverageMinor: number }>(
-      `/analytics/forecast?days=${days}`,
-    ),
-  products: () =>
-    request<Array<{ id: string; name: string; sellingPriceMinor: number; currency: string }>>(
-      '/products',
-    ),
-  createProduct: (body: { name: string; sellingPriceMinor: number; currency: string }) =>
-    request('/products', { method: 'POST', body: JSON.stringify(body) }),
-  assistantAsk: (question: string) =>
-    request<{ answer: string }>('/ai/assistant/ask', {
-      method: 'POST',
-      body: JSON.stringify({ question }),
-    }),
-  // --- Développeurs : clés d'API & webhooks ---
-  createApiKey: (name: string) =>
-    request<{ id: string; name: string; prefix: string; key: string }>('/api-keys', {
-      method: 'POST',
-      body: JSON.stringify({ name }),
-    }),
-  listApiKeys: () =>
-    request<Array<{ id: string; name: string; prefix: string; revoked: boolean }>>('/api-keys'),
-  revokeApiKey: (id: string) =>
-    request(`/api-keys/${id}/revoke`, { method: 'POST' }),
-  createWebhook: (url: string, events: string[]) =>
-    request('/webhooks', { method: 'POST', body: JSON.stringify({ url, events }) }),
-  listWebhooks: () =>
-    request<Array<{ id: string; url: string; events: string[]; active: boolean }>>('/webhooks'),
-
-  // --- Phase 11 : services financiers (micro-crédit) ---
-  creditScore: () => request<CreditScoreResult>('/credit-scoring/score'),
-  createLoanApplication: (amountMinor: number, currency: string) =>
-    request<LoanApplication>('/credit-scoring/applications', {
-      method: 'POST',
-      body: JSON.stringify({ requestedAmountMinor: amountMinor, currency }),
-    }),
-  listLoanApplications: () => request<LoanApplication[]>('/credit-scoring/applications'),
-
-  // --- Phase 11 : micro-assurance ---
-  insuranceProducts: () => request<InsuranceProduct[]>('/insurance/products'),
-  insuranceQuote: (body: {
-    productCode: string;
-    insuredAmountMinor: number;
-    termDays: number;
-  }) =>
-    request<InsuranceQuote>('/insurance/quote', {
-      method: 'POST',
-      body: JSON.stringify(body),
-    }),
-  subscribeInsurance: (body: {
-    productCode: string;
-    insuredAmountMinor: number;
-    termDays: number;
-  }) =>
-    request<InsurancePolicy>('/insurance/policies', {
-      method: 'POST',
-      body: JSON.stringify(body),
-    }),
-  listPolicies: () => request<InsurancePolicy[]>('/insurance/policies'),
-
-  // --- Phase 11 : référentiel multi-pays / multi-devises ---
-  listCountries: () => request<CountryProfile[]>('/reference/countries'),
-  getFxRate: (from: string, to: string) =>
-    request<FxRate>(`/reference/fx?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`),
-
-  // --- Phase 12 : abonnements (Merchant Admin) ---
-  listPlans: () => request<PlanDefinition[]>('/subscription/plans'),
-  getSubscription: () => request<SubscriptionOverview>('/subscription'),
-  changePlan: (planCode: string) =>
-    request<SubscriptionOverview>('/subscription/change', {
-      method: 'POST',
-      body: JSON.stringify({ planCode }),
-    }),
-
-  // --- Phase 12 : administration plateforme (Super Admin) ---
-  platformStats: () => request<PlatformStats>('/platform/stats'),
-  platformTenants: () => request<PlatformTenant[]>('/platform/tenants'),
-  platformSetPlan: (id: string, planCode: string) =>
-    request<PlatformTenant>(`/platform/tenants/${id}/plan`, {
-      method: 'POST',
-      body: JSON.stringify({ planCode }),
-    }),
-  platformSuspend: (id: string) =>
-    request<PlatformTenant>(`/platform/tenants/${id}/suspend`, { method: 'POST' }),
-  platformActivate: (id: string) =>
-    request<PlatformTenant>(`/platform/tenants/${id}/activate`, { method: 'POST' }),
-};
-
-// --- Types Phase 11 (alignés sur les contrats backend, section 1-3 du spec) ---
-
-export interface CreditScoreFactor {
-  name: string;
-  impact: number;
-  value: number;
+// Types des payloads (déclarés en dehors des appels génériques pour éviter les ambiguïtés TS).
+export interface LoginResponse {
+  accessToken: string;
+  refreshToken: string;
+  user: AuthUser;
 }
 
-export interface CreditScoreResult {
-  score: number;
-  grade: string;
-  riskBand: string;
-  maxLoanMinor: number;
-  recommendedTermDays: number;
-  factors: CreditScoreFactor[];
+export interface DashboardResponse {
+  todaySalesMinor: number;
+  todaySalesCount: number;
+  lowStockCount: number;
+  topProducts: Array<{ productId: string; name: string; quantity: number }>;
 }
 
-export interface LoanApplication {
+export interface ForecastResponse {
+  predictions: number[];
+  dailyAverageMinor: number;
+}
+
+export interface ProductDto {
   id: string;
-  requestedAmountMinor: number;
+  name: string;
+  sellingPriceMinor: number;
   currency: string;
-  score: number;
-  grade: string;
-  maxLoanMinor: number;
-  recommendedTermDays: number;
-  status: 'SCORED' | 'APPROVED' | 'REJECTED' | 'DISBURSED';
-  factors?: CreditScoreFactor[];
-  createdAt: string;
 }
 
-export interface InsuranceProduct {
-  code: string;
+export interface ApiKeyDto {
+  id: string;
   name: string;
-  coverageType: string;
-  currency: string;
-  baseRateMicro: number;
-  minPremiumMinor: number;
+  prefix: string;
+  revoked: boolean;
+}
+
+export interface CreateApiKeyResponse {
+  id: string;
+  name: string;
+  prefix: string;
+  key: string;
+}
+
+export interface WebhookDto {
+  id: string;
+  url: string;
+  events: string[];
   active: boolean;
 }
 
-export interface InsuranceQuote {
-  productCode: string;
-  coverageType: string;
+export interface PlanDto {
+  code: string;
+  name: string;
+  priceMonthlyMinor: number;
   currency: string;
-  insuredAmountMinor: number;
-  termDays: number;
-  premiumMinor: number;
+  maxStores: number;
+  maxUsers: number;
+  maxApiKeys: number;
+  features: string[];
 }
 
-export interface InsurancePolicy {
-  id: string;
-  productCode: string;
-  coverageType: string;
-  currency: string;
-  insuredAmountMinor: number;
-  premiumMinor: number;
-  termDays: number;
-  startDate: string;
-  endDate: string;
-  status: 'QUOTED' | 'ACTIVE' | 'LAPSED' | 'CANCELLED';
-  createdAt: string;
+export interface SubscriptionDto {
+  planCode: string;
+  status: string;
+  plan: PlanDto;
+  usage: { stores: number; users: number };
 }
 
 export interface CountryProfile {
   code: string;
   name: string;
   defaultCurrency: string;
-  defaultLocale: 'fr' | 'en';
-  timezone: string;
+  defaultLocale: string;
   vatRatePercent: number;
+  timezone: string;
   taxIdLabel: string;
 }
 
 export interface FxRate {
-  from: string;
-  to: string;
   rateMicro: number;
 }
 
-// --- Types Phase 12 : abonnements & administration ---
+export interface CreditScoreResult {
+  score: number;
+  grade: string;
+  riskBand: string;
+  reasons: string[];
+  factors: Array<{ name: string; value: number; impact: number }>;
+  maxLoanMinor: number;
+  recommendedTermDays: number;
+}
 
-export interface PlanDefinition {
+export interface LoanApplication {
+  id: string;
+  requestedAmountMinor: number;
+  currency: string;
+  status: string;
+  purpose: string;
+  durationDays: number;
+  grade: string;
+  maxLoanMinor: number;
+  createdAt: string;
+}
+
+export interface InsuranceProduct {
   code: string;
   name: string;
-  priceMonthlyMinor: number;
+  provider: string;
+  coverageType: string;
   currency: string;
-  features: string[];
-  maxStores: number;
-  maxUsers: number;
-  maxApiKeys: number;
 }
 
-export interface SubscriptionOverview {
-  planCode: string;
-  plan: PlanDefinition;
-  status: 'ACTIVE' | 'SUSPENDED';
-  usage: { stores: number; users: number };
-  currentPeriodEnd?: string | null;
+export interface InsuranceQuote {
+  premiumMinor: number;
+  insuredAmountMinor: number;
+  termDays: number;
+  currency: string;
 }
 
-export interface PlatformTenant {
+export interface InsurancePolicy {
   id: string;
-  name: string;
-  status: 'ACTIVE' | 'SUSPENDED';
-  planCode: string;
-  userCount: number;
-  storeCount: number;
-  createdAt: string;
+  productCode: string;
+  productName: string;
+  insuredAmountMinor: number;
+  premiumMinor: number;
+  status: string;
+  currency: string;
+  validUntil: string;
 }
 
 export interface PlatformStats {
@@ -261,67 +224,133 @@ export interface PlatformStats {
   planDistribution: Record<string, number>;
 }
 
-// Libellés des fonctionnalités (alignés sur le backend, pour l'affichage du gating).
-export const FEATURE_LABELS: Record<string, string> = {
-  multi_store: 'Multi-boutiques',
-  ai_assistant: 'Assistant IA',
-  ai_agents: 'Agents IA autonomes',
-  whatsapp: 'Canal WhatsApp',
-  public_api: 'API publique & clés',
-  webhooks: 'Webhooks sortants',
-  financial_services: 'Services financiers',
-  advanced_reports: 'Rapports avancés',
-};
-
-export const ALL_FEATURE_KEYS = Object.keys(FEATURE_LABELS);
-
-// Devises sans centime (unité mineure = unité majeure) : XOF, XAF.
-const ZERO_DECIMAL_CURRENCIES = new Set(['XOF', 'XAF']);
-
-export function minorUnitDigits(currency: string): number {
-  return ZERO_DECIMAL_CURRENCIES.has(currency.toUpperCase()) ? 0 : 2;
+export interface PlatformTenant {
+  id: string;
+  name: string;
+  status: string;
+  planCode: string;
+  userCount: number;
+  storeCount: number;
 }
-
-export function formatMoney(minor: number, currency = 'USD'): string {
-  const digits = minorUnitDigits(currency);
-  const divisor = digits === 0 ? 1 : 100;
-  return `${(minor / divisor).toFixed(digits)} ${currency}`;
-}
-
-// Convertit une saisie en unité majeure (ex. "150.50") vers des unités mineures entières
-// en respectant le nombre de décimales de la devise (0 pour XOF/XAF, 2 sinon).
-export function toMinor(major: string | number, currency = 'USD'): number {
-  const value = typeof major === 'number' ? major : parseFloat(major || '0');
-  if (!Number.isFinite(value)) return 0;
-  const multiplier = minorUnitDigits(currency) === 0 ? 1 : 100;
-  return Math.round(value * multiplier);
-}
-
-// --- API PUBLIQUE (sans authentification) : liens de commande ---
 
 export interface PublicLink {
-  linkId: string;
+  businessName: string;
   productName: string;
   unitPriceMinor: number;
   currency: string;
-  businessName: string;
 }
 
-export async function publicGetLink(linkId: string): Promise<PublicLink> {
-  const res = await fetch(`${BASE_URL}/public/order-links/${linkId}`);
-  if (!res.ok) throw new Error(`Lien introuvable (${res.status})`);
-  return (await res.json()) as PublicLink;
+export interface AssistantResponse {
+  answer: string;
 }
 
-export async function publicSubmitOrder(
-  linkId: string,
-  body: { customerName: string; customerPhone: string; address?: string; quantity: number },
-): Promise<{ orderId: string; status: string }> {
-  const res = await fetch(`${BASE_URL}/public/orders/${linkId}`, {
+export const api = {
+  login: (phone: string, password: string) =>
+    request<LoginResponse>('/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ phone, password }),
+    }),
+  register: (body: { businessName: string; name: string; phone: string; password: string }) =>
+    request<LoginResponse>('/auth/register', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+  me: () => request<AuthUser>('/auth/me'),
+  dashboard: () => request<DashboardResponse>('/analytics/dashboard'),
+  forecast: (days = 7) => request<ForecastResponse>(`/analytics/forecast?days=${days}`),
+  products: () => request<ProductDto[]>('/products'),
+  createProduct: (body: { name: string; sellingPriceMinor: number; currency: string }) => request('/products', { method: 'POST', body: JSON.stringify(body) }),
+  assistantAsk: (question: string) => request<AssistantResponse>('/ai/assistant/ask', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  });
-  if (!res.ok) throw new Error(`Échec de l'envoi (${res.status})`);
-  return (await res.json()) as { orderId: string; status: string };
+    body: JSON.stringify({ question }),
+  }),
+  // Développeurs : clés d'API & webhooks
+  createApiKey: (name: string) =>
+    request<CreateApiKeyResponse>('/api-keys', {
+      method: 'POST',
+      body: JSON.stringify({ name }),
+    }),
+  listApiKeys: () => request<ApiKeyDto[]>('/api-keys'),
+  revokeApiKey: (id: string) => request<void>(`/api-keys/${id}/revoke`, { method: 'POST' }),
+  listWebhooks: () => request<WebhookDto[]>('/webhooks'),
+  createWebhook: (url: string, events: string[]) => request('/webhooks', { method: 'POST', body: JSON.stringify({ url, events }) }),
+  toggleWebhook: (id: string, active: boolean) => request<void>(`/webhooks/${id}/toggle`, { method: 'POST', body: JSON.stringify({ active }) }),
+  // Abonnements
+  getSubscription: () => request<SubscriptionDto>('/subscriptions'),
+  listPlans: () => request<PlanDto[]>('/subscriptions/plans'),
+  changePlan: (planCode: string) => request('/subscriptions/plan', { method: 'POST', body: JSON.stringify({ planCode }) }),
+  // Paramètres / localisation
+  listCountries: () => request<CountryProfile[]>('/reference/countries'),
+  getFxRate: (from: string, to: string) => request<FxRate>(`/reference/fx-rate?from=${from}&to=${to}`),
+  // Financement
+  creditScore: () => request<CreditScoreResult>('/credits/score'),
+  applyLoan: (body: { amountMinor: number; purpose: string; durationDays: number }) => request('/credits/loans', { method: 'POST', body: JSON.stringify(body) }),
+  listLoanApplications: () => request<LoanApplication[]>('/credits/loans'),
+  insuranceProducts: () => request<InsuranceProduct[]>('/insurance/products'),
+  quoteInsurance: (body: { productCode: string; insuredAmountMinor: number; termDays: number }) => request<InsuranceQuote>('/insurance/quote', { method: 'POST', body: JSON.stringify(body) }),
+  listPolicies: () => request<InsurancePolicy[]>('/insurance/policies'),
+  subscribeInsurance: (body: { productCode: string; insuredAmountMinor: number; termDays: number }) => request('/insurance/subscribe', { method: 'POST', body: JSON.stringify(body) }),
+  // Plateforme
+  platformStats: () => request<PlatformStats>('/platform/stats'),
+  platformTenants: () => request<PlatformTenant[]>('/platform/tenants'),
+  platformSetPlan: (tenantId: string, planCode: string) =>
+    request(`/platform/tenants/${tenantId}/plan`, {
+      method: 'POST',
+      body: JSON.stringify({ planCode }),
+    }),
+  platformSuspend: (tenantId: string) => request<void>(`/platform/tenants/${tenantId}/suspend`, { method: 'POST' }),
+  platformActivate: (tenantId: string) => request<void>(`/platform/tenants/${tenantId}/activate`, { method: 'POST' }),
+};
+
+export const publicApi = {
+  getLink: (linkId: string) => request<PublicLink>(`/order-links/${linkId}`),
+  submitOrder: (linkId: string, body: Record<string, unknown>) =>
+    request(`/order-links/${linkId}/orders`, { method: 'POST', body: JSON.stringify(body) }),
+};
+
+export const publicGetLink = (linkId: string) => publicApi.getLink(linkId);
+export async function publicSubmitOrder(linkId: string, body: Record<string, unknown>): Promise<void> {
+  await publicApi.submitOrder(linkId, body);
 }
+
+export function formatMoney(minor: number, currency = 'USD'): string {
+  const major = minor / 100;
+  return new Intl.NumberFormat('fr-FR', {
+    style: 'currency',
+    currency,
+  }).format(major);
+}
+
+export function toMinor(amount: string | number): number {
+  return Math.round(parseFloat(String(amount || '0')) * 100);
+}
+
+export const ALL_FEATURE_KEYS = [
+  'SALES',
+  'STOCK',
+  'CUSTOMERS',
+  'INVOICES',
+  'MULTISTORE',
+  'EMPLOYEES',
+  'AI_ASSISTANT',
+  'WHATSAPP',
+  'API_WEBHOOKS',
+  'CREDIT',
+  'INSURANCE',
+  'ANALYTICS_ADVANCED',
+];
+
+export const FEATURE_LABELS: Record<string, string> = {
+  SALES: 'Ventes',
+  STOCK: 'Stock',
+  CUSTOMERS: 'Clients',
+  INVOICES: 'Factures',
+  MULTISTORE: 'Multi-boutiques',
+  EMPLOYEES: 'Employés',
+  AI_ASSISTANT: 'Assistant IA',
+  WHATSAPP: 'WhatsApp',
+  API_WEBHOOKS: 'API & Webhooks',
+  CREDIT: 'Crédit',
+  INSURANCE: 'Assurance',
+  ANALYTICS_ADVANCED: 'Analytics avancé',
+};

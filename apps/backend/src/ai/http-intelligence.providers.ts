@@ -161,7 +161,7 @@ export class HttpVectorStoreProvider extends HttpIntelligenceBase implements Vec
 export class HttpSttProvider extends HttpIntelligenceBase implements SttProvider {
   async transcribe(audio: UploadedFileLike, options?: { language?: string }): Promise<SttResult> {
     const form = new FormData();
-    form.append('file', new Blob([audio.buffer]), audio.originalname);
+    form.append('file', new Blob([new Uint8Array(audio.buffer)]), audio.originalname);
     if (options?.language) {
       form.append('language', options.language);
     }

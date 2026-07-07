@@ -126,7 +126,7 @@ jamais `--watch`).
 - [x] 11. Checkpoint - Durcissement du typage terminé
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 12. Corriger le traitement de terrain des erreurs (Catch_Silencieux)
+- [x] 12. Corriger le traitement de terrain des erreurs (Catch_Silencieux)
   - [x] 12.1 Détecter les Catch_Silencieux du code de production
     - Rechercher blocs `catch` vides (`catch {}`, `catch (e) {}`) et captures sans journalisation/propagation/récupération ; exclure les `catch {}` à récupération définie documentée (ex. `sync-engine.ts`).
     - _Requirements: 6.1, 6.2_
@@ -137,31 +137,31 @@ jamais `--watch`).
   - [x]* 12.3 Tester le comportement de terrain par tests de composant
     - Déclencher une anomalie réseau/BD simulée → snackbar FR affichée, absence de « connexion requise », autres Region pressables, saisie et navigation préservées.
     - _Requirements: 6.3, 6.4, 6.5, 6.6_
-  - [-] 12.4 Exécuter les portes et valider/rollback le Lot
+  - [x] 12.4 Exécuter les portes et valider/rollback le Lot
     - `npm run typecheck ; npm test` ; valider (commit + Rapport_Lot avec `catch` corrigés) ou rollback intégral.
     - _Requirements: 6.7, 8.4, 9.1_
 
-- [ ] 13. Checkpoint - Traitement des erreurs terminé
+- [x] 13. Checkpoint - Traitement des erreurs terminé
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 14. Nettoyer les dépendances inutilisées
-  - [ ] 14.1 Détecter les Dependance_Inutilisee (double analyse)
+- [x] 14. Nettoyer les dépendances inutilisées
+  - [x] 14.1 Détecter les Dependance_Inutilisee (double analyse)
     - Exécuter `npx depcheck` sur `apps/mobile` ET une recherche d'usage réel (imports, requires, références dynamiques) ; ne classer inutilisée QUE si les deux analyses ne rapportent aucun usage.
     - Exclure strictement les Dependance_Protegee : `@gorhom/bottom-sheet`, `react-native-gesture-handler`, `react-native-reanimated`.
     - _Requirements: 7.1, 7.3_
-  - [ ] 14.2 Retirer les dépendances confirmées de `apps/mobile/package.json`
+  - [x] 14.2 Retirer les dépendances confirmées de `apps/mobile/package.json`
     - Supprimer uniquement les entrées confirmées inutilisées ; conserver inchangées toutes les autres entrées et leurs versions épinglées exactes (sans `^`/`~`). Ne pas modifier les Dependance_Protegee.
     - _Requirements: 7.2, 7.3, 7.4_
-  - [ ] 14.3 Exécuter les portes et valider/rollback le Lot
+  - [x] 14.3 Exécuter les portes et valider/rollback le Lot
     - `npm run typecheck ; npm test` ; si échec, restaurer `package.json` à l'état antérieur au Lot et signaler la dépendance fautive ; sinon commiter + Rapport_Lot (dépendances retirées).
     - _Requirements: 7.5, 7.6, 9.1_
 
-- [ ] 15. Confirmation finale et consolidation des rapports
-  - [ ] 15.1 Exécuter les portes finales et émettre la FinalConfirmation
+- [x] 15. Confirmation finale et consolidation des rapports
+  - [x] 15.1 Exécuter les portes finales et émettre la FinalConfirmation
     - Lancer `npm run typecheck` (0 erreur) `; npm test` (104 suites / 471 passed / 0 failed / sortie 0).
     - Émettre la confirmation finale UNIQUEMENT si toutes les conditions sont vertes ; sinon produire un message d'échec indiquant la condition non satisfaite et les valeurs observées (sans émettre la confirmation).
     - _Requirements: 9.3, 9.4, 2.7_
-  - [ ] 15.2 Consolider les Rapport_Lot
+  - [x] 15.2 Consolider les Rapport_Lot
     - Agréger tous les Rapport_Lot : pour chacune des six catégories (fichiers supprimés, fichiers modifiés, jetons unifiés, `any` éliminés, `catch` corrigés, dépendances retirées) indiquer compte + liste nominative (catégorie vide = compte 0, liste vide), et lister les valeurs de style non unifiables (jeton manquant).
     - _Requirements: 9.1, 9.2, 9.5_
 

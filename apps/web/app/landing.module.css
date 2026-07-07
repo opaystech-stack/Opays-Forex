@@ -477,43 +477,15 @@
   font-weight: 600;
 }
 
-.playBtn {
-  width: 84px;
-  height: 84px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.95);
-  border: none;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
-  transition: transform 0.2s ease;
-}
-
-.playBtn:hover {
-  transform: scale(1.08);
-}
-
-.playBtn span {
-  border-left: 22px solid var(--opb-primary);
-  border-top: 14px solid transparent;
-  border-bottom: 14px solid transparent;
-  margin-left: 6px;
-}
-
-@media (min-width: 900px) {
-  .howGrid {
-    grid-template-columns: 1fr 1fr;
-  }
-}
-
-/* ---------- Pricing ---------- */
-.pricing {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 24px;
-  align-items: stretch;
+.videoPlaceholder {
+  background: rgba(255, 255, 255, 0.15);
+  border: 2px dashed rgba(255, 255, 255, 0.6);
+  border-radius: 16px;
+  padding: 24px 32px;
+  color: #fff;
+  font-weight: 600;
+  text-align: center;
+  backdrop-filter: blur(4px);
 }
 
 .priceCard {
@@ -753,6 +725,13 @@
 
 .footer a:hover {
   color: #fff;
+}
+
+.footerSoon {
+  display: block;
+  padding: 4px 0;
+  color: rgba(207, 232, 227, 0.55);
+  font-size: 0.9rem;
 }
 
 .footerCol h5 {

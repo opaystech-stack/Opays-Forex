@@ -1,10 +1,12 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import {
   api,
   formatMoney,
   toMinor,
+  getToken,
   type CreditScoreResult,
   type LoanApplication,
   type InsuranceProduct,
@@ -88,7 +90,7 @@ export default function FinancingPage() {
   // Formulaire de demande de crédit.
   const [loanAmount, setLoanAmount] = useState('');
   const [loanCurrency, setLoanCurrency] = useState('USD');
-  const [lastDecision, setLastDecision] = useState<LoanApplication | null>(null);
+  const [lastDecision, setLastDecision] = useState(false);
 
   // Formulaire d'assurance.
   const [productCode, setProductCode] = useState('');
@@ -96,13 +98,30 @@ export default function FinancingPage() {
   const [termDays, setTermDays] = useState('90');
   const [quote, setQuote] = useState<InsuranceQuote | null>(null);
 
+  const [requesting, setRequesting] = useState(false);
+
   const selectedProduct = useMemo(
     () => products.find((p) => p.code === productCode) ?? null,
     [products, productCode],
   );
 
+  const router = useRouter();
+
+  function handleAuthError(e: unknown) {
+    const status = (e as { status?: number }).status;
+    if (status === 401 || status === 403) {
+      router.replace('/login');
+      return true;
+    }
+    return false;
+  }
+
   async function load() {
     setError(null);
+    if (!getToken()) {
+      router.replace('/login');
+      return;
+    }
     try {
       const [sc, apps, prods, pols] = await Promise.all([
         api.creditScore(),
@@ -116,6 +135,7 @@ export default function FinancingPage() {
       setPolicies(pols);
       if (prods.length > 0 && !productCode) setProductCode(prods[0].code);
     } catch (e) {
+      if (handleAuthError(e)) return;
       setError((e as Error).message);
     }
   }
@@ -128,17 +148,23 @@ export default function FinancingPage() {
   async function requestLoan(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
-    setLastDecision(null);
+    const amountMinor = toMinor(loanAmount);
+    const duration = 30;
+    if (amountMinor <= 0) {
+      setError('Veuillez saisir un montant positif.');
+      return;
+    }
+    setRequesting(true);
     try {
-      const decision = await api.createLoanApplication(
-        toMinor(loanAmount, loanCurrency),
-        loanCurrency,
-      );
-      setLastDecision(decision);
+      await api.applyLoan({ amountMinor, purpose: 'Working capital', durationDays: duration });
       setLoanAmount('');
+      setLastDecision(true);
       setApplications(await api.listLoanApplications());
     } catch (e) {
+      if (handleAuthError(e)) return;
       setError((e as Error).message);
+    } finally {
+      setRequesting(false);
     }
   }
 
@@ -146,15 +172,21 @@ export default function FinancingPage() {
     e.preventDefault();
     setError(null);
     setQuote(null);
+    const amountMinor = toMinor(insuredAmount);
+    const days = parseInt(termDays || '0', 10);
+    if (amountMinor <= 0 || days <= 0) {
+      setError('Veuillez saisir un montant assuré et une durée valides.');
+      return;
+    }
     try {
-      const currency = selectedProduct?.currency ?? 'USD';
-      const q = await api.insuranceQuote({
+      const q = await api.quoteInsurance({
         productCode,
-        insuredAmountMinor: toMinor(insuredAmount, currency),
-        termDays: parseInt(termDays || '0', 10),
+        insuredAmountMinor: amountMinor,
+        termDays: days,
       });
       setQuote(q);
     } catch (e) {
+      if (handleAuthError(e)) return;
       setError((e as Error).message);
     }
   }
@@ -162,16 +194,16 @@ export default function FinancingPage() {
   async function subscribe() {
     setError(null);
     try {
-      const currency = selectedProduct?.currency ?? 'USD';
       await api.subscribeInsurance({
         productCode,
-        insuredAmountMinor: toMinor(insuredAmount, currency),
+        insuredAmountMinor: toMinor(insuredAmount),
         termDays: parseInt(termDays || '0', 10),
       });
       setQuote(null);
       setInsuredAmount('');
       setPolicies(await api.listPolicies());
     } catch (e) {
+      if (handleAuthError(e)) return;
       setError((e as Error).message);
     }
   }
@@ -233,19 +265,14 @@ export default function FinancingPage() {
               </option>
             ))}
           </select>
-          <button className="opb-btn" style={{ width: 'auto' }} type="submit">
-            Demander
+          <button className="opb-btn" style={{ width: 'auto' }} type="submit" disabled={requesting}>
+            {requesting ? 'Envoi…' : 'Demander'}
           </button>
         </form>
 
         {lastDecision && (
-          <p style={{ marginTop: 12 }}>
-            Décision :{' '}
-            <strong style={{ color: lastDecision.status === 'APPROVED' ? 'var(--opb-success)' : 'var(--opb-danger)' }}>
-              {lastDecision.status === 'APPROVED' ? 'Approuvée' : 'Refusée'}
-            </strong>{' '}
-            — score {lastDecision.score} (grade {lastDecision.grade}), plafond{' '}
-            {formatMoney(lastDecision.maxLoanMinor, lastDecision.currency)}.
+          <p style={{ marginTop: 12 }} className="opb-success">
+            Demande envoyée. Consultez l’historique ci-dessous pour suivre sa décision.
           </p>
         )}
 

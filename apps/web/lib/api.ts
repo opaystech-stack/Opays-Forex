@@ -303,9 +303,9 @@ export const api = {
 };
 
 export const publicApi = {
-  getLink: (linkId: string) => request<PublicLink>(`/order-links/${linkId}`),
+  getLink: (linkId: string) => request<PublicLink>(`/public/order-links/${linkId}`),
   submitOrder: (linkId: string, body: Record<string, unknown>) =>
-    request(`/order-links/${linkId}/orders`, { method: 'POST', body: JSON.stringify(body) }),
+    request(`/public/orders/${linkId}`, { method: 'POST', body: JSON.stringify(body) }),
 };
 
 export const publicGetLink = (linkId: string) => publicApi.getLink(linkId);

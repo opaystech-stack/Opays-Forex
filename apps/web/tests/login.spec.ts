@@ -24,10 +24,11 @@ test.describe('Connexion', () => {
 
   test('affiche un message d\'erreur sur identifiants invalides', async ({ page }) => {
     await page.goto('/login');
-    await page.getByPlaceholder('Téléphone (+243…)').fill('+243000000000');
-    await page.getByPlaceholder('Mot de passe').fill('mauvais');
+    // Numéro valide (passe la validation client) mais inexistant en base → erreur API.
+    await page.getByPlaceholder('Téléphone (+243…)').fill('+243999999999');
+    await page.getByPlaceholder('Mot de passe').fill('mauvaispass');
     await page.getByRole('button', { name: 'Se connecter' }).click();
 
-    await expect(page.getByText(/Échec de connexion/)).toBeVisible();
+    await expect(page.getByText(/Téléphone ou mot de passe incorrect/)).toBeVisible();
   });
 });

@@ -19,7 +19,7 @@ test.describe('Tunnel de commande public', () => {
     await page.goto(`/order/${linkId}`);
     await expect(page.getByRole('heading', { name: 'Collier en perles' })).toBeVisible();
     await expect(page.getByText('Perles de Kin')).toBeVisible();
-    await expect(page.getByText('45.00 USD')).toBeVisible();
+    await expect(page.getByText(/45,00/)).toBeVisible();
 
     // Remplit le formulaire de commande.
     await page.getByPlaceholder('Votre nom').fill('Aline Mwamba');

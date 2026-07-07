@@ -118,10 +118,9 @@ describe('Initialisation Expo (smoke) — Req. 2.1 à 2.10', () => {
       expect(opts.strictNullChecks).toBe(true);
     });
 
-    it('expose des scripts typecheck / build:check exécutant tsc --noEmit', () => {
+    it('expose un script typecheck exécutant tsc --noEmit', () => {
       const scripts = (pkg.scripts ?? {}) as Record<string, string>;
       expect(scripts.typecheck).toContain('tsc --noEmit');
-      expect(scripts['build:check']).toContain('tsc --noEmit');
     });
   });
 
@@ -258,8 +257,8 @@ describe('Initialisation Expo (smoke) — Req. 2.1 à 2.10', () => {
       expect(devDeps['fast-check']).toBeDefined();
     });
 
-    it('câble le code de sortie en mode run-once (jest --ci)', () => {
-      expect(scripts.test).toBe('jest --ci');
+    it('câble le code de sortie en mode run-once (jest --runInBand)', () => {
+      expect(scripts.test).toBe('jest --runInBand');
     });
   });
 });

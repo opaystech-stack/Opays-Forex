@@ -72,6 +72,7 @@ export const STOCK: ManifestEntity = {
   },
   operations: {
     create_movement: { roles: [R.PROPRIETAIRE, R.GESTIONNAIRE, R.MAGASINIER] },
+    read: { roles: [R.PROPRIETAIRE, R.GESTIONNAIRE, R.MAGASINIER, R.CAISSIER, R.COMMERCIAL] },
     create_count: { roles: [R.PROPRIETAIRE, R.GESTIONNAIRE, R.MAGASINIER] },
     read_count: { roles: [R.PROPRIETAIRE, R.GESTIONNAIRE, R.MAGASINIER] },
     update_count_line: { roles: [R.PROPRIETAIRE, R.GESTIONNAIRE, R.MAGASINIER] },

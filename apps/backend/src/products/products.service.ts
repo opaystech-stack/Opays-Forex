@@ -43,6 +43,11 @@ export class ProductsService {
     return this.repo.find({ where: { tenantId }, order: { createdAt: 'DESC' } });
   }
 
+  async findByBarcode(tenantId: string, barcode: string): Promise<ProductEntity | null> {
+    const product = await this.repo.findOne({ where: { tenantId, barcode } });
+    return product ?? null;
+  }
+
   async findOne(tenantId: string, id: string): Promise<ProductEntity> {
     const product = await this.repo.findOne({ where: { id, tenantId } });
     if (!product) {

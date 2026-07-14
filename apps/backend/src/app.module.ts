@@ -30,6 +30,7 @@ import { PlatformAdminModule } from './platform-admin/platform-admin.module';
 import { ProductsModule } from './products/products.module';
 import { RagModule } from './rag/rag.module';
 import { ReferenceModule } from './reference/reference.module';
+import { ReplenishmentModule } from './replenishment/replenishment.module';
 import { SalesModule } from './sales/sales.module';
 import { StockModule } from './stock/stock.module';
 import { StoresModule } from './stores/stores.module';
@@ -142,6 +143,7 @@ function buildTypeOrmOptions(): TypeOrmModuleOptions {
     PlatformAdminModule,
     RagModule,
     ExpensesModule,
+    ReplenishmentModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: ThrottlerGuard },

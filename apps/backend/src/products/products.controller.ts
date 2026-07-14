@@ -11,6 +11,7 @@ import {
 } from '@nestjs/common';
 import { Roles, TenantId } from '../common/auth/decorators';
 import { Role } from '../common/auth/roles.enum';
+import { RequiresFeature } from '../subscriptions/feature.decorator';
 import { ValuationMethod } from '../stock/domain/valuation';
 import { StockService } from '../stock/stock.service';
 import { CreateProductDto } from './dto/create-product.dto';
@@ -33,6 +34,12 @@ export class ProductsController {
   @Get()
   findAll(@TenantId() tenantId: string) {
     return this.products.findAll(tenantId);
+  }
+
+  @Get('barcode/:barcode')
+  @RequiresFeature('barcode_scanner')
+  findByBarcode(@TenantId() tenantId: string, @Param('barcode') barcode: string) {
+    return this.products.findByBarcode(tenantId, barcode);
   }
 
   @Get(':id')

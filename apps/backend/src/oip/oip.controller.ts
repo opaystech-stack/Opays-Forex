@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Post, Query, UseGuards } from '@nestjs/common';
 import { Public } from '../common/auth/decorators';
 import { ExecuteDto } from './execute.dto';
 import { ExecutionService } from './execute.service';
@@ -11,6 +11,7 @@ import type { SemanticManifest } from './manifest.types';
  *
  * Routes :
  *  - `GET  /api/oip/manifest`  : découverte du domaine (entities/operations/roles).
+ *    Optionnellement filtré par profil sectoriel via `?actorId=<tenantId>`.
  *  - `POST /api/oip/execute`   : dispatcher universel `execute(entity, operation, payload)`
  *    piloté par OIP (Copilot IA / WhatsApp), routé vers les services NestJS existants.
  *
@@ -28,8 +29,8 @@ export class OipController {
   @Get('manifest')
   @Public()
   @UseGuards(OipApiKeyGuard)
-  getManifest(): SemanticManifest {
-    return this.manifest.buildManifest();
+  async getManifest(@Query('actorId') actorId?: string): Promise<SemanticManifest> {
+    return this.manifest.buildManifestForActor(actorId);
   }
 
   @Post('execute')

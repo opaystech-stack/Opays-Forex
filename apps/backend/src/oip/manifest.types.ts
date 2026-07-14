@@ -43,8 +43,27 @@ export interface ManifestEntity {
   operations: Record<string, ManifestOperation>;
 }
 
+export interface ManifestProfile {
+  sector: string;
+  displayName: string;
+  /** Entités actives pour ce profil. */
+  enabledEntities: string[];
+  /** Entités masquées pour ce profil. */
+  hiddenEntities: string[];
+  /** Synonymes entre le langage naturel utilisateur et les entités OIP. */
+  dictionary: Record<string, string>;
+  /** Champs métier ajoutés aux entités existantes. */
+  extraFields: Array<{ entity: string; field: string; type: string; label: string }>;
+  /** Feature flags suggérés par défaut pour ce métier. */
+  defaultFeatures: string[];
+}
+
 export interface SemanticManifest {
   product: string;
   version: string;
+  /** Profil sectoriel actuel du tenant demandeur. */
+  activeProfile?: ManifestProfile;
+  /** Registre de tous les profils connus (pour discovery / PX). */
+  profiles?: ManifestProfile[];
   entities: Record<string, ManifestEntity>;
 }

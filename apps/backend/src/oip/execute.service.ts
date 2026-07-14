@@ -14,7 +14,6 @@ import { CreateInvoiceDto } from '../invoices/dto/create-invoice.dto';
 import { CreateMovementDto } from '../stock/dto/create-movement.dto';
 import { StockService } from '../stock/stock.service';
 import { ManifestService } from './manifest.service';
-import { MANIFEST_ENTITIES } from './entities/manifest.entities';
 import type { ExecuteDto } from './execute.dto';
 
 /**
@@ -57,8 +56,8 @@ export class ExecutionService {
   async execute(dto: ExecuteDto): Promise<ExecutionResult> {
     const { entity, operation, actorId } = dto;
 
-    // 1. Existence dans le Manifeste (garde-fou ADR-012 §5).
-    const manifest = this.manifest.buildManifest();
+    // 1. Existence dans le Manifeste (garde-fou ADR-012 §5) + profil sectoriel.
+    const manifest = await this.manifest.buildManifestForActor(actorId);
     const entityDef = manifest.entities[entity];
     if (!entityDef) {
       return this.reject('UNKNOWN_ENTITY', `Entité « ${entity} » non déclarée dans le manifeste`);

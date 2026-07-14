@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { Repository } from 'typeorm';
 import { CustomerEntity } from './customer.entity';
 import { CreateCustomerDto } from './dto/create-customer.dto';
+import { UpdateCustomerDto } from './dto/update-customer.dto';
 
 @Injectable()
 export class CustomersService {
@@ -33,5 +34,20 @@ export class CustomersService {
       throw new NotFoundException(`Client introuvable: ${id}`);
     }
     return customer;
+  }
+
+  async update(
+    tenantId: string,
+    id: string,
+    dto: UpdateCustomerDto,
+  ): Promise<CustomerEntity> {
+    const customer = await this.findOne(tenantId, id);
+    Object.assign(customer, dto);
+    return this.repo.save(customer);
+  }
+
+  async remove(tenantId: string, id: string): Promise<void> {
+    const customer = await this.findOne(tenantId, id);
+    await this.repo.remove(customer);
   }
 }

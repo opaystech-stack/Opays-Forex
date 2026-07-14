@@ -92,6 +92,7 @@ export class WhatsAppController {
 
   @Post('orders/:id/confirm')
   @RequiresFeature('whatsapp')
+  @RequiresFeature('whatsapp_orders_auto')
   @HttpCode(200)
   @Roles(Role.PROPRIETAIRE, Role.GESTIONNAIRE, Role.CAISSIER, Role.COMMERCIAL)
   confirm(@TenantId() tenantId: string, @Param('id') id: string) {

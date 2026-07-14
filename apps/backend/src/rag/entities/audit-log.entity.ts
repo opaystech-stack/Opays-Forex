@@ -17,6 +17,7 @@ import {
  * - LEAK_SUPPRESSED      : Reponse_IA supprimée car contenant des données hors périmètre.
  * - WHATSAPP_IGNORED     : Image_WhatsApp_Entrante ignorée (expéditeur inconnu).
  * - EXPENSE_VALIDATED    : validation d'une Depense par le Comptable (qui, quoi, quand — R8.3).
+ * - EXPENSE_CREATED      : création d'une Depense saisie depuis le bureau (desktop).
  */
 export type AuditAction =
   | 'RAG_QUERY'
@@ -26,7 +27,8 @@ export type AuditAction =
   | 'CROSS_TENANT_DENIED'
   | 'LEAK_SUPPRESSED'
   | 'WHATSAPP_IGNORED'
-  | 'EXPENSE_VALIDATED';
+  | 'EXPENSE_VALIDATED'
+  | 'EXPENSE_CREATED';
 
 /**
  * Instantané sérialisé du périmètre de Cloisonnement d'une Requete_IA.

@@ -24,11 +24,13 @@ import { InsuranceModule } from './insurance/insurance.module';
 import { InvoicesModule } from './invoices/invoices.module';
 import { MarketplaceModule } from './marketplace/marketplace.module';
 import { NotificationsModule } from './notifications/notifications.module';
+import { OipModule } from './oip/oip.module';
 import { OrderLinksModule } from './order-links/order-links.module';
 import { PlatformAdminModule } from './platform-admin/platform-admin.module';
 import { ProductsModule } from './products/products.module';
 import { RagModule } from './rag/rag.module';
 import { ReferenceModule } from './reference/reference.module';
+import { ReplenishmentModule } from './replenishment/replenishment.module';
 import { SalesModule } from './sales/sales.module';
 import { StockModule } from './stock/stock.module';
 import { StoresModule } from './stores/stores.module';
@@ -128,6 +130,7 @@ function buildTypeOrmOptions(): TypeOrmModuleOptions {
     InsuranceModule,
     ReferenceModule,
     NotificationsModule,
+    OipModule,
     AiModule,
     AnalyticsModule,
     AgentsModule,
@@ -140,6 +143,7 @@ function buildTypeOrmOptions(): TypeOrmModuleOptions {
     PlatformAdminModule,
     RagModule,
     ExpensesModule,
+    ReplenishmentModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: ThrottlerGuard },

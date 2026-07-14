@@ -2,30 +2,42 @@
 
 import { usePathname } from 'next/navigation';
 import AppHeader from './AppHeader';
+import DesktopLayout from './DesktopLayout';
 import { AuthProvider, useAuth } from './AuthProvider';
 
 /**
- * Coquille applicative : en-tête conditionnel + conteneur.
- * La page d'accueil vitrine (`/`) est affichée en pleine largeur (full-bleed) ;
- * les autres pages restent dans le conteneur centré standard.
+ * Coquille applicative :
+ * - Pages publiques (/, /login, /register) : AppHeader classique + conteneur.
+ * - Pages applicatives : DesktopLayout (sidebar 260px + ml-64 + Copilot offcanvas).
  */
 function ShellInner({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const fullBleed = pathname === '/';
+  const isPublicPage =
+    pathname === '/' ||
+    pathname === '/login' ||
+    pathname === '/register' ||
+    pathname.startsWith('/order') ||
+    pathname === '/google-callback';
   const { loading } = useAuth();
 
-  return (
-    <>
-      <AppHeader />
-      {loading && !fullBleed ? (
-        <div className="opb-loading-full">Vérification de votre session…</div>
-      ) : fullBleed ? (
-        children
-      ) : (
-        <main className="opb-container">{children}</main>
-      )}
-    </>
-  );
+  if (isPublicPage) {
+    return (
+      <>
+        <AppHeader />
+        {loading ? (
+          <div className="opb-loading-full">Vérification de votre session…</div>
+        ) : (
+          children
+        )}
+      </>
+    );
+  }
+
+  if (loading) {
+    return <div className="opb-loading-full">Vérification de votre session…</div>;
+  }
+
+  return <DesktopLayout>{children}</DesktopLayout>;
 }
 
 export default function AppShell({ children }: { children: React.ReactNode }) {

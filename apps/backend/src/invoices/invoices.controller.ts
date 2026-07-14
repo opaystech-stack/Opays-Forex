@@ -10,6 +10,7 @@ import {
 import type { Response } from 'express';
 import { Roles, TenantId } from '../common/auth/decorators';
 import { Role } from '../common/auth/roles.enum';
+import { RequiresFeature } from '../subscriptions/feature.decorator';
 import { CreateInvoiceDto } from './dto/create-invoice.dto';
 import { InvoicesService } from './invoices.service';
 
@@ -34,6 +35,7 @@ export class InvoicesController {
   }
 
   @Get(':id/pdf')
+  @RequiresFeature('physical_printing')
   @Header('Content-Type', 'application/pdf')
   async pdf(
     @TenantId() tenantId: string,

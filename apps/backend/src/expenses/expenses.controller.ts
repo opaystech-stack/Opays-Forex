@@ -1,10 +1,11 @@
-import { Controller, Get, Param, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, UseGuards } from '@nestjs/common';
 
 import { CurrentUser, Roles } from '../common/auth/decorators';
 import { AuthUser, Role } from '../common/auth/roles.enum';
 import { AiScope } from '../rag/ai-scope';
 import { CloisonnementGuard, CurrentScope } from '../rag/cloisonnement.guard';
 import { ExpensesService } from './expenses.service';
+import { CreateExpenseDto } from './dto/create-expense.dto';
 
 /**
  * `ExpensesController` — lecture cloisonnée des Depense (design §B1, R1.6).
@@ -16,12 +17,29 @@ import { ExpensesService } from './expenses.service';
  * `(tenant_id == Boss_ID) AND (store_id == active_store_id)`.
  *
  * Le Super Admin (équipe OpaysBiz) est volontairement exclu des données financières du Tenant.
- * La réception des Depense se fait via `/sync/push` (voir `SyncService` + `ExpensesService`).
+ * La réception des Depense se fait via `/sync/push` ; la saisie desktop via `POST /expenses`.
  */
 @Controller('expenses')
 @UseGuards(CloisonnementGuard)
 export class ExpensesController {
   constructor(private readonly expenses: ExpensesService) {}
+
+  /** Crée une Depense saisie depuis le bureau (desktop). storeId explicite dans le corps. */
+  @Post()
+  @Roles(Role.PROPRIETAIRE, Role.GESTIONNAIRE, Role.COMPTABLE)
+  create(
+    @CurrentScope() scope: AiScope,
+    @CurrentUser() user: AuthUser,
+    @Body() dto: CreateExpenseDto,
+  ) {
+    return this.expenses.createDesktop(scope, user.sub, {
+      storeId: dto.storeId,
+      amountMinor: dto.amountMinor,
+      currency: dto.currency,
+      category: dto.category,
+      description: dto.description ?? null,
+    });
+  }
 
   /** Liste les Depense du périmètre cloisonné (Boutique_Active, ou consolidé pour le Patron). */
   @Get()

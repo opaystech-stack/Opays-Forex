@@ -35,6 +35,9 @@ env/
 .ruff_cache/
 .mypy_cache/
 
+# Archives (Expo / Flutter)
+apps/.archive/*/
+
 # Flutter / Dart
 apps/mobile/.dart_tool/
 apps/mobile/.flutter-plugins

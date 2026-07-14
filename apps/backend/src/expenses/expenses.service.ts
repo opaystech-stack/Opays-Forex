@@ -1,19 +1,18 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, MoreThan, Repository } from 'typeorm';
+import { randomUUID } from 'node:crypto';
 
 import { AiScope, queryStoreIds, toAuditSnapshot } from '../rag/ai-scope';
 import { AuditLogService } from '../rag/audit-log.service';
 import type { AuditLogEntity } from '../rag/entities/audit-log.entity';
-import { isExpenseCategory, type ExpenseCategory } from './domain/expense-category';
+import { isExpenseCategory, type ExpenseCategory, EXPENSE_CURRENCIES } from './domain/expense-category';
 import { ExpenseEntity } from './expense.entity';
 
 /** Borne supérieure inclusive du montant d'une Depense (unités mineures, R1.2/1.8). */
 export const MAX_EXPENSE_AMOUNT_MINOR = 999_999_999_999;
 /** Longueur maximale de la description d'une Depense (R1.1). */
 export const MAX_EXPENSE_DESCRIPTION_LENGTH = 280;
-/** Devises admises pour une Depense (sous-ensemble des Currency supportées, R1.2). */
-export const EXPENSE_CURRENCIES = ['USD', 'CDF'] as const;
 
 export type SyncStatus = 'applied' | 'skipped' | 'rejected';
 
@@ -188,7 +187,42 @@ export class ExpensesService {
     });
   }
 
-  /** Depense du Tenant modifiées après `since` (alimente la synchronisation descendante). */
+  /** Crée une Depense saisie depuis le bureau (desktop). storeId fourni explicitement. */
+  async createDesktop(
+    scope: AiScope,
+    actorId: string,
+    input: {
+      storeId: string;
+      amountMinor: number;
+      currency: string;
+      category: ExpenseCategory;
+      description?: string | null;
+    },
+  ): Promise<ExpenseView> {
+    const storeIds = queryStoreIds(scope);
+    if (storeIds.length > 0 && !storeIds.includes(input.storeId)) {
+      throw new NotFoundException('Boutique hors périmètre autorisé');
+    }
+    await this.expenses.save(
+      this.expenses.create({
+        id: randomUUID(),
+        tenantId: scope.tenantId,
+        storeId: input.storeId,
+        amountMinor: input.amountMinor,
+        currency: input.currency,
+        category: input.category,
+        description: normalizeDescription(input.description),
+      }),
+    );
+    await this.audit.append({
+      tenantId: scope.tenantId,
+      actorId,
+      action: 'EXPENSE_CREATED',
+      targetId: undefined,
+      scope: toAuditSnapshot(scope),
+    });
+    return this.list(scope).then((rows) => rows[0]);
+  }
   async pull(tenantId: string, since: Date): Promise<ExpenseEntity[]> {
     return this.expenses.find({
       where: { tenantId, createdAt: MoreThan(since) },

@@ -87,7 +87,19 @@ export class StockService {
     productId: string,
     storeId?: string | null,
   ): Promise<StockMovementEntity[]> {
-    return this.repo.find({ where: this.where(tenantId, productId, storeId), order: { seq: 'ASC' } });
+    return this.repo.find({ where: this.where(tenantId, productId, storeId), order: { seq: 'DESC' } });
+  }
+
+  /** Mouvements récents du tenant (tous produits), pour la timeline globale de stock. */
+  async recentMovements(
+    tenantId: string,
+    storeId?: string | null,
+  ): Promise<StockMovementEntity[]> {
+    const where: FindOptionsWhere<StockMovementEntity> = { tenantId };
+    if (storeId !== undefined) {
+      where.storeId = storeId === null ? IsNull() : storeId;
+    }
+    return this.repo.find({ where, order: { seq: 'DESC' }, take: 200 });
   }
 
   async getQuantity(tenantId: string, productId: string, storeId?: string | null): Promise<number> {

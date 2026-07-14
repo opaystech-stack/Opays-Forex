@@ -265,7 +265,9 @@ export const api = {
   dashboard: () => request<DashboardResponse>('/analytics/dashboard'),
   forecast: (days = 7) => request<ForecastResponse>(`/analytics/forecast?days=${days}`),
   products: () => request<ProductDto[]>('/products'),
-  createProduct: (body: { name: string; sellingPriceMinor: number; currency: string }) => request('/products', { method: 'POST', body: JSON.stringify(body) }),
+  createProduct: (body: { name: string; sellingPriceMinor: number; currency: string; sku?: string; barcode?: string; lowStockThreshold?: number; category?: string }) => request('/products', { method: 'POST', body: JSON.stringify(body) }),
+  updateProduct: (id: string, body: Partial<{ name: string; sellingPriceMinor: number; currency: string; sku?: string; barcode?: string; lowStockThreshold?: number; category?: string }>) => request(`/products/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
+  deleteProduct: (id: string) => request<void>(`/products/${id}`, { method: 'DELETE' }),
   assistantAsk: (question: string) => request<AssistantResponse>('/ai/assistant/ask', {
     method: 'POST',
     body: JSON.stringify({ question }),
@@ -274,8 +276,18 @@ export const api = {
     method: 'POST',
     body: JSON.stringify({ question }),
   }),
-  sales: () => request<Array<{ id: string; totalMinor: number; currency: string; createdAt: string }>>('/sales'),
+  sales: () => request<Array<{ id: string; totalMinor: number; currency: string; createdAt: string; customerId?: string | null }>>('/sales'),
+  createSale: (body: { lines: Array<{ productId: string; quantity: number; unitPriceMinor: number; lineDiscountMinor?: number }>; currency?: string; customerId?: string; storeId?: string; discountMinor?: number }) =>
+    request('/sales', { method: 'POST', body: JSON.stringify(body) }),
+  deleteSale: (id: string) => request<void>(`/sales/${id}`, { method: 'DELETE' }),
   customers: () => request<Array<{ id: string; name: string; phone: string; note?: string }>>('/customers'),
+  createCustomer: (body: { name: string; phone?: string; note?: string }) => request('/customers', { method: 'POST', body: JSON.stringify(body) }),
+  updateCustomer: (id: string, body: { name?: string; phone?: string; note?: string }) => request(`/customers/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
+  deleteCustomer: (id: string) => request<void>(`/customers/${id}`, { method: 'DELETE' }),
+  stockMovements: (productId?: string, storeId?: string) => request<Array<{ id: string; productId: string; type: string; quantity: number; unitCostMinor?: number | null; reason?: string | null; saleId?: string | null; createdAt: string }>>(`/stock/movements${productId ? `?productId=${productId}` : ''}${storeId ? `${productId ? '&' : '?'}storeId=${storeId}` : ''}`),
+  expenses: () => request<Array<{ id: string; storeId: string; amountMinor: number; currency: string; category: string; description?: string | null; createdAt: string }>>('/expenses'),
+  createExpense: (body: { storeId: string; amountMinor: number; currency: string; category: string; description?: string }) => request('/expenses', { method: 'POST', body: JSON.stringify(body) }),
+  validateExpense: (id: string) => request(`/expenses/${id}/validate`, { method: 'POST' }),
   // Développeurs : clés d'API & webhooks
   createApiKey: (name: string) =>
     request<CreateApiKeyResponse>('/api-keys', {

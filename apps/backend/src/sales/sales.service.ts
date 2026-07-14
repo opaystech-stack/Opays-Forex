@@ -122,4 +122,26 @@ export class SalesService {
     }
     return sale;
   }
+
+  /**
+   * Annule une vente : supprime la vente et annule les mouvements de stock OUT associés
+   * (les remet en stock via des mouvements IN de compensation).
+   */
+  async cancel(tenantId: string, id: string): Promise<void> {
+    const sale = await this.findOne(tenantId, id);
+    // Annule chaque ligne : un mouvement IN de compensation par produit.
+    const compensations = new Map<string, number>();
+    sale.lines.forEach((l) => {
+      compensations.set(l.productId, (compensations.get(l.productId) ?? 0) + l.quantity);
+    });
+    for (const [productId, qty] of compensations) {
+      await this.stock.recordMovement(tenantId, {
+        productId,
+        type: 'IN',
+        quantity: qty,
+        reason: `Annulation vente ${id}`,
+      });
+    }
+    await this.salesRepo.remove(sale);
+  }
 }

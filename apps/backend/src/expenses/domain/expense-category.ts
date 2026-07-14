@@ -17,6 +17,9 @@ export const EXPENSE_CATEGORIES = [
 
 export type ExpenseCategory = (typeof EXPENSE_CATEGORIES)[number];
 
+/** Devises admises pour une Depense (sous-ensemble des Currency supportées, R1.2). */
+export const EXPENSE_CURRENCIES = ['USD', 'CDF'] as const;
+
 /** Vrai si la valeur fournie appartient à l'ensemble fermé des Categorie_Depense. */
 export function isExpenseCategory(value: unknown): value is ExpenseCategory {
   return (

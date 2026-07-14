@@ -270,6 +270,12 @@ export const api = {
     method: 'POST',
     body: JSON.stringify({ question }),
   }),
+  semanticQuery: (question: string) => request<AssistantResponse>('/ai/semantic-query', {
+    method: 'POST',
+    body: JSON.stringify({ question }),
+  }),
+  sales: () => request<Array<{ id: string; totalMinor: number; currency: string; createdAt: string }>>('/sales'),
+  customers: () => request<Array<{ id: string; name: string; phone: string; note?: string }>>('/customers'),
   // Développeurs : clés d'API & webhooks
   createApiKey: (name: string) =>
     request<CreateApiKeyResponse>('/api-keys', {

@@ -8,6 +8,9 @@ export const metadata: Metadata = {
     'OpaysBiz : le SaaS de gestion commerciale offline-first et connecté à l\'IA pour les commerçants d\'Afrique. Parlez. Vendez. Gérez.',
 };
 
+// Toutes les pages utilisent 'use client' + localStorage → force le rendu dynamique.
+export const dynamic = 'force-dynamic';
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="fr">

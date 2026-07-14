@@ -24,6 +24,7 @@ import { InsuranceModule } from './insurance/insurance.module';
 import { InvoicesModule } from './invoices/invoices.module';
 import { MarketplaceModule } from './marketplace/marketplace.module';
 import { NotificationsModule } from './notifications/notifications.module';
+import { OipModule } from './oip/oip.module';
 import { OrderLinksModule } from './order-links/order-links.module';
 import { PlatformAdminModule } from './platform-admin/platform-admin.module';
 import { ProductsModule } from './products/products.module';
@@ -128,6 +129,7 @@ function buildTypeOrmOptions(): TypeOrmModuleOptions {
     InsuranceModule,
     ReferenceModule,
     NotificationsModule,
+    OipModule,
     AiModule,
     AnalyticsModule,
     AgentsModule,

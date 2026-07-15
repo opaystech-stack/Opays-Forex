@@ -1,6 +1,7 @@
 import {
   ConflictException,
   Injectable,
+  NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
@@ -16,6 +17,7 @@ import {
 } from '../common/auth/auth.constants';
 import { AuthUser, Role } from '../common/auth/roles.enum';
 import { LoginDto, RefreshDto, RegisterDto } from './dto/auth.dto';
+import { OnboardingDto } from './dto/onboarding.dto';
 import { TenantEntity } from './tenant.entity';
 import { UserEntity } from './user.entity';
 
@@ -134,5 +136,41 @@ export class AuthService {
       throw new UnauthorizedException('Utilisateur introuvable');
     }
     return this.toPublic(user);
+  }
+
+  /**
+   * Persiste les préférences d'onboarding (secteur + rôle) pour l'utilisateur courant.
+   * Met à jour le tenant (secteur) et l'utilisateur (rôle), puis renvoie un nouveau JWT
+   * reflétant le rôle choisi.
+   */
+  async saveOnboarding(
+    userId: string,
+    dto: OnboardingDto,
+  ): Promise<{ user: PublicUser; accessToken: string }> {
+    const user = await this.users.findOne({ where: { id: userId } });
+    if (!user) {
+      throw new NotFoundException('Utilisateur introuvable');
+    }
+
+    if (dto.role === Role.SUPER_ADMIN) {
+      throw new UnauthorizedException('Rôle interdit');
+    }
+
+    if (user.role !== dto.role) {
+      user.role = dto.role;
+      await this.users.save(user);
+    }
+
+    if (dto.sector) {
+      await this.dataSource
+        .createQueryBuilder()
+        .update(TenantEntity)
+        .set({ sector: dto.sector })
+        .where('id = :id', { id: user.tenantId })
+        .execute();
+    }
+
+    const accessToken = this.signAccess(user);
+    return { user: this.toPublic(user), accessToken };
   }
 }

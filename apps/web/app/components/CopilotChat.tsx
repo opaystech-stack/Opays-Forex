@@ -10,8 +10,11 @@ interface ChatMessage {
 
 /**
  * Chat Copilot — offcanvas coulissant à droite.
- * Le panneau est escamotable : un bouton flottant en bas à droite l'ouvre/ferme.
- * Le champ de saisie est toujours visible en bas du panneau, jamais masqué par le bouton de fermeture.
+ * - Desktop : panneau fixe w-96.
+ * - Mobile : plein écran (fixed inset-0) avec une zone de messages scrollable
+ *   et le champ de saisie toujours visible en bas (safe-area-inset-bottom).
+ *   Le clavier virtuel ne masque jamais le champ car le conteneur principal
+ *   est en flex-col et le champ est shrink-0.
  */
 export default function CopilotChat() {
   const [open, setOpen] = useState(false);
@@ -19,12 +22,20 @@ export default function CopilotChat() {
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (scrollRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
-  }, [messages]);
+  }, [messages, open]);
+
+  // Quand le panneau s'ouvre, focus le champ pour faire remonter le clavier.
+  useEffect(() => {
+    if (open) {
+      setTimeout(() => inputRef.current?.focus(), 100);
+    }
+  }, [open]);
 
   const send = async () => {
     if (!input.trim() || loading) return;
@@ -52,7 +63,7 @@ export default function CopilotChat() {
 
   return (
     <>
-      {/* Bouton flottant — positionné pour ne pas masquer le champ de saisie */}
+      {/* Bouton flottant */}
       <button
         onClick={() => setOpen(!open)}
         className="fixed bottom-6 right-6 z-50 w-14 h-14 rounded-full bg-opb-accent text-white shadow-xl flex items-center justify-center text-2xl hover:scale-105 transition-transform"
@@ -63,7 +74,7 @@ export default function CopilotChat() {
 
       {/* Offcanvas panneau */}
       {open && (
-        <div className="fixed top-0 right-0 h-screen w-96 max-w-full bg-white shadow-2xl z-40 flex flex-col">
+        <div className="fixed inset-0 md:inset-y-0 md:right-0 md:left-auto md:w-96 bg-white shadow-2xl z-40 flex flex-col">
           {/* Header */}
           <div className="h-16 flex items-center justify-between px-5 border-b border-gray-200 shrink-0">
             <div className="flex items-center gap-2">
@@ -78,8 +89,8 @@ export default function CopilotChat() {
             </button>
           </div>
 
-          {/* Messages — scrollable */}
-          <div ref={scrollRef} className="flex-1 overflow-y-auto p-4 space-y-3 bg-gray-50">
+          {/* Messages — scrollable, prend tout l'espace restant */}
+          <div ref={scrollRef} className="flex-1 overflow-y-auto p-4 space-y-3 bg-gray-50 min-h-0">
             {messages.length === 0 && (
               <div className="text-center text-gray-400 mt-8">
                 <p className="text-sm">Posez une question à votre Copilot IA.</p>
@@ -113,10 +124,11 @@ export default function CopilotChat() {
             )}
           </div>
 
-          {/* Champ de saisie — toujours visible en bas, jamais masqué */}
-          <div className="shrink-0 border-t border-gray-200 p-4 bg-white">
+          {/* Champ de saisie — toujours visible en bas, jamais masqué par le clavier */}
+          <div className="shrink-0 border-t border-gray-200 p-4 bg-white pb-[max(1rem,env(safe-area-inset-bottom))]">
             <div className="flex gap-2">
               <input
+                ref={inputRef}
                 type="text"
                 value={input}
                 onChange={(e) => setInput(e.target.value)}

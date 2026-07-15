@@ -6,6 +6,7 @@ import { AuthUser } from '../common/auth/roles.enum';
 import { AuthService } from './auth.service';
 import { GoogleAuthService } from './google-auth.service';
 import { LoginDto, RefreshDto, RegisterDto } from './dto/auth.dto';
+import { OnboardingDto } from './dto/onboarding.dto';
 
 @Controller('auth')
 export class AuthController {
@@ -37,6 +38,13 @@ export class AuthController {
   @Get('me')
   me(@CurrentUser() user: AuthUser) {
     return this.auth.me(user.sub);
+  }
+
+  /** Enregistre les préférences sectorielles et le rôle principal (onboarding QCM). */
+  @Post('onboarding')
+  @HttpCode(200)
+  async onboarding(@CurrentUser() user: AuthUser, @Body() dto: OnboardingDto) {
+    return this.auth.saveOnboarding(user.sub, dto);
   }
 
   /** Lance le flux OAuth Google (redirection). */

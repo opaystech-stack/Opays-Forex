@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { api, getToken } from '../../lib/api';
+import { api, getToken, setStoredUser, setToken } from '../../lib/api';
 
 type Step = 0 | 1 | 2 | 3;
 
@@ -22,7 +22,7 @@ const ROLES = [
   { value: 'GESTIONNAIRE', label: 'Gérant', desc: 'Gère le magasin au quotidien' },
   { value: 'CAISSIER', label: 'Caissier', desc: 'Encaisse les ventes et gère les clients' },
   { value: 'MAGASINIER', label: 'Magasinier', desc: 'Gère le stock et les mouvements' },
-  { value: 'LIVREUR', label: 'Livreur', desc: 'Livraisons et tournées' },
+  { value: 'LOGISTICIEN', label: 'Logisticien', desc: 'Ravitaillement, import et transit' },
   { value: 'COMPTABLE', label: 'Comptable', desc: 'Dépenses et rapports financiers' },
 ];
 
@@ -43,11 +43,17 @@ export default function OnboardingPage() {
     setLoading(true);
     setError('');
     try {
-      // TODO: POST /auth/onboarding avec { phone, sector, role }
-      // Pour l'instant, redirige vers le dashboard
+      const res = await api.saveOnboarding({ sector, role });
+      setToken(res.accessToken);
+      setStoredUser(res.user);
+      // Stocke le rôle en local pour l'accueil mobile persistant entre reloads.
+      if (typeof window !== 'undefined') {
+        window.localStorage.setItem('opb_onboarded_role', res.user.role);
+        window.localStorage.setItem('opb_onboarded_sector', sector);
+      }
       router.push('/dashboard');
-    } catch {
-      setError('Erreur lors de la finalisation. Réessayez.');
+    } catch (e) {
+      setError((e as Error).message || 'Erreur lors de la finalisation. Réessayez.');
     } finally {
       setLoading(false);
     }

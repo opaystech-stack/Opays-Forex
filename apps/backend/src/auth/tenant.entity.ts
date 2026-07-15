@@ -1,14 +1,17 @@
 import { Column, CreateDateColumn, Entity, PrimaryColumn } from 'typeorm';
 
-export type TenantSector =
-  | 'BOUTIQUE'
-  | 'RESTAURANT'
-  | 'PHARMACIE'
-  | 'QUINCAILLERIE'
-  | 'GROSSISTE'
-  | 'DETAILLANT'
-  | 'DEPOT'
-  | 'ALIMENTATION';
+export const TENANT_SECTORS = [
+  'BOUTIQUE',
+  'RESTAURANT',
+  'PHARMACIE',
+  'QUINCAILLERIE',
+  'GROSSISTE',
+  'DETAILLANT',
+  'DEPOT',
+  'ALIMENTATION',
+] as const;
+
+export type TenantSector = (typeof TENANT_SECTORS)[number];
 
 @Entity('tenants')
 export class TenantEntity {

@@ -8,6 +8,7 @@ import Modal from '../components/Modal';
 import ConfirmDialog from '../components/ConfirmDialog';
 import EmptyState from '../components/EmptyState';
 import { formatMoney } from '../../lib/api';
+import { bluetoothPrinter } from '../../lib/bluetooth-print';
 
 interface Sale {
   id: string;
@@ -86,6 +87,26 @@ export default function SalesPage() {
     }
   };
 
+  const printSale = async (sale: Sale) => {
+    try {
+      if (!bluetoothPrinter.isConnected()) {
+        await bluetoothPrinter.connect();
+      }
+      await bluetoothPrinter.printReceipt({
+        title: 'REÇU',
+        header: [
+          `OpaysBiz - ${sale.id.slice(0, 8)}`,
+          new Date(sale.createdAt).toLocaleString('fr-FR'),
+        ],
+        lines: [{ label: 'Vente', value: formatMoney(sale.totalMinor, sale.currency), bold: true }],
+        total: formatMoney(sale.totalMinor, sale.currency),
+        footer: ['Merci de votre confiance !'],
+      });
+    } catch (e) {
+      alert((e as Error).message);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -119,7 +140,15 @@ export default function SalesPage() {
                 <td className="px-4 py-3 text-sm text-right font-semibold text-opb-primary">{formatMoney(s.totalMinor, s.currency)}</td>
                 {canWrite && (
                   <td className="px-4 py-3 text-right">
-                    <button onClick={() => setToCancel(s)} className="px-3 py-1.5 rounded-lg text-sm text-red-600 bg-red-50 hover:bg-red-100">Annuler</button>
+                    <div className="flex gap-2 justify-end">
+                      <button onClick={() => printSale(s)} className="px-3 py-1.5 rounded-lg text-sm text-blue-600 bg-blue-50 hover:bg-blue-100">Imprimer 🖨️</button>
+                      <button onClick={() => setToCancel(s)} className="px-3 py-1.5 rounded-lg text-sm text-red-600 bg-red-50 hover:bg-red-100">Annuler</button>
+                    </div>
+                  </td>
+                )}
+                {!canWrite && (
+                  <td className="px-4 py-3 text-right">
+                    <button onClick={() => printSale(s)} className="px-3 py-1.5 rounded-lg text-sm text-blue-600 bg-blue-50 hover:bg-blue-100">Imprimer 🖨️</button>
                   </td>
                 )}
               </tr>

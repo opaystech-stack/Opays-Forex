@@ -417,7 +417,7 @@ L'onboarding remplace l'inscription classique par un **formulaire en 4 étapes**
 #### Étape 4 — Choix du rôle principal
 
 - **Écran** : liste des rôles avec une description métier en une phrase.
-- **Options** : Propriétaire, Gérant, Caissier, Magasinier, Livreur, Commercial, Comptable.
+- **Options** : Propriétaire, Gérant, Caissier, Magasinier, **Logisticien**, Comptable.
 - **Backend** : stocke `UserEntity.role`. Le premier utilisateur d'un tenant est toujours **PROPRIETAIRE** (même s'il choisit un autre rôle, il peut inviter ensuite des collaborateurs avec le rôle choisi).
 - **Impact UX** : définit l'écran d'accueil par défaut et les tuiles affichées.
 

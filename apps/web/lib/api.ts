@@ -262,6 +262,8 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(body),
     }),
+  saveOnboarding: (body: { sector: string; role: string; businessName?: string }) =>
+    request<LoginResponse>('/auth/onboarding', { method: 'POST', body: JSON.stringify(body) }),
   dashboard: () => request<DashboardResponse>('/analytics/dashboard'),
   forecast: (days = 7) => request<ForecastResponse>(`/analytics/forecast?days=${days}`),
   products: () => request<ProductDto[]>('/products'),

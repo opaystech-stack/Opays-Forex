@@ -4,11 +4,10 @@ export const TENANT_SECTORS = [
   'BOUTIQUE',
   'RESTAURANT',
   'PHARMACIE',
+  'EPICERIE',
   'QUINCAILLERIE',
+  'BAR',
   'GROSSISTE',
-  'DETAILLANT',
-  'DEPOT',
-  'ALIMENTATION',
 ] as const;
 
 export type TenantSector = (typeof TENANT_SECTORS)[number];

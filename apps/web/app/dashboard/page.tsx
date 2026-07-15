@@ -14,7 +14,7 @@ interface Dashboard {
 }
 
 type HomeRole = 'CAISSIER' | 'LOGISTICIEN' | 'COMPTABLE' | 'GESTIONNAIRE';
-type HomeSector = 'BOUTIQUE' | 'RESTAURANT' | 'PHARMACIE' | 'GENERIC';
+type HomeSector = 'BOUTIQUE' | 'RESTAURANT' | 'PHARMACIE' | 'EPICERIE' | 'QUINCAILLERIE' | 'BAR' | 'GROSSISTE' | 'GENERIC';
 
 interface QuickAction {
   label: string;
@@ -25,7 +25,7 @@ interface QuickAction {
 
 /**
  * Dictionnaire d'actions rapides adapté au couple (Rôle × Secteur).
- * Chaque commerce voit les libellés et icônes correspondant à son jargon métier.
+ * 7 secteurs physiques : Boutique, Restaurant, Pharmacie, Épicerie, Quincaillerie, Bar, Dépôt/Grossiste.
  */
 const QUICK_ACTIONS: Record<HomeRole, Record<HomeSector, QuickAction[]>> = {
   CAISSIER: {
@@ -46,6 +46,30 @@ const QUICK_ACTIONS: Record<HomeRole, Record<HomeSector, QuickAction[]>> = {
       { label: 'Scan Ordonnance', icon: '📋', href: '/sales', color: 'bg-amber-500' },
       { label: 'Scan Médicament', icon: '🔍', href: '/inventory', color: 'bg-blue-500' },
       { label: 'Liste Patients', icon: '👥', href: '/customers', color: 'bg-purple-500' },
+    ],
+    EPICERIE: [
+      { label: 'Nouvelle Vente', icon: '🛒', href: '/sales', color: 'bg-emerald-500' },
+      { label: 'Scan Article', icon: '🔍', href: '/inventory', color: 'bg-amber-500' },
+      { label: 'Péremption Proche', icon: '⏳', href: '/inventory', color: 'bg-blue-500' },
+      { label: 'Liste Clients', icon: '👥', href: '/customers', color: 'bg-purple-500' },
+    ],
+    QUINCAILLERIE: [
+      { label: 'Nouvelle Vente', icon: '🛒', href: '/sales', color: 'bg-emerald-500' },
+      { label: 'Scan Article', icon: '🔍', href: '/inventory', color: 'bg-amber-500' },
+      { label: 'Mesure & Découpe', icon: '📐', href: '/sales', color: 'bg-blue-500' },
+      { label: 'Liste Clients', icon: '👥', href: '/customers', color: 'bg-purple-500' },
+    ],
+    BAR: [
+      { label: '🍻 Nouvelle Vente / Table', icon: '🍻', href: '/sales', color: 'bg-emerald-500' },
+      { label: '🍾 Consignes & Vides', icon: '🍾', href: '/inventory', color: 'bg-amber-500' },
+      { label: '📦 Entrée Boissons', icon: '📦', href: '/logistics', color: 'bg-blue-500' },
+      { label: '📊 Clôture de Caisse', icon: '📊', href: '/reports', color: 'bg-purple-500' },
+    ],
+    GROSSISTE: [
+      { label: '📦 Vente en Gros', icon: '📦', href: '/sales', color: 'bg-emerald-500' },
+      { label: '🚛 Gérer Chargement', icon: '🚛', href: '/logistics', color: 'bg-blue-500' },
+      { label: '👥 Comptes Détaillants', icon: '👥', href: '/customers', color: 'bg-amber-500' },
+      { label: '⚠️ Alerte Ravitaillement', icon: '⚠️', href: '/reports', color: 'bg-red-500' },
     ],
     GENERIC: [
       { label: 'Nouvelle Vente', icon: '🛒', href: '/sales', color: 'bg-emerald-500' },
@@ -73,6 +97,30 @@ const QUICK_ACTIONS: Record<HomeRole, Record<HomeSector, QuickAction[]>> = {
       { label: 'Scan Code-barres Ordonnance', icon: '🔍', href: '/inventory', color: 'bg-blue-500' },
       { label: 'Alertes Rupture', icon: '⚠️', href: '/reports', color: 'bg-red-500' },
     ],
+    EPICERIE: [
+      { label: 'Réception Marchandise', icon: '📦', href: '/logistics', color: 'bg-emerald-500' },
+      { label: 'Péremption DLC', icon: '⏳', href: '/inventory', color: 'bg-amber-500' },
+      { label: 'Scan Palette', icon: '🔍', href: '/inventory', color: 'bg-blue-500' },
+      { label: 'Alertes Rupture', icon: '⚠️', href: '/reports', color: 'bg-red-500' },
+    ],
+    QUINCAILLERIE: [
+      { label: 'Réception Marchandise', icon: '📦', href: '/logistics', color: 'bg-emerald-500' },
+      { label: 'Gestion Fournisseur', icon: '🚚', href: '/logistics', color: 'bg-blue-500' },
+      { label: 'Scan Article Lourd', icon: '🔍', href: '/inventory', color: 'bg-amber-500' },
+      { label: 'Alertes Rupture', icon: '⚠️', href: '/reports', color: 'bg-red-500' },
+    ],
+    BAR: [
+      { label: 'Entrée Boissons', icon: '📦', href: '/logistics', color: 'bg-emerald-500' },
+      { label: 'Consignes & Vides', icon: '🍾', href: '/inventory', color: 'bg-amber-500' },
+      { label: 'Gestion Fournisseur', icon: '🚚', href: '/logistics', color: 'bg-blue-500' },
+      { label: 'Alertes Rupture', icon: '⚠️', href: '/reports', color: 'bg-red-500' },
+    ],
+    GROSSISTE: [
+      { label: '🚛 Gérer Chargement', icon: '🚛', href: '/logistics', color: 'bg-emerald-500' },
+      { label: '📦 Réception Gros', icon: '📦', href: '/logistics', color: 'bg-blue-500' },
+      { label: '👥 Comptes Détaillants', icon: '👥', href: '/customers', color: 'bg-amber-500' },
+      { label: '⚠️ Alerte Ravitaillement', icon: '⚠️', href: '/reports', color: 'bg-red-500' },
+    ],
     GENERIC: [
       { label: 'Entrée de Stock', icon: '📦', href: '/logistics', color: 'bg-emerald-500' },
       { label: 'Suivi Import & Transit', icon: '✈️', href: '/logistics', color: 'bg-blue-500' },
@@ -97,6 +145,30 @@ const QUICK_ACTIONS: Record<HomeRole, Record<HomeSector, QuickAction[]>> = {
       { label: 'Clôture de Caisse', icon: '💰', href: '/reports', color: 'bg-emerald-500' },
       { label: 'Enregistrer Dépense', icon: '💸', href: '/expenses', color: 'bg-amber-500' },
       { label: 'Trésorerie', icon: '📊', href: '/reports', color: 'bg-blue-500' },
+      { label: 'Export Rapports', icon: '📄', href: '/reports', color: 'bg-purple-500' },
+    ],
+    EPICERIE: [
+      { label: 'Clôture de Caisse', icon: '💰', href: '/reports', color: 'bg-emerald-500' },
+      { label: 'Enregistrer Dépense', icon: '💸', href: '/expenses', color: 'bg-amber-500' },
+      { label: 'Péremptions & Pertes', icon: '📊', href: '/reports', color: 'bg-blue-500' },
+      { label: 'Export Rapports', icon: '📄', href: '/reports', color: 'bg-purple-500' },
+    ],
+    QUINCAILLERIE: [
+      { label: 'Clôture de Caisse', icon: '💰', href: '/reports', color: 'bg-emerald-500' },
+      { label: 'Enregistrer Dépense', icon: '💸', href: '/expenses', color: 'bg-amber-500' },
+      { label: 'Trésorerie', icon: '📊', href: '/reports', color: 'bg-blue-500' },
+      { label: 'Export Rapports', icon: '📄', href: '/reports', color: 'bg-purple-500' },
+    ],
+    BAR: [
+      { label: 'Clôture de Caisse', icon: '💰', href: '/reports', color: 'bg-emerald-500' },
+      { label: 'Enregistrer Dépense', icon: '💸', href: '/expenses', color: 'bg-amber-500' },
+      { label: 'Consignes & Vides', icon: '🍾', href: '/reports', color: 'bg-blue-500' },
+      { label: 'Export Rapports', icon: '📄', href: '/reports', color: 'bg-purple-500' },
+    ],
+    GROSSISTE: [
+      { label: 'Clôture de Caisse', icon: '💰', href: '/reports', color: 'bg-emerald-500' },
+      { label: 'Enregistrer Dépense', icon: '💸', href: '/expenses', color: 'bg-amber-500' },
+      { label: 'Créances Détaillants', icon: '📊', href: '/reports', color: 'bg-blue-500' },
       { label: 'Export Rapports', icon: '📄', href: '/reports', color: 'bg-purple-500' },
     ],
     GENERIC: [
@@ -125,6 +197,30 @@ const QUICK_ACTIONS: Record<HomeRole, Record<HomeSector, QuickAction[]>> = {
       { label: 'Paramètres Officine', icon: '⚙️', href: '/settings', color: 'bg-amber-500' },
       { label: 'Gouvernance IA', icon: '🤖', href: '/assistant', color: 'bg-purple-500' },
     ],
+    EPICERIE: [
+      { label: 'Rapport de Ventes', icon: '📈', href: '/reports', color: 'bg-emerald-500' },
+      { label: 'Gestion de Stock', icon: '📦', href: '/inventory', color: 'bg-blue-500' },
+      { label: 'Paramètres Épicerie', icon: '⚙️', href: '/settings', color: 'bg-amber-500' },
+      { label: 'Gouvernance IA', icon: '🤖', href: '/assistant', color: 'bg-purple-500' },
+    ],
+    QUINCAILLERIE: [
+      { label: 'Rapport de Ventes', icon: '📈', href: '/reports', color: 'bg-emerald-500' },
+      { label: 'Gestion de Stock', icon: '📦', href: '/inventory', color: 'bg-blue-500' },
+      { label: 'Paramètres Magasin', icon: '⚙️', href: '/settings', color: 'bg-amber-500' },
+      { label: 'Gouvernance IA', icon: '🤖', href: '/assistant', color: 'bg-purple-500' },
+    ],
+    BAR: [
+      { label: 'Rapport de Ventes', icon: '📈', href: '/reports', color: 'bg-emerald-500' },
+      { label: 'Gestion Boissons', icon: '📦', href: '/inventory', color: 'bg-blue-500' },
+      { label: 'Paramètres Bar', icon: '⚙️', href: '/settings', color: 'bg-amber-500' },
+      { label: 'Gouvernance IA', icon: '🤖', href: '/assistant', color: 'bg-purple-500' },
+    ],
+    GROSSISTE: [
+      { label: 'Rapport de Ventes', icon: '📈', href: '/reports', color: 'bg-emerald-500' },
+      { label: 'Gestion Stock Gros', icon: '📦', href: '/inventory', color: 'bg-blue-500' },
+      { label: 'Paramètres Dépôt', icon: '⚙️', href: '/settings', color: 'bg-amber-500' },
+      { label: 'Gouvernance IA', icon: '🤖', href: '/assistant', color: 'bg-purple-500' },
+    ],
     GENERIC: [
       { label: 'Rapport de Ventes', icon: '📈', href: '/reports', color: 'bg-emerald-500' },
       { label: 'Gestion de Stock', icon: '📦', href: '/inventory', color: 'bg-blue-500' },
@@ -134,13 +230,22 @@ const QUICK_ACTIONS: Record<HomeRole, Record<HomeSector, QuickAction[]>> = {
   },
 };
 
+const TENANT_SECTORS = [
+  'BOUTIQUE',
+  'RESTAURANT',
+  'PHARMACIE',
+  'EPICERIE',
+  'QUINCAILLERIE',
+  'BAR',
+  'GROSSISTE',
+  'GENERIC',
+];
+
 function getRoleActions(role: string, sector: string): QuickAction[] {
   const r = (role as HomeRole) ?? 'GESTIONNAIRE';
   const s = (TENANT_SECTORS.includes(sector as HomeSector) ? sector : 'GENERIC') as HomeSector;
   return QUICK_ACTIONS[r]?.[s] ?? QUICK_ACTIONS.GESTIONNAIRE.GENERIC;
 }
-
-const TENANT_SECTORS = ['BOUTIQUE', 'RESTAURANT', 'PHARMACIE', 'GENERIC'];
 
 export default function DashboardPage() {
   const router = useRouter();
@@ -148,11 +253,13 @@ export default function DashboardPage() {
   const [data, setData] = useState<Dashboard | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [printerConnected, setPrinterConnected] = useState(false);
-  const [sector, setSector] = useState('GENERIC');
+  const [sector, setSector] = useState<HomeSector>('GENERIC');
 
   useEffect(() => {
     if (!getToken()) { router.replace('/login'); return; }
-    const storedSector = typeof window !== 'undefined' ? window.localStorage.getItem('opb_onboarded_sector') ?? 'GENERIC' : 'GENERIC';
+    const storedSector = typeof window !== 'undefined'
+      ? (window.localStorage.getItem('opb_onboarded_sector') as HomeSector) ?? 'GENERIC'
+      : 'GENERIC';
     setSector(storedSector);
     api.dashboard().then(setData).catch((e) => {
       const status = (e as { status?: number }).status;

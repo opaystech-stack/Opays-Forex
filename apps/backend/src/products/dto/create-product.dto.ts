@@ -44,4 +44,23 @@ export class CreateProductDto {
   @IsInt()
   @Min(0)
   lowStockThreshold?: number;
+
+  @IsOptional()
+  @IsIn(['GROS', 'DETAIL', 'MIXTE'])
+  sellingMode?: 'GROS' | 'DETAIL' | 'MIXTE';
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(50)
+  wholesaleUnit?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(50)
+  retailUnit?: string;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  conversionFactor?: number;
 }

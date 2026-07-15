@@ -10,11 +10,10 @@ const SECTORS = [
   { value: 'BOUTIQUE', label: 'Boutique', icon: '🏪' },
   { value: 'RESTAURANT', label: 'Restaurant', icon: '🍽️' },
   { value: 'PHARMACIE', label: 'Pharmacie', icon: '💊' },
+  { value: 'EPICERIE', label: 'Épicerie', icon: '🥖' },
   { value: 'QUINCAILLERIE', label: 'Quincaillerie', icon: '🔧' },
-  { value: 'GROSSISTE', label: 'Grossiste', icon: '📦' },
-  { value: 'DETAILLANT', label: 'Détaillant', icon: '🛍️' },
-  { value: 'DEPOT', label: 'Dépôt', icon: '🏭' },
-  { value: 'ALIMENTATION', label: 'Alimentation', icon: '🥖' },
+  { value: 'BAR', label: 'Bar', icon: '🍻' },
+  { value: 'GROSSISTE', label: 'Dépôt / Grossiste', icon: '📦' },
 ];
 
 const ROLES = [

@@ -1,4 +1,8 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { randomUUID } from 'node:crypto';
 import { EntityManager, FindOptionsWhere, IsNull, Repository } from 'typeorm';
@@ -32,6 +36,13 @@ export interface RecordMovementTxParams {
   unitCostMinor?: number | null;
   reason?: string | null;
   saleId?: string | null;
+}
+
+export interface BulkBreakResult {
+  /** Nombre d'unités de gros consommées pour le déconditionnement. */
+  wholesaleUnitsConsumed: number;
+  /** Nombre d'unités de détail produites par le déconditionnement. */
+  retailUnitsAdded: number;
 }
 
 @Injectable()
@@ -222,5 +233,79 @@ export class StockService {
       reason: 'Vente',
       saleId,
     });
+  }
+
+  /**
+   * Déconditionnement automatique (bulk-break) pour les produits en mode MIXTE/GROS.
+   *
+   * Logique :
+   *  1. Si le stock de détail est suffisant, ne fait rien (wholesaleUnitsConsumed = 0).
+   *  2. Sinon, calcule le manque en détail et le nombre d'unités de gros nécessaires
+   *     pour le combler (arrondi supérieur à l'unité de gros).
+   *  3. Vérifie que le stock de gros le permet.
+   *  4. Enregistre en transaction :
+   *     - OUT gros : -N unités de gros ;
+   *     - IN détail : +N * conversionFactor unités de détail.
+   *  5. Retourne le nombre d'unités de gros consommées et de détail produites.
+   *
+   * Utilisé par SalesService avant de décrémenter le stock de détail.
+   */
+  async autoBulkBreak(
+    manager: EntityManager,
+    tenantId: string,
+    product: ProductEntity,
+    requestedRetailQty: number,
+    storeId?: string | null,
+  ): Promise<BulkBreakResult> {
+    const conversionFactor = product.conversionFactor ?? 0;
+    if (!conversionFactor || conversionFactor <= 0) {
+      return { wholesaleUnitsConsumed: 0, retailUnitsAdded: 0 };
+    }
+
+    const availableRetail = await this.getQuantityTx(manager, tenantId, product.id, storeId);
+    if (availableRetail >= requestedRetailQty) {
+      return { wholesaleUnitsConsumed: 0, retailUnitsAdded: 0 };
+    }
+
+    const missingRetail = requestedRetailQty - availableRetail;
+    const wholesaleUnitsNeeded = Math.ceil(missingRetail / conversionFactor);
+
+    const availableWholesale = await this.getQuantityTx(
+      manager,
+      tenantId,
+      `${product.id}:wholesale`,
+      storeId,
+    );
+
+    if (availableWholesale < wholesaleUnitsNeeded) {
+      throw new BadRequestException(
+        `Stock gros insuffisant pour le déconditionnement de ${product.name}: ` +
+          `disponible ${availableWholesale} ${product.wholesaleUnit ?? 'gros'}, ` +
+          `demandé ${wholesaleUnitsNeeded}`,
+      );
+    }
+
+    const retailUnitsAdded = wholesaleUnitsNeeded * conversionFactor;
+
+    await this.recordMovementTx(manager, {
+      tenantId,
+      productId: `${product.id}:wholesale`,
+      storeId,
+      type: 'OUT',
+      quantity: wholesaleUnitsNeeded,
+      reason: `Déconditionnement automatique pour vente ${product.name}`,
+    });
+
+    await this.recordMovementTx(manager, {
+      tenantId,
+      productId: product.id,
+      storeId,
+      type: 'IN',
+      quantity: retailUnitsAdded,
+      unitCostMinor: 0,
+      reason: `Déconditionnement automatique ${product.wholesaleUnit ?? 'gros'} → ${product.retailUnit ?? 'détail'}`,
+    });
+
+    return { wholesaleUnitsConsumed: wholesaleUnitsNeeded, retailUnitsAdded };
   }
 }

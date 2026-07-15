@@ -60,6 +60,14 @@ export class SalesService {
       for (const l of computed.lines) {
         requested.set(l.productId, (requested.get(l.productId) ?? 0) + l.quantity);
       }
+      // 3. Déconditionnement automatique pour les produits MIXTE/GROS avant la sortie de stock.
+      for (const [productId, qty] of requested) {
+        const product = byId.get(productId);
+        if (product && (product.sellingMode === 'MIXTE' || product.sellingMode === 'DETAIL')) {
+          await this.stock.autoBulkBreak(manager, tenantId, product, qty, storeId ?? undefined);
+        }
+      }
+
       for (const [productId, qty] of requested) {
         const available = await this.stock.getQuantityTx(
           manager,

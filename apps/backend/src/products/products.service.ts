@@ -35,6 +35,10 @@ export class ProductsService {
       currency: dto.currency ?? 'USD',
       barcode: dto.barcode ?? null,
       lowStockThreshold: dto.lowStockThreshold ?? 0,
+      sellingMode: dto.sellingMode ?? 'DETAIL',
+      wholesaleUnit: dto.wholesaleUnit ?? null,
+      retailUnit: dto.retailUnit ?? null,
+      conversionFactor: dto.conversionFactor ?? 1,
     });
     return this.repo.save(entity);
   }

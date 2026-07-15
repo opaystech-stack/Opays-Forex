@@ -1,14 +1,11 @@
 /**
- * Profils sectoriels OpaysBiz — logique d'adaptation sémantique ADR-012 (Phase 2).
+ * Profils sectoriels OpaysBiz — 7 secteurs physiques + adaptation sémantique ADR-012.
  *
- * Chaque profil pilote définit :
- *  - un dictionnaire de synonymes (le Copilot IA/OIP comprend le jargon métier) ;
+ * Chaque profil pilote :
+ *  - un dictionnaire de synonymes (Copilot IA/OIP) ;
  *  - les entités activées/masquées ;
  *  - les champs spécifiques au métier ;
  *  - les feature flags suggérés par défaut.
- *
- * Pour l'instant on livre 3 profils pilotes : BOUTIQUE, RESTAURANT, PHARMACIE.
- * Les 5 autres profils héritent du dictionnaire générique et pourront être affinés plus tard.
  */
 
 import { TenantSector } from '../../auth/tenant.entity';
@@ -16,17 +13,14 @@ import { TenantSector } from '../../auth/tenant.entity';
 export interface SectorProfile {
   sector: TenantSector;
   displayName: string;
-  /** Synonymes entre le langage naturel utilisateur et les entités OIP. */
   dictionary: Record<string, string>;
-  /** Entités du manifeste générique visibles pour ce profil. */
   enabledEntities: string[];
-  /** Entités du manifeste générique masquées pour ce profil. */
   hiddenEntities: string[];
-  /** Champs métier ajoutés aux entités existantes (clé = entity.field). */
   extraFields: Array<{ entity: string; field: string; type: string; label: string }>;
-  /** Feature flags suggérés par défaut pour ce métier. */
   defaultFeatures: string[];
 }
+
+const BASE_ENTITIES = ['customer', 'product', 'sale', 'invoice', 'stock', 'supplier', 'expense'];
 
 const BOUTIQUE: SectorProfile = {
   sector: 'BOUTIQUE',
@@ -42,7 +36,7 @@ const BOUTIQUE: SectorProfile = {
     dette: 'customer.debt',
     paiement: 'payment',
   },
-  enabledEntities: ['customer', 'product', 'sale', 'invoice', 'stock', 'supplier', 'expense'],
+  enabledEntities: BASE_ENTITIES,
   hiddenEntities: [],
   extraFields: [
     { entity: 'product', field: 'barcode', type: 'string', label: 'Code-barres' },
@@ -67,7 +61,7 @@ const RESTAURANT: SectorProfile = {
     fournisseur: 'supplier',
     depense: 'expense',
   },
-  enabledEntities: ['customer', 'product', 'sale', 'invoice', 'stock', 'supplier', 'expense'],
+  enabledEntities: BASE_ENTITIES,
   hiddenEntities: [],
   extraFields: [
     { entity: 'sale', field: 'tableId', type: 'string', label: 'Table' },
@@ -101,38 +95,115 @@ const PHARMACIE: SectorProfile = {
   defaultFeatures: ['barcode_scanner', 'stock_replenishment'],
 };
 
-const GENERIC: SectorProfile = {
-  sector: 'GROSSISTE',
-  displayName: 'Grossiste',
+const EPICERIE: SectorProfile = {
+  sector: 'EPICERIE',
+  displayName: 'Épicerie',
   dictionary: {
     client: 'customer',
     produit: 'product',
+    article: 'product',
     vente: 'sale',
     facture: 'invoice',
     stock: 'stock',
     fournisseur: 'supplier',
     depense: 'expense',
   },
-  enabledEntities: ['customer', 'product', 'sale', 'invoice', 'stock', 'supplier', 'expense'],
+  enabledEntities: BASE_ENTITIES,
   hiddenEntities: [],
-  extraFields: [],
-  defaultFeatures: ['stock_replenishment'],
+  extraFields: [
+    { entity: 'product', field: 'barcode', type: 'string', label: 'Code-barres' },
+    { entity: 'product', field: 'expiryDate', type: 'date', label: 'DLC' },
+  ],
+  defaultFeatures: ['barcode_scanner', 'stock_replenishment'],
+};
+
+const QUINCAILLERIE: SectorProfile = {
+  sector: 'QUINCAILLERIE',
+  displayName: 'Quincaillerie',
+  dictionary: {
+    client: 'customer',
+    produit: 'product',
+    materiau: 'product',
+    vente: 'sale',
+    facture: 'invoice',
+    stock: 'stock',
+    fournisseur: 'supplier',
+    depense: 'expense',
+  },
+  enabledEntities: BASE_ENTITIES,
+  hiddenEntities: [],
+  extraFields: [
+    { entity: 'product', field: 'barcode', type: 'string', label: 'Code-barres' },
+    { entity: 'product', field: 'unit', type: 'string', label: 'Unité (mètre, kg…)' },
+  ],
+  defaultFeatures: ['barcode_scanner', 'physical_printing'],
+};
+
+const BAR: SectorProfile = {
+  sector: 'BAR',
+  displayName: 'Bar',
+  dictionary: {
+    client: 'customer',
+    table: 'sale.tableId',
+    consigne: 'deposit',
+    vide: 'returnable',
+    boisson: 'product',
+    bouteille: 'product',
+    addition: 'invoice',
+    serveur: 'user.cashier',
+    stock: 'stock',
+    fournisseur: 'supplier',
+  },
+  enabledEntities: BASE_ENTITIES,
+  hiddenEntities: [],
+  extraFields: [
+    { entity: 'sale', field: 'tableId', type: 'string', label: 'Table' },
+    { entity: 'product', field: 'depositAmountMinor', type: 'integer', label: 'Montant consigne (unité mineure)' },
+    { entity: 'product', field: 'returnable', type: 'boolean', label: 'Consigné / consigne' },
+  ],
+  defaultFeatures: ['barcode_scanner', 'physical_printing'],
+};
+
+const GROSSISTE: SectorProfile = {
+  sector: 'GROSSISTE',
+  displayName: 'Dépôt / Grossiste',
+  dictionary: {
+    detaillant: 'customer',
+    client: 'customer',
+    produit: 'product',
+    carton: 'product.wholesaleUnit',
+    bouteille: 'product.retailUnit',
+    vente: 'sale',
+    vente_gros: 'sale.wholesale',
+    facture: 'invoice',
+    stock: 'stock',
+    fournisseur: 'supplier',
+    chargement: 'stock.loading',
+    depense: 'expense',
+  },
+  enabledEntities: BASE_ENTITIES,
+  hiddenEntities: [],
+  extraFields: [
+    { entity: 'product', field: 'wholesaleUnit', type: 'string', label: 'Unité de gros (Carton, Sac)' },
+    { entity: 'product', field: 'retailUnit', type: 'string', label: 'Unité de détail (Bouteille, Sachet)' },
+    { entity: 'product', field: 'conversionFactor', type: 'integer', label: 'Facteur de conversion (gros → détail)' },
+    { entity: 'product', field: 'sellingMode', type: 'enum', label: 'Mode de vente (GROS, DETAIL, MIXTE)' },
+  ],
+  defaultFeatures: ['barcode_scanner', 'stock_replenishment'],
 };
 
 const PROFILES: Record<TenantSector, SectorProfile> = {
   BOUTIQUE,
   RESTAURANT,
   PHARMACIE,
-  QUINCAILLERIE: GENERIC,
-  GROSSISTE: { ...GENERIC, sector: 'GROSSISTE', displayName: 'Grossiste' },
-  DETAILLANT: { ...GENERIC, sector: 'DETAILLANT', displayName: 'Détaillant' },
-  DEPOT: { ...GENERIC, sector: 'DEPOT', displayName: 'Dépôt' },
-  ALIMENTATION: { ...GENERIC, sector: 'ALIMENTATION', displayName: 'Alimentation' },
+  EPICERIE,
+  QUINCAILLERIE,
+  BAR,
+  GROSSISTE,
 };
 
 export function getSectorProfile(sector?: TenantSector): SectorProfile {
   if (!sector) {
-    // Tenant non profilé : manifeste générique, aucune entité masquée.
     return {
       sector: 'BOUTIQUE',
       displayName: 'Générique',
@@ -147,6 +218,6 @@ export function getSectorProfile(sector?: TenantSector): SectorProfile {
 }
 
 export function isEntityEnabled(profile: SectorProfile, entity: string): boolean {
-  if (profile.enabledEntities.length === 0) return true; // mode générique
+  if (profile.enabledEntities.length === 0) return true;
   return profile.enabledEntities.indexOf(entity) !== -1;
 }

@@ -25,6 +25,8 @@ const NAV_SECTIONS = [
       { href: '/inventory', label: 'Inventaire', icon: '📦' },
       { href: '/expenses', label: 'Dépenses', icon: '💰' },
       { href: '/reports', label: 'Rapports', icon: '📈' },
+      { href: '/logistics', label: 'Logistique', icon: '🚚' },
+      { href: '/team', label: 'Équipe', icon: '👥' },
     ],
   },
   {

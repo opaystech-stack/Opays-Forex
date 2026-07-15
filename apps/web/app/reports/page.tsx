@@ -15,7 +15,7 @@ const CATEGORY_LABELS: Record<string, string> = {
 
 export default function ReportsPage() {
   const router = useRouter();
-  const { hasFeature } = usePermissions();
+  const { hasFeature, role, can } = usePermissions();
   const [sales, setSales] = useState<Sale[]>([]);
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
@@ -23,6 +23,11 @@ export default function ReportsPage() {
 
   useEffect(() => {
     if (!getToken()) { router.replace('/login'); return; }
+    // Simulation RBAC : Trésorerie/Rapports réservés aux rôles financiers.
+    if (!can('PROPRIETAIRE', 'GESTIONNAIRE', 'COMPTABLE')) {
+      router.replace('/dashboard');
+      return;
+    }
     Promise.all([
       api.sales().catch(() => [] as Sale[]),
       api.expenses().catch(() => [] as Expense[]),
@@ -30,7 +35,7 @@ export default function ReportsPage() {
     ]).then(([s, e, p]) => {
       setSales(s); setExpenses(e); setProducts(p);
     }).finally(() => setLoading(false));
-  }, [router]);
+  }, [router, can]);
 
   const currency = sales[0]?.currency ?? expenses[0]?.currency ?? 'USD';
   const caTotal = sales.reduce((sum, s) => sum + s.totalMinor, 0);
@@ -51,7 +56,10 @@ export default function ReportsPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold text-opb-primary">Rapports</h1>
+      <div className="flex items-center justify-between">
+        <h1 className="text-2xl font-bold text-opb-primary">Rapports</h1>
+        <p className="text-xs text-gray-400 uppercase tracking-wider">Rôle simulé : {role}</p>
+      </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div className="bg-white rounded-xl p-5 shadow-sm border border-gray-100">

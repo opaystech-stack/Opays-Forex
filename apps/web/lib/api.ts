@@ -290,6 +290,20 @@ export const api = {
   expenses: () => request<Array<{ id: string; storeId: string; amountMinor: number; currency: string; category: string; description?: string | null; createdAt: string }>>('/expenses'),
   createExpense: (body: { storeId: string; amountMinor: number; currency: string; category: string; description?: string }) => request('/expenses', { method: 'POST', body: JSON.stringify(body) }),
   validateExpense: (id: string) => request(`/expenses/${id}/validate`, { method: 'POST' }),
+  // Équipe / RH
+  team: () => request<Array<{ id: string; name: string; phone: string; role: string; isActive: boolean; createdAt: string }>>('/team'),
+  inviteTeamMember: (body: { name: string; phone: string; role: string }) => request('/team/invite', { method: 'POST', body: JSON.stringify(body) }),
+  updateTeamMember: (id: string, body: { name?: string; role?: string; isActive?: boolean }) => request(`/team/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
+  removeTeamMember: (id: string) => request<void>(`/team/${id}`, { method: 'DELETE' }),
+  // Transferts de stock inter-boutiques
+  transfers: () => request<Array<{ id: string; productId: string; fromStoreId: string; toStoreId: string; quantity: number; status: string; unitCostMinor?: number | null; createdAt: string }>>('/transfers'),
+  createTransfer: (body: { productId: string; fromStoreId: string; toStoreId: string; quantity: number }) => request<{ id: string; status: string }>('/transfers', { method: 'POST', body: JSON.stringify(body) }),
+  shipTransfer: (id: string) => request<{ id: string; status: string }>(`/transfers/${id}/ship`, { method: 'POST' }),
+  receiveTransfer: (id: string) => request<{ id: string; status: string }>(`/transfers/${id}/receive`, { method: 'POST' }),
+  cancelTransfer: (id: string) => request<{ id: string; status: string }>(`/transfers/${id}/cancel`, { method: 'POST' }),
+  // Boutiques
+  stores: () => request<Array<{ id: string; name: string; location?: string | null; createdAt: string }>>('/stores'),
+  createStore: (body: { name: string; location?: string }) => request('/stores', { method: 'POST', body: JSON.stringify(body) }),
   createInvoice: (body: { saleId: string }) => request<{ id: string; number: string; saleId: string; totalMinor: number; currency: string; customerId?: string | null }>('/invoices', { method: 'POST', body: JSON.stringify(body) }),
   downloadInvoicePdf: (id: string) => fetch(`${BASE_URL}/invoices/${id}/pdf`, {
     headers: { Authorization: `Bearer ${getToken() ?? ''}` },

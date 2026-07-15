@@ -37,6 +37,7 @@ import { StoresModule } from './stores/stores.module';
 import { SubscriptionsModule } from './subscriptions/subscriptions.module';
 import { FeatureGuard } from './subscriptions/feature.guard';
 import { SyncModule } from './sync/sync.module';
+import { TeamModule } from './team/team.module';
 import { TransfersModule } from './transfers/transfers.module';
 import { WebhooksModule } from './webhooks/webhooks.module';
 import { WhatsAppModule } from './whatsapp/whatsapp.module';
@@ -124,6 +125,7 @@ function buildTypeOrmOptions(): TypeOrmModuleOptions {
     SyncModule,
     StoresModule,
     TransfersModule,
+    TeamModule,
     EmployeesModule,
     CreditsModule,
     CreditScoringModule,

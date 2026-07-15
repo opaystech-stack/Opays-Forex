@@ -103,7 +103,10 @@ export class StockService {
   }
 
   async getQuantity(tenantId: string, productId: string, storeId?: string | null): Promise<number> {
-    const rows = await this.getMovements(tenantId, productId, storeId);
+    const rows = await this.repo.find({
+      where: this.where(tenantId, productId, storeId),
+      order: { seq: 'ASC' },
+    });
     return currentQuantity(this.toDomain(rows));
   }
 
@@ -113,7 +116,10 @@ export class StockService {
     method: ValuationMethod = 'cmup',
     storeId?: string | null,
   ): Promise<StockSummary> {
-    const rows = await this.getMovements(tenantId, productId, storeId);
+    const rows = await this.repo.find({
+      where: this.where(tenantId, productId, storeId),
+      order: { seq: 'ASC' },
+    });
     const v = valuate(this.toDomain(rows), method);
     return {
       productId,

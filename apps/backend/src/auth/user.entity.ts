@@ -36,6 +36,9 @@ export class UserEntity {
   @Column('varchar')
   role: Role;
 
+  @Column({ type: 'boolean', default: true })
+  isActive: boolean;
+
   @CreateDateColumn()
   createdAt: Date;
 

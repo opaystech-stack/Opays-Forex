@@ -280,7 +280,7 @@ export const api = {
   }),
   sales: () => request<Array<{ id: string; totalMinor: number; currency: string; createdAt: string; customerId?: string | null }>>('/sales'),
   createSale: (body: { lines: Array<{ productId: string; quantity: number; unitPriceMinor: number; lineDiscountMinor?: number }>; currency?: string; customerId?: string; storeId?: string; discountMinor?: number }) =>
-    request('/sales', { method: 'POST', body: JSON.stringify(body) }),
+    request<{ id: string; totalMinor: number; currency: string; createdAt: string; customerId?: string | null }>('/sales', { method: 'POST', body: JSON.stringify(body) }),
   deleteSale: (id: string) => request<void>(`/sales/${id}`, { method: 'DELETE' }),
   customers: () => request<Array<{ id: string; name: string; phone: string; note?: string }>>('/customers'),
   createCustomer: (body: { name: string; phone?: string; note?: string }) => request('/customers', { method: 'POST', body: JSON.stringify(body) }),
@@ -290,6 +290,21 @@ export const api = {
   expenses: () => request<Array<{ id: string; storeId: string; amountMinor: number; currency: string; category: string; description?: string | null; createdAt: string }>>('/expenses'),
   createExpense: (body: { storeId: string; amountMinor: number; currency: string; category: string; description?: string }) => request('/expenses', { method: 'POST', body: JSON.stringify(body) }),
   validateExpense: (id: string) => request(`/expenses/${id}/validate`, { method: 'POST' }),
+  createInvoice: (body: { saleId: string }) => request<{ id: string; number: string; saleId: string; totalMinor: number; currency: string; customerId?: string | null }>('/invoices', { method: 'POST', body: JSON.stringify(body) }),
+  downloadInvoicePdf: (id: string) => fetch(`${BASE_URL}/invoices/${id}/pdf`, {
+    headers: { Authorization: `Bearer ${getToken() ?? ''}` },
+  }).then(async (res) => {
+    if (!res.ok) throw new Error('PDF indisponible');
+    const blob = await res.blob();
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `facture-${id.slice(0, 8)}.pdf`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.URL.revokeObjectURL(url);
+  }),
   // Développeurs : clés d'API & webhooks
   createApiKey: (name: string) =>
     request<CreateApiKeyResponse>('/api-keys', {

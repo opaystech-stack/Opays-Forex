@@ -1,0 +1,34 @@
+{
+  "name": "Opays Biz",
+  "short_name": "OpaysBiz",
+  "description": "OpaysBiz : gestion commerciale offline-first et connectée à l'IA pour les commerçants d'Afrique.",
+  "id": "opaysbiz",
+  "start_url": "/dashboard",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait",
+  "background_color": "#ffffff",
+  "theme_color": "#10b981",
+  "categories": ["business", "finance", "productivity"],
+  "icons": [
+    {
+      "src": "/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Nouvelle vente",
+      "url": "/sales",
+      "description": "Enregistrer une vente"
+    },
+    {
+      "name": "Stocks",
+      "url": "/inventory",
+      "description": "Gérer l'inventaire"
+    }
+  ]
+}

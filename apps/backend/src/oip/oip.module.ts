@@ -8,12 +8,14 @@ import { ProductsModule } from '../products/products.module';
 import { SalesModule } from '../sales/sales.module';
 import { StockModule } from '../stock/stock.module';
 import { OipController } from './oip.controller';
+import { OipWhatsAppController } from './oip-whatsapp.controller';
 import { ManifestService } from './manifest.service';
 import { ExecutionService } from './execute.service';
 import { TenantResolverService } from './tenant-resolver.service';
 import { BizDataProvider } from './sdk/biz-data-provider';
 import { OipSandboxService } from './oip-sandbox.service';
 import { OipRuntimeService } from './oip-runtime.service';
+import { WhatsAppClientService } from './whatsapp-client.service';
 
 /**
  * Module OIP v2 — integrateur NestJS (Phase 1, ADR-012).
@@ -40,7 +42,7 @@ import { OipRuntimeService } from './oip-runtime.service';
     ProductsModule,
     SalesModule,
   ],
-  controllers: [OipController],
+  controllers: [OipController, OipWhatsAppController],
   providers: [
     ManifestService,
     ExecutionService,
@@ -48,6 +50,7 @@ import { OipRuntimeService } from './oip-runtime.service';
     BizDataProvider,
     OipSandboxService,
     OipRuntimeService,
+    WhatsAppClientService,
   ],
   exports: [
     ManifestService,

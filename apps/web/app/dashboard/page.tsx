@@ -24,6 +24,19 @@ interface QuickAction {
 }
 
 /**
+ * Mappe les couleurs unies du dictionnaire d'actions sur des dégradés fintech
+ * élégants (style DigiKhata / Fintech Behance). Permet de ne pas toucher au
+ * dictionnaire existant tout en appliquant le rendu "premium".
+ */
+const GRADIENT_MAP: Record<string, string> = {
+  'bg-emerald-500': 'bg-gradient-to-br from-emerald-400 to-teal-600',
+  'bg-amber-500': 'bg-gradient-to-br from-amber-400 to-orange-500',
+  'bg-blue-500': 'bg-gradient-to-br from-sky-400 to-blue-600',
+  'bg-purple-500': 'bg-gradient-to-br from-violet-400 to-fuchsia-600',
+  'bg-red-500': 'bg-gradient-to-br from-rose-400 to-red-600',
+};
+
+/**
  * Dictionnaire d'actions rapides adapté au couple (Rôle × Secteur).
  * 7 secteurs physiques : Boutique, Restaurant, Pharmacie, Épicerie, Quincaillerie, Bar, Dépôt/Grossiste.
  */
@@ -315,7 +328,7 @@ export default function DashboardPage() {
           <button
             key={action.label}
             onClick={() => router.push(action.href)}
-            className={`${action.color} text-white rounded-[1.5rem] p-5 min-h-[110px] flex flex-col items-start justify-between shadow-md active:scale-95 transition-transform`}
+            className={`${GRADIENT_MAP[action.color] ?? action.color} text-white rounded-[1.5rem] p-5 min-h-[110px] flex flex-col items-start justify-between shadow-sm hover:shadow-lg active:scale-95 transition-transform duration-150`}
           >
             <span className="text-3xl">{action.icon}</span>
             <span className="text-sm font-semibold leading-tight">{action.label}</span>

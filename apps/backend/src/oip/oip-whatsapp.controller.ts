@@ -12,6 +12,8 @@ import { Public } from '../common/auth/decorators';
 import { TenantResolverService } from './tenant-resolver.service';
 import { OipRuntimeService } from './oip-runtime.service';
 import { WhatsAppClientService } from './whatsapp-client.service';
+import { OipLlmRouterService } from './oip-llm-router.service';
+import { OipConversationService } from './oip-conversation.service';
 import { COMMON_SKILLS, OipSkill, skillsForSector } from './skills/catalog';
 
 /**
@@ -34,6 +36,8 @@ export class OipWhatsAppController {
     private readonly resolver: TenantResolverService,
     private readonly runtime: OipRuntimeService,
     private readonly whatsapp: WhatsAppClientService,
+    private readonly router: OipLlmRouterService,
+    private readonly conversation: OipConversationService,
   ) {}
 
   /** Vérification du webhook Meta Cloud API (GET). */
@@ -72,8 +76,49 @@ export class OipWhatsAppController {
       return { status: 'UNKNOWN_SENDER' };
     }
 
-    // 2. Sélection de la Skill + args.
-    const { skill, args } = this.selectSkill(text);
+    // 2. Routage sémantique (LLM) avec historique de conversation pour le slot-filling.
+    const history = await this.conversation.recent(tenantId, from, 8);
+    const skillsForRouter = skillsForSector('').map((s) => ({
+      id: s.id,
+      intent: s.intent,
+      sdk: s.sdk,
+      params: s.params,
+    }));
+    const intent = await this.router.routeIntent(text, skillsForRouter);
+
+    // Persiste le message entrant dans l'historique.
+    await this.conversation.append(tenantId, from, 'user', text, intent.skillId ?? null);
+
+    // Slot-filling : paramètre obligatoire manquant → question sémantique.
+    if (intent.missing.length > 0 && intent.clarification) {
+      await this.conversation.append(
+        tenantId,
+        from,
+        'assistant',
+        intent.clarification,
+        intent.skillId ?? null,
+      );
+      await this.whatsapp.sendTextMessage(from, intent.clarification);
+      return { status: 'SLOT_FILLING' };
+    }
+
+    // Aucune compétence identifiable → clarification.
+    if (!intent.skillId) {
+      const clarification =
+        intent.clarification ??
+        'Je n\'ai pas compris votre demande. Précisez (ex : lister les clients, consulter le stock, enregistrer une vente).';
+      await this.conversation.append(tenantId, from, 'assistant', clarification, null);
+      await this.whatsapp.sendTextMessage(from, clarification);
+      return { status: 'CLARIFY' };
+    }
+
+    const skill = COMMON_SKILLS.find((s) => s.id === intent.skillId);
+    if (!skill) {
+      await this.whatsapp.sendTextMessage(from, 'Compétence inconnue.');
+      return { status: 'UNKNOWN_SKILL' };
+    }
+
+    const args = intent.args ?? {};
     const skillCode = buildSkillCode(skill, args);
 
     // 3. Exécution sandboxée (tenantId injecté par le runtime, non écrasable).
@@ -87,29 +132,9 @@ export class OipWhatsAppController {
 
     // 4. Réponse au marchand.
     const reply = formatReply(result, skill);
+    await this.conversation.append(tenantId, from, 'assistant', reply, skill.id);
     await this.whatsapp.sendTextMessage(from, reply);
     return { status: 'OK' };
-  }
-
-  /**
-   * Route un texte libre vers une Skill du catalogue (mots-clés sur l'intent).
-   * Par défaut : `customer.list` (lecture sûre) si aucune correspondance.
-   */
-  private selectSkill(text: string): { skill: OipSkill; args: Record<string, unknown> } {
-    const skills = skillsForSector('');
-    const q = text.toLowerCase();
-    const matched = skills.find((s) => q.includes(s.id) || s.intent.toLowerCase().split(' ').some((w) => w.length > 4 && q.includes(w)));
-    const skill = matched ?? COMMON_SKILLS.find((s) => s.id === 'customer.list')!;
-
-    let args: Record<string, unknown> = {};
-    if (text.trim().startsWith('{')) {
-      try {
-        args = JSON.parse(text);
-      } catch {
-        args = {};
-      }
-    }
-    return { skill, args };
   }
 }
 

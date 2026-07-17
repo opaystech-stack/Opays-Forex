@@ -9,6 +9,7 @@ import { SalesModule } from '../sales/sales.module';
 import { StockModule } from '../stock/stock.module';
 import { OipController } from './oip.controller';
 import { OipWhatsAppController } from './oip-whatsapp.controller';
+import { CopilotRuntimeController } from './copilot-runtime.controller';
 import { ManifestService } from './manifest.service';
 import { ExecutionService } from './execute.service';
 import { TenantResolverService } from './tenant-resolver.service';
@@ -49,7 +50,7 @@ import { OipConversationMessageEntity } from './oip-conversation-message.entity'
     ProductsModule,
     SalesModule,
   ],
-  controllers: [OipController, OipWhatsAppController],
+  controllers: [OipController, OipWhatsAppController, CopilotRuntimeController],
   providers: [
     ManifestService,
     ExecutionService,

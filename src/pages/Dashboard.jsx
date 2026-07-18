@@ -9,6 +9,7 @@ import { useT } from '../i18n';
 import { sumDailyProfit, sumMonthlyProfit } from '../utils/finance';
 import { paginate } from '../utils/pagination';
 import { formatValue, formatUSD } from '../utils/format';
+import PremiumFrame from '../components/PremiumFrame';
 
 // Renvoie la date ISO (YYYY-MM-DD) décalée de `offset` jours par rapport à aujourd'hui.
 const dateOffsetISO = (offset) => {
@@ -25,11 +26,13 @@ const pctDelta = (current, previous) => {
 };
 
 // Petit graphique en courbe (SVG, sans dépendance) pour les revenus journaliers.
+// Interactif : tracé animé (au montage) + infobulles (tooltip) fluides au survol.
 function RevenueChart({ points }) {
   const width = 360;
   const height = 200;
   const padX = 18;
   const padY = 20;
+  const [hover, setHover] = useState(null);
   const values = points.map((p) => p.value);
   const max = Math.max(1, ...values);
   const min = Math.min(0, ...values);
@@ -48,43 +51,79 @@ function RevenueChart({ points }) {
     : '';
 
   return (
-    <svg viewBox={`0 0 ${width} ${height}`} style={{ width: '100%', height: 'auto', display: 'block' }} preserveAspectRatio="none">
-      <defs>
-        <linearGradient id="revFill" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="rgba(99,102,241,0.28)" />
-          <stop offset="50%" stopColor="rgba(79,70,229,0.12)" />
-          <stop offset="100%" stopColor="rgba(67,56,202,0.0)" />
-        </linearGradient>
-        <linearGradient id="revStroke" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0%" stopColor="#6366f1" />
-          <stop offset="100%" stopColor="#4338CA" />
-        </linearGradient>
-      </defs>
-      {[0.33, 0.66].map((g) => (
-        <line key={g} x1={padX} x2={width - padX} y1={padY + g * (height - padY * 2)} y2={padY + g * (height - padY * 2)} stroke="var(--border-color)" strokeWidth="1" />
-      ))}
-      {areaPath && <path d={areaPath} fill="url(#revFill)" />}
-      {linePath && <path d={linePath} fill="none" stroke="url(#revStroke)" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />}
-      {coords.map((c, i) => (
-        <circle key={i} cx={c.x} cy={c.y} r="3" fill="#FFFFFF" stroke="#6366f1" strokeWidth="2" />
-      ))}
-    </svg>
+    <div className="fx-chart" style={{ position: 'relative' }}>
+      <svg viewBox={`0 0 ${width} ${height}`} style={{ width: '100%', height: 'auto', display: 'block' }} preserveAspectRatio="none">
+        <defs>
+          <linearGradient id="revFill" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="rgba(99,102,241,0.28)" />
+            <stop offset="50%" stopColor="rgba(79,70,229,0.12)" />
+            <stop offset="100%" stopColor="rgba(67,56,202,0.0)" />
+          </linearGradient>
+          <linearGradient id="revStroke" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stopColor="#6366f1" />
+            <stop offset="100%" stopColor="#4338CA" />
+          </linearGradient>
+        </defs>
+        {[0.33, 0.66].map((g) => (
+          <line key={g} x1={padX} x2={width - padX} y1={padY + g * (height - padY * 2)} y2={padY + g * (height - padY * 2)} stroke="var(--border-color)" strokeWidth="1" />
+        ))}
+        {areaPath && <path d={areaPath} fill="url(#revFill)" />}
+        {linePath && (
+          <path
+            className="fx-chart__draw"
+            style={{ '--len': 1200 }}
+            d={linePath}
+            fill="none"
+            stroke="url(#revStroke)"
+            strokeWidth="2.5"
+            strokeLinejoin="round"
+            strokeLinecap="round"
+          />
+        )}
+        {coords.map((c, i) => (
+          <circle
+            key={i}
+            className="fx-chart__point"
+            cx={c.x}
+            cy={c.y}
+            r="3"
+            fill="#FFFFFF"
+            stroke="#6366f1"
+            strokeWidth="2"
+            onMouseEnter={() => setHover({ ...c, i })}
+            onMouseLeave={() => setHover((h) => (h && h.i === i ? null : h))}
+          />
+        ))}
+      </svg>
+      {hover && (
+        <div className="fx-chart__tooltip" style={{ left: `${(hover.x / width) * 100}%`, top: `${(hover.y / height) * 100}%` }}>
+          {hover.label ? `${hover.label} : ` : ''}{typeof hover.value === 'number' ? hover.value.toLocaleString('fr-FR') : hover.value}
+        </div>
+      )}
+    </div>
   );
 }
 
-// Graphique en barres (volume par jour) — barre indigo sur piste grise.
+// Graphique en barres (volume par jour) — interactif (tooltip au survol).
 function BarChart({ points }) {
   const max = Math.max(1, ...points.map((p) => p.value));
+  const [hover, setHover] = useState(null);
   return (
     <div className="barchart">
       {points.map((p, i) => {
         const h = Math.max(2, (p.value / max) * 100);
         return (
-          <div key={i} className="barchart__col">
+          <div
+            key={i}
+            className="barchart__col"
+            onMouseEnter={() => setHover(i)}
+            onMouseLeave={() => setHover((h) => (h === i ? null : h))}
+          >
             <div className="barchart__track">
               <div className="barchart__fill" style={{ height: `${h}%` }} />
             </div>
             <span className="barchart__label">{p.label}</span>
+            {hover === i && <div className="barchart__tooltip">{typeof p.value === 'number' ? p.value.toLocaleString('fr-FR') : p.value}</div>}
           </div>
         );
       })}
@@ -620,7 +659,7 @@ export default function Dashboard({
   // =========================================================================
   // VIEW: FULL (Standard view, used on desktop/fallback)
   // =========================================================================
-  return (
+  const content = (
     <div className="dashboard-v2">
       {/* Bannière premium */}
       {bannerOpen && (
@@ -917,8 +956,6 @@ export default function Dashboard({
         )}
       </div>
 
-      {renderTxnDetailsModal()}
-
       {/* Lightbox full-screen */}
       {lightboxUrl && (
         <div 
@@ -966,6 +1003,17 @@ export default function Dashboard({
           />
         </div>
       )}
+
+      {renderTxnDetailsModal()}
     </div>
+  );
+
+  // PC : cadre premium (sidebar collapsible + grille aérée). Mobile : rendu
+  // inchangé (mobile-first préservé).
+  if (isMobile) return content;
+  return (
+    <PremiumFrame activeTab="dashboard" onNavigate={() => {}}>
+      {content}
+    </PremiumFrame>
   );
 }

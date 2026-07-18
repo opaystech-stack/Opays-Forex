@@ -38,6 +38,7 @@ import auditLogRoutes from './routes/audit-logs.js';
 import geminiRoutes from './routes/gemini.js';
 import paymentRoutes from './routes/payments.js';
 import agentRoutes from './routes/agent.js';
+import oipRoutes from './routes/oip.js';
 import { resolveTenant } from './lib/tenant.js';
 import { computeAccessVerdict } from './lib/access.js';
 import { runMigrations } from './db/migrate.js';
@@ -297,6 +298,7 @@ await app.register(auditLogRoutes, { prefix: '/api/audit-logs' });
 await app.register(geminiRoutes, { prefix: '/api/gemini' });
 await app.register(paymentRoutes, { prefix: '/api/payments' });
 await app.register(agentRoutes, { prefix: '/api/agent' });
+await app.register(oipRoutes); // expose GET /oip (racine API)
 
 // Écouter toujours sur le port 3001 en interne pour correspondre à la configuration Nginx
 // et éviter les conflits si la plateforme d'hébergement injecte PORT=80.

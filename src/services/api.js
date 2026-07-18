@@ -271,5 +271,6 @@ export const geminiApi = {
 
 export const agentApi = {
   chat: (message, history = []) => apiClient.post('/agent/chat', { message, history }),
+  traces: () => apiClient.get('/agent/traces'),
 };
 

@@ -2,10 +2,11 @@ import { useState, useMemo, useCallback, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import {
   Shield, Search, X, Download, ChevronLeft, ChevronRight,
-  Loader2, Filter, Eye, FileJson,
+  Loader2, Filter, Eye, FileJson, Activity,
 } from 'lucide-react';
 import { formatDateTime, actionBadge } from '../utils/format';
 import Badge from '../components/Badge';
+import { agentApi } from '../services/api';
 
 const ACTION_OPTIONS = [
   { value: '', label: 'Toutes les actions' },
@@ -49,6 +50,7 @@ export default function Audit() {
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+  const [searchQuery, setSearchQuery] = useState('');
 
   // Filtres
   const [actionFilter, setActionFilter] = useState('');
@@ -65,8 +67,28 @@ export default function Audit() {
   const [selectedLog, setSelectedLog] = useState(null);
   const [showDetail, setShowDetail] = useState(false);
 
-  // Recherche locale (sur userId / entityId)
-  const [searchQuery, setSearchQuery] = useState('');
+  // Monitoring Copilote (OIP / PX) — traces d'observabilité du LLM.
+  const [traces, setTraces] = useState(null);
+  const [traceStats, setTraceStats] = useState(null);
+  const [traceError, setTraceError] = useState(null);
+
+  const loadTraces = useCallback(async () => {
+    try {
+      const res = await agentApi.traces();
+      if (res?.success) {
+        setTraceStats(res.stats);
+        setTraces(res.traces || []);
+      } else {
+        setTraceError(res?.error || 'Données de tracing indisponibles.');
+      }
+    } catch (err) {
+      setTraceError(err?.response?.data?.error || err.message || 'Erreur de chargement des traces.');
+    }
+  }, []);
+
+  useEffect(() => {
+    loadTraces();
+  }, [loadTraces]);
 
   // Chargement
   const loadLogs = useCallback(async (pageNum = 0) => {
@@ -592,6 +614,134 @@ export default function Audit() {
           </button>
         </div>
       )}
+
+      {/* ================================================================= */}
+      {/* MONITORING COPILOTE — OIP / PX                                  */}
+      {/* ================================================================= */}
+      <div className="card" style={{ padding: '20px', marginTop: '24px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '16px' }}>
+          <Activity size={20} style={{ color: 'var(--indigo-strong)' }} />
+          <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 700, color: 'var(--text-primary)' }}>
+            Monitoring Copilote — OIP / PX
+          </h3>
+          <button
+            type="button"
+            onClick={loadTraces}
+            style={{
+              marginLeft: 'auto',
+              background: 'none',
+              border: '1px solid var(--border-color)',
+              borderRadius: '8px',
+              padding: '5px 12px',
+              fontSize: '12px',
+              fontWeight: 600,
+              cursor: 'pointer',
+              color: 'var(--indigo-strong)',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '5px',
+            }}
+          >
+            <Activity size={13} />
+            Rafraîchir
+          </button>
+        </div>
+
+        {traceError && (
+          <div className="ofx-alert ofx-alert-error" style={{ marginBottom: '12px' }}>
+            <span>{traceError}</span>
+          </div>
+        )}
+
+        {traceStats && (
+          <div style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))',
+            gap: '12px',
+            marginBottom: '20px',
+          }}>
+            {[
+              { label: 'Total appels', value: traceStats.total ?? '—' },
+              { label: 'Succès', value: traceStats.success ?? '—', color: '#10b981' },
+              { label: 'Échecs', value: traceStats.failures ?? '—', color: '#ef4444' },
+              { label: 'Taux succès', value: traceStats.successRate != null ? `${(traceStats.successRate * 100).toFixed(1)} %` : '—' },
+              { label: 'Latence moy.', value: traceStats.avgLatencyMs != null ? `${Math.round(traceStats.avgLatencyMs)} ms` : '—' },
+              { label: 'Tokens moy.', value: traceStats.avgTokens != null ? Math.round(traceStats.avgTokens) : '—' },
+            ].map((stat) => (
+              <div key={stat.label} style={{
+                background: 'var(--bg-secondary)',
+                borderRadius: '10px',
+                padding: '12px',
+                border: '1px solid var(--border-color)',
+              }}>
+                <p style={{ margin: 0, fontSize: '11px', color: 'var(--text-secondary)', fontWeight: 500, textTransform: 'uppercase', letterSpacing: '0.3px' }}>
+                  {stat.label}
+                </p>
+                <p style={{ margin: '4px 0 0', fontSize: '18px', fontWeight: 700, color: stat.color || 'var(--text-primary)' }}>
+                  {stat.value}
+                </p>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {traces && traces.length > 0 ? (
+          <div style={{ overflowX: 'auto' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px', minWidth: '700px' }}>
+              <thead>
+                <tr style={{ background: 'var(--bg-secondary)', borderBottom: '1px solid var(--border-color)' }}>
+                  {['Heure', 'Intent OIP', 'Modèle LLM', 'Tokens', 'Latence', 'Statut'].map((h) => (
+                    <th key={h} style={{ padding: '8px 10px', textAlign: 'left', fontWeight: 600, fontSize: '11px', color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.3px', whiteSpace: 'nowrap' }}>{h}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {traces.slice(0, 50).map((tr, i) => (
+                  <tr
+                    key={tr.id ?? i}
+                    style={{ borderBottom: '1px solid var(--border-color)' }}
+                    onMouseEnter={(e) => e.currentTarget.style.background = 'var(--bg-secondary)'}
+                    onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
+                  >
+                    <td style={{ padding: '8px 10px', fontFamily: 'monospace', color: 'var(--text-secondary)' }}>
+                      {tr.timestamp ? new Date(tr.timestamp).toLocaleTimeString('fr-FR') : '—'}
+                    </td>
+                    <td style={{ padding: '8px 10px', fontWeight: 600, color: 'var(--indigo-strong)' }}>
+                      {tr.intent ?? '—'}
+                    </td>
+                    <td style={{ padding: '8px 10px', fontFamily: 'monospace', color: 'var(--text-secondary)' }}>
+                      {tr.model ?? '—'}
+                    </td>
+                    <td style={{ padding: '8px 10px', color: 'var(--text-primary)' }}>
+                      {tr.totalTokens ?? '—'}
+                    </td>
+                    <td style={{ padding: '8px 10px', color: 'var(--text-secondary)' }}>
+                      {tr.latencyMs != null ? `${tr.latencyMs} ms` : '—'}
+                    </td>
+                    <td style={{ padding: '8px 10px' }}>
+                      <span style={{
+                        display: 'inline-block',
+                        padding: '2px 8px',
+                        borderRadius: '20px',
+                        fontSize: '11px',
+                        fontWeight: 700,
+                        background: tr.status === 'success' ? 'rgba(16,185,129,0.12)' : 'rgba(239,68,68,0.12)',
+                        color: tr.status === 'success' ? '#10b981' : '#ef4444',
+                      }}>
+                        {tr.status === 'success' ? '✓ OK' : '✗ ERR'}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : !traceError && (
+          <p style={{ color: 'var(--text-secondary)', fontSize: '13px', textAlign: 'center', padding: '24px 0', margin: 0 }}>
+            Aucune trace disponible. Les traces apparaîtront ici après les premiers appels au Copilote.
+          </p>
+        )}
+      </div>
 
       {/* ================================================================= */}
       {/* MODAL DÉTAIL                                                     */}

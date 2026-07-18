@@ -20,6 +20,7 @@ export interface InventoryMovement {
   type: MovementType;
   quantity: number; // entier ; signé uniquement pour ADJUSTMENT
   unitCostMinor?: number; // requis pour IN
+  storeId?: string | null; // boutique concernée (utile pour le regroupement géo)
 }
 
 export interface ValuationResult {

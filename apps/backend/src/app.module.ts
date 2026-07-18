@@ -21,6 +21,7 @@ import { EmployeesModule } from './employees/employees.module';
 import { ExpensesModule } from './expenses/expenses.module';
 import { HealthModule } from './health/health.module';
 import { InsuranceModule } from './insurance/insurance.module';
+import { InventoryModule } from './inventory/inventory.module';
 import { InvoicesModule } from './invoices/invoices.module';
 import { MarketplaceModule } from './marketplace/marketplace.module';
 import { NotificationsModule } from './notifications/notifications.module';
@@ -124,6 +125,7 @@ function buildTypeOrmOptions(): TypeOrmModuleOptions {
     InvoicesModule,
     SyncModule,
     StoresModule,
+    InventoryModule,
     TransfersModule,
     TeamModule,
     EmployeesModule,

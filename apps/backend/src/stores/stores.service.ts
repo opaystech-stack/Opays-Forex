@@ -23,6 +23,8 @@ export class StoresService {
         tenantId,
         name: dto.name,
         location: dto.location ?? null,
+        latitude: dto.latitude ?? null,
+        longitude: dto.longitude ?? null,
       }),
     );
   }

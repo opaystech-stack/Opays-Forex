@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { api, getToken, type CountryProfile, type FxRate, type SubscriptionDto } from '../../lib/api';
 import { usePermissions } from '../components/usePermissions';
 import { FEATURE_LABELS } from '../../lib/api';
+import StoreForm from '../components/StoreForm';
 
 const LOCALE_LABELS: Record<string, string> = { fr: 'Français', en: 'English' };
 
@@ -22,6 +23,10 @@ export default function SettingsPage() {
   const [fx, setFx] = useState<FxRate | null>(null);
   const [fxError, setFxError] = useState<string | null>(null);
   const [sub, setSub] = useState<SubscriptionDto | null>(subscription);
+
+  const [stores, setStores] = useState<Array<{ id: string; name: string; location?: string | null; latitude?: number | null; longitude?: number | null; createdAt: string }>>([]);
+  const [editingStore, setEditingStore] = useState<typeof stores[number] | null>(null);
+  const [showStoreForm, setShowStoreForm] = useState(false);
 
   useEffect(() => { if (subscription) setSub(subscription); }, [subscription]);
 
@@ -43,6 +48,7 @@ export default function SettingsPage() {
       if (status === 401 || status === 403) { router.replace('/login'); return; }
       setError((e as Error).message);
     });
+    api.stores().then(setStores).catch(() => {});
   }, [router]);
 
   useEffect(() => {
@@ -156,6 +162,68 @@ export default function SettingsPage() {
                 <strong className="text-opb-primary">{currency === 'USD' ? '1.000000' : fx ? (fx.rateMicro / 1_000_000).toFixed(6) : fxError ? '—' : '…'}</strong>
               </div>
             </div>
+          </div>
+        )}
+      </section>
+
+      {/* Mes boutiques (géolocalisées pour le matching B2B2C) */}
+      <section className="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="text-lg font-semibold text-opb-primary">Mes boutiques</h2>
+          {!showStoreForm && (
+            <button
+              onClick={() => { setEditingStore(null); setShowStoreForm(true); }}
+              className="text-sm font-semibold text-opb-accent hover:underline"
+            >
+              + Ajouter une boutique
+            </button>
+          )}
+        </div>
+
+        {showStoreForm ? (
+          <div className="space-y-3">
+            <StoreForm
+              store={editingStore}
+              onSaved={() => {
+                setShowStoreForm(false);
+                setEditingStore(null);
+                api.stores().then(setStores).catch(() => {});
+              }}
+            />
+            <button
+              onClick={() => { setShowStoreForm(false); setEditingStore(null); }}
+              className="text-xs text-gray-400 hover:underline"
+            >
+              Annuler
+            </button>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {stores.length === 0 && (
+              <p className="text-sm text-gray-400">
+                Aucune boutique. Ajoutez-en une et renseignez sa position GPS pour apparaître
+                dans le matching B2B2C.
+              </p>
+            )}
+            {stores.map((s) => (
+              <div key={s.id} className="flex items-center justify-between p-3 rounded-xl border border-gray-100">
+                <div>
+                  <p className="font-medium text-opb-primary">{s.name}</p>
+                  <p className="text-xs text-gray-400">
+                    {s.location ?? '—'}
+                    {s.latitude != null && s.longitude != null
+                      ? ` · 📍 ${s.latitude.toFixed(4)}, ${s.longitude.toFixed(4)}`
+                      : ' · position non renseignée'}
+                  </p>
+                </div>
+                <button
+                  onClick={() => { setEditingStore(s); setShowStoreForm(true); }}
+                  className="text-sm font-semibold text-opb-accent hover:underline"
+                >
+                  Modifier
+                </button>
+              </div>
+            ))}
           </div>
         )}
       </section>

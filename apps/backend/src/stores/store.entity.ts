@@ -9,6 +9,7 @@ import {
 
 @Entity('stores')
 @Index(['tenantId'])
+@Index(['latitude', 'longitude'])
 export class StoreEntity {
   @PrimaryColumn('varchar')
   id: string;
@@ -21,6 +22,14 @@ export class StoreEntity {
 
   @Column({ type: 'varchar', nullable: true })
   location?: string | null;
+
+  /** Latitude WGS84 (décimale). Requise pour le matching géospatial B2B2C. */
+  @Column({ type: 'float', nullable: true })
+  latitude?: number | null;
+
+  /** Longitude WGS84 (décimale). Requise pour le matching géospatial B2B2C. */
+  @Column({ type: 'float', nullable: true })
+  longitude?: number | null;
 
   @CreateDateColumn()
   createdAt: Date;

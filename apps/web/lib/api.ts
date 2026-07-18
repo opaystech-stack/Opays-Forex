@@ -302,8 +302,24 @@ export const api = {
   receiveTransfer: (id: string) => request<{ id: string; status: string }>(`/transfers/${id}/receive`, { method: 'POST' }),
   cancelTransfer: (id: string) => request<{ id: string; status: string }>(`/transfers/${id}/cancel`, { method: 'POST' }),
   // Boutiques
-  stores: () => request<Array<{ id: string; name: string; location?: string | null; createdAt: string }>>('/stores'),
-  createStore: (body: { name: string; location?: string }) => request('/stores', { method: 'POST', body: JSON.stringify(body) }),
+  stores: () => request<Array<{ id: string; name: string; location?: string | null; latitude?: number | null; longitude?: number | null; createdAt: string }>>('/stores'),
+  createStore: (body: { name: string; location?: string; latitude?: number; longitude?: number }) => request('/stores', { method: 'POST', body: JSON.stringify(body) }),
+  updateStore: (id: string, body: { name?: string; location?: string; latitude?: number; longitude?: number }) => request(`/stores/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
+  // Matching géospatial B2B2C (route service-to-service ; en recette, appelable
+  // sans clé via le fallback dev-oip-api-key du backend).
+  searchNearby: (params: { lat: number; lng: number; radius?: number; query: string }) => {
+    const qs = new URLSearchParams({
+      lat: String(params.lat),
+      lng: String(params.lng),
+      query: params.query,
+    });
+    if (params.radius != null) qs.set('radius', String(params.radius));
+    return request<Array<{
+      store: { id: string; tenantId: string; name: string; location?: string | null; latitude: number; longitude: number; distanceKm: number };
+      product: { id: string; name: string; sku: string; sellingPriceMinor: number; currency: string };
+      availableQuantity: number;
+    }>>(`/api/inventory/search-nearby?${qs.toString()}`);
+  },
   createInvoice: (body: { saleId: string }) => request<{ id: string; number: string; saleId: string; totalMinor: number; currency: string; customerId?: string | null }>('/invoices', { method: 'POST', body: JSON.stringify(body) }),
   downloadInvoicePdf: (id: string) => fetch(`${BASE_URL}/invoices/${id}/pdf`, {
     headers: { Authorization: `Bearer ${getToken() ?? ''}` },

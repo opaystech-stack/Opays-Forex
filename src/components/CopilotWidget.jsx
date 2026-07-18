@@ -1,7 +1,8 @@
 import { useState, useRef, useEffect } from 'react';
 import { useT } from '../i18n';
 import { agentApi } from '../services/api';
-import { Bot, Send, X, MessageSquare, AlertCircle, ArrowUpRight } from 'lucide-react';
+import { normalizeOipActions, oipActionLabel } from '../lib/oipActions';
+import { Bot, Send, X, MessageSquare, AlertCircle, ArrowUpRight, Sparkles } from 'lucide-react';
 
 export default function CopilotWidget({ activeTab, setActiveTab }) {
   const t = useT();
@@ -44,78 +45,74 @@ export default function CopilotWidget({ activeTab, setActiveTab }) {
     return null;
   };
 
-  // Exécute la séquence d'actions retournée par l'IA
-  const executeActions = async (actions) => {
-    if (!Array.isArray(actions)) return;
+  // Exécute une action OIP normalisée (navigate_to, wait, click, fill, notify).
+  // Les `api_call` sont déjà exécutés côté serveur (voir `executed` dans la réponse).
+  const runAction = async (action) => {
+    console.log('[Copilot OIP]', action);
 
-    for (const action of actions) {
-      try {
-        console.log('[Copilot Action]', action);
+    switch (action.type) {
+      case 'navigate_to':
+        if (action.target) setActiveTab(action.target);
+        break;
 
-        if (action.type === 'navigate' && action.target) {
-          setActiveTab(action.target);
-        } 
-        else if (action.type === 'wait') {
-          await new Promise(resolve => setTimeout(resolve, action.duration || 500));
-        } 
-        else if (action.type === 'clickText' && action.text) {
-          const el = findElementByText('button, a, span, .btn', action.text);
-          if (el) {
-            // Effet visuel temporaire de focus/surlignage avant de cliquer
-            el.style.outline = '3px solid #10b981';
-            el.style.outlineOffset = '2px';
-            await new Promise(resolve => setTimeout(resolve, 300));
-            el.style.outline = '';
-            el.click();
-          } else {
-            console.warn('Bouton non trouvé pour le texte:', action.text);
-          }
-        } 
-        else if (action.type === 'clickSelector' && action.selector) {
-          const el = document.querySelector(action.selector);
-          if (el) {
-            el.style.outline = '3px solid #10b981';
-            el.style.outlineOffset = '2px';
-            await new Promise(resolve => setTimeout(resolve, 300));
-            el.style.outline = '';
-            el.click();
-          } else {
-            console.warn('Élément non trouvé pour le sélecteur:', action.selector);
-          }
-        } 
-        else if (action.type === 'fillText' && action.placeholder && action.value !== undefined) {
-          const el = findInputByPlaceholder(action.placeholder);
-          if (el) {
-            el.style.outline = '3px solid #10b981';
-            el.style.outlineOffset = '2px';
-            await new Promise(resolve => setTimeout(resolve, 300));
-            el.style.outline = '';
-            
-            el.value = action.value;
-            // Dispatch des évènements pour React
-            el.dispatchEvent(new Event('input', { bubbles: true }));
-            el.dispatchEvent(new Event('change', { bubbles: true }));
-          } else {
-            console.warn('Input non trouvé pour le placeholder:', action.placeholder);
-          }
-        } 
-        else if (action.type === 'fillSelector' && action.selector && action.value !== undefined) {
-          const el = document.querySelector(action.selector);
-          if (el) {
-            el.style.outline = '3px solid #10b981';
-            el.style.outlineOffset = '2px';
-            await new Promise(resolve => setTimeout(resolve, 300));
-            el.style.outline = '';
+      case 'wait':
+        await new Promise((resolve) => setTimeout(resolve, action.duration_ms || 500));
+        break;
 
-            el.value = action.value;
-            el.dispatchEvent(new Event('input', { bubbles: true }));
-            el.dispatchEvent(new Event('change', { bubbles: true }));
-          } else {
-            console.warn('Élément non trouvé pour le sélecteur:', action.selector);
-          }
+      case 'click': {
+        const el = action.selector
+          ? document.querySelector(action.selector)
+          : findElementByText('button, a, span, .btn', action.text);
+        if (el) {
+          el.style.outline = '3px solid #10b981';
+          el.style.outlineOffset = '2px';
+          await new Promise((resolve) => setTimeout(resolve, 300));
+          el.style.outline = '';
+          el.click();
+        } else {
+          console.warn('[Copilot] élément non trouvé pour', action);
         }
+        break;
+      }
+
+      case 'fill': {
+        const el = action.selector
+          ? document.querySelector(action.selector)
+          : findInputByPlaceholder(action.placeholder);
+        if (el && action.value !== undefined) {
+          el.style.outline = '3px solid #10b981';
+          el.style.outlineOffset = '2px';
+          await new Promise((resolve) => setTimeout(resolve, 300));
+          el.style.outline = '';
+          el.value = action.value;
+          el.dispatchEvent(new Event('input', { bubbles: true }));
+          el.dispatchEvent(new Event('change', { bubbles: true }));
+        } else {
+          console.warn('[Copilot] champ non trouvé pour', action);
+        }
+        break;
+      }
+
+      case 'notify':
+        if (action.text) {
+          setMessages((prev) => [...prev, { role: 'assistant', content: action.text }]);
+        }
+        break;
+
+      default:
+        // api_call : géré côté serveur ; on l'ignore côté client en toute sécurité.
+        console.warn('[Copilot] action non exécutable côté client:', action.type);
+    }
+  };
+
+  // Exécute la séquence d'actions retournée par l'IA (standard OIP).
+  const executeActions = async (actions) => {
+    const normalized = normalizeOipActions(actions);
+    for (const action of normalized) {
+      try {
+        await runAction(action);
       } catch (err) {
-        console.error('Erreur lors de l\'exécution de l\'action:', action, err);
+        console.error('Erreur lors de l\'exécution de l\'action OIP:', action, err);
       }
     }
   };
@@ -134,17 +131,39 @@ export default function CopilotWidget({ activeTab, setActiveTab }) {
     setLoading(true);
 
     try {
-      const apiHistory = messages.filter(m => m.role !== 'system');
+      const apiHistory = messages.filter((m) => m.role !== 'system');
       const res = await agentApi.chat(query, apiHistory);
 
       if (res.data && res.data.success) {
-        // Ajouter la réponse textuelle du copilote
-        setMessages(prev => [...prev, { role: 'assistant', content: res.data.response }]);
-        
-        // Lancer les actions d'automatisation
+        // Afficher l'intention OIP détectée (chip discrète).
+        const intentChip = res.data.intent
+          ? `\n\n_Intention OIP : ${res.data.intent}_`
+          : '';
+        const cost = res.data.tokenUsage;
+        const costChip =
+          cost && cost.estimatedCostUsd
+            ? `\n_Tokens: ${cost.totalTokens} · ~$${cost.estimatedCostUsd.toFixed(4)}_`
+            : '';
+
+        setMessages((prev) => [
+          ...prev,
+          { role: 'assistant', content: res.data.response + intentChip + costChip },
+        ]);
+
+        // Rapporter les api_call exécutés côté serveur (créations de brouillons…)
+        if (Array.isArray(res.data.executed) && res.data.executed.length > 0) {
+          for (const ex of res.data.executed) {
+            const label = `${ex.type === 'api_call' ? 'API' : ''} ${ex.path || ''}`;
+            const text = ex.ok
+              ? `✅ ${label} exécuté avec succès.`
+              : `⚠️ ${label} a échoué : ${ex.error || 'erreur inconnue'}`;
+            setMessages((prev) => [...prev, { role: 'assistant', content: text }]);
+          }
+        }
+
+        // Lancer les actions d'automatisation (navigate_to / click / fill / notify)
         if (res.data.actions && res.data.actions.length > 0) {
-          // Attendre un peu avant de commencer à automatiser
-          await new Promise(resolve => setTimeout(resolve, 500));
+          await new Promise((resolve) => setTimeout(resolve, 500));
           await executeActions(res.data.actions);
         }
       } else {

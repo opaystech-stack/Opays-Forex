@@ -1,0 +1,315 @@
+{
+  "protocol": "open-intent-protocol",
+  "version": "1.0",
+  "app": {
+    "name": "OpaysFox",
+    "baseUrl": "https://fox.opays.io/api"
+  },
+  "generatedAt": "2026-07-18T11:36:32.234Z",
+  "actions": {
+    "navigate_to": {
+      "description": "Naviguer vers une vue de la SPA",
+      "params": {
+        "target": "string (page id)"
+      }
+    },
+    "wait": {
+      "description": "Pause dans la séquence d’exécution",
+      "params": {
+        "duration_ms": "number"
+      }
+    },
+    "click": {
+      "description": "Cliquer un élément DOM par texte ou sélecteur CSS",
+      "params": {
+        "text": "string?",
+        "selector": "string?"
+      }
+    },
+    "fill": {
+      "description": "Renseigner un champ de formulaire par placeholder ou sélecteur",
+      "params": {
+        "placeholder": "string?",
+        "selector": "string?",
+        "value": "any"
+      }
+    },
+    "api_call": {
+      "description": "Appel API direct (même origine, cookie de session)",
+      "params": {
+        "method": "POST|GET|PUT|DELETE",
+        "path": "string",
+        "body": "object?"
+      }
+    },
+    "notify": {
+      "description": "Afficher un message UI",
+      "params": {
+        "text": "string",
+        "level": "info|success|warn|error?"
+      }
+    }
+  },
+  "intents": [
+    {
+      "id": "navigate_to",
+      "description": "Naviguer vers une section du tableau de bord (lecture seule).",
+      "examples": [
+        "Montre-moi mes caisses",
+        "Va sur les factures",
+        "Ouvre les rapports"
+      ],
+      "parameters": {
+        "target": {
+          "type": "string",
+          "enum": [
+            "dashboard",
+            "transactions",
+            "wallets",
+            "expenses",
+            "loans",
+            "clients",
+            "factures",
+            "rapports",
+            "tickets",
+            "settings",
+            "debts",
+            "admin",
+            "transferts",
+            "abonnements",
+            "billets",
+            "remote_orders"
+          ]
+        }
+      },
+      "actions": [
+        {
+          "type": "navigate_to",
+          "target": "{target}"
+        }
+      ]
+    },
+    {
+      "id": "check_balances",
+      "description": "Afficher les soldes de portefeuilles et positions de caisse.",
+      "examples": [
+        "Quels sont mes soldes",
+        "Montre mes caisses"
+      ],
+      "parameters": {},
+      "actions": [
+        {
+          "type": "navigate_to",
+          "target": "wallets"
+        }
+      ]
+    },
+    {
+      "id": "create_customer",
+      "description": "Créer une fiche client (persistée via API).",
+      "examples": [
+        "Crée un client Modeste",
+        "Ajoute le client Jean"
+      ],
+      "parameters": {
+        "name": {
+          "type": "string"
+        },
+        "phone": {
+          "type": "string",
+          "required": false
+        },
+        "email": {
+          "type": "string",
+          "required": false
+        }
+      },
+      "actions": [
+        {
+          "type": "api_call",
+          "method": "POST",
+          "path": "/api/customers",
+          "body": {
+            "name": "{name}",
+            "phone": "{phone}",
+            "email": "{email}"
+          }
+        }
+      ]
+    },
+    {
+      "id": "draft_transaction",
+      "description": "Enregistrer une transaction FOREX/transfert en BROUILLON (aucun mouvement de caisse avant validation manuelle).",
+      "examples": [
+        "Enregistre 100 USD vers 95 EUR",
+        "Brouillon : envoie 50 000 UGX reçois 13 USD"
+      ],
+      "parameters": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "send",
+            "receive",
+            "exchange"
+          ]
+        },
+        "amount_sent": {
+          "type": "number"
+        },
+        "currency_sent": {
+          "type": "string"
+        },
+        "amount_received": {
+          "type": "number",
+          "required": false
+        },
+        "currency_received": {
+          "type": "string",
+          "required": false
+        },
+        "rate": {
+          "type": "number",
+          "required": false
+        },
+        "customer": {
+          "type": "string",
+          "required": false
+        }
+      },
+      "actions": [
+        {
+          "type": "api_call",
+          "method": "POST",
+          "path": "/api/transactions",
+          "body": {
+            "status": "draft",
+            "type": "{type}",
+            "amount_sent": "{amount_sent}",
+            "currency_sent": "{currency_sent}",
+            "amount_received": "{amount_received}",
+            "currency_received": "{currency_received}",
+            "rate": "{rate}",
+            "customer_name": "{customer}"
+          }
+        }
+      ]
+    },
+    {
+      "id": "record_expense",
+      "description": "Enregistrer une dépense d’exploitation.",
+      "examples": [
+        "Note une dépense de 20 000 UGX pour le bureau",
+        "Dépense 15 USD transport"
+      ],
+      "parameters": {
+        "amount": {
+          "type": "number"
+        },
+        "currency_code": {
+          "type": "string"
+        },
+        "category": {
+          "type": "string",
+          "required": false
+        },
+        "note": {
+          "type": "string",
+          "required": false
+        }
+      },
+      "actions": [
+        {
+          "type": "api_call",
+          "method": "POST",
+          "path": "/api/expenses",
+          "body": {
+            "amount": "{amount}",
+            "currency_code": "{currency_code}",
+            "category": "{category}",
+            "note": "{note}"
+          }
+        }
+      ]
+    },
+    {
+      "id": "record_loan",
+      "description": "Enregistrer une entrée de prêt/créance.",
+      "examples": [
+        "Prêt de 100 USD à Jean",
+        "Emprunt 50 EUR reçu"
+      ],
+      "parameters": {
+        "customer_name": {
+          "type": "string"
+        },
+        "amount": {
+          "type": "number"
+        },
+        "currency_code": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "given",
+            "received"
+          ]
+        },
+        "status": {
+          "type": "string",
+          "required": false
+        }
+      },
+      "actions": [
+        {
+          "type": "api_call",
+          "method": "POST",
+          "path": "/api/loans",
+          "body": {
+            "customer_name": "{customer_name}",
+            "amount": "{amount}",
+            "currency_code": "{currency_code}",
+            "type": "{type}",
+            "status": "{status}"
+          }
+        }
+      ]
+    },
+    {
+      "id": "create_invoice",
+      "description": "Créer une facture client.",
+      "examples": [
+        "Facture 200 USD pour Jean",
+        "Crée une facture de 50 EUR"
+      ],
+      "parameters": {
+        "customer_name": {
+          "type": "string"
+        },
+        "amount": {
+          "type": "number"
+        },
+        "currency_code": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string",
+          "required": false
+        }
+      },
+      "actions": [
+        {
+          "type": "api_call",
+          "method": "POST",
+          "path": "/api/invoices",
+          "body": {
+            "customer_name": "{customer_name}",
+            "amount": "{amount}",
+            "currency_code": "{currency_code}",
+            "note": "{note}"
+          }
+        }
+      ]
+    }
+  ]
+}

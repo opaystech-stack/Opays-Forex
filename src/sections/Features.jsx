@@ -1,25 +1,25 @@
 import { motion } from 'framer-motion';
-import { Wallet, MessageCircle, Mic, BarChart3 } from 'lucide-react';
+import { Coins, Share2, EyeOff, Bot, ShieldCheck, RefreshCw } from 'lucide-react';
 import { useT } from '../i18n';
 
-const featureIcons = [Wallet, MessageCircle, Mic, BarChart3];
+const featureIcons = [Coins, Share2, EyeOff, Bot, ShieldCheck, RefreshCw];
 
 const containerVariants = {
   hidden: {},
   visible: {
     transition: {
-      staggerChildren: 0.12,
+      staggerChildren: 0.1,
     },
   },
 };
 
 const cardVariants = {
-  hidden: { opacity: 0, y: 40 },
+  hidden: { opacity: 0, y: 30 },
   visible: {
     opacity: 1,
     y: 0,
     transition: {
-      duration: 0.6,
+      duration: 0.5,
       ease: [0.25, 0.46, 0.45, 0.94],
     },
   },
@@ -30,17 +30,14 @@ export default function Features() {
   const items = t('landing.features.items');
   const features = (Array.isArray(items) ? items : []).map((item, i) => ({
     ...item,
-    icon: featureIcons[i],
+    icon: featureIcons[i] || Coins,
   }));
+
   return (
     <section
       id="features"
-      className="relative py-24 lg:py-32 scroll-mt-[72px]"
-      style={{ background: '#080E1A' }}
+      className="relative py-24 lg:py-32 scroll-mt-[72px] bg-slate-50/70 border-t border-slate-200/60"
     >
-      {/* Subtle top gradient fade */}
-      <div className="absolute top-0 left-0 right-0 h-32 bg-gradient-to-b from-[#080E1A]/0 to-transparent pointer-events-none" />
-
       <div className="max-w-[1200px] mx-auto px-6 lg:px-12">
         {/* Section Header */}
         <motion.div
@@ -48,46 +45,49 @@ export default function Features() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.2 }}
           transition={{ duration: 0.6 }}
+          className="text-center max-w-[700px] mx-auto"
         >
-          <span className="text-[13px] font-semibold tracking-[0.1em] text-[#4F46E5] uppercase">
+          <span className="text-[13px] font-bold tracking-[0.12em] text-indigo-700 uppercase bg-indigo-50 px-3.5 py-1.5 rounded-full border border-indigo-200">
             {t('landing.features.eyebrow')}
           </span>
-          <h2 className="mt-3 font-display text-3xl sm:text-4xl lg:text-[44px] font-bold text-[#F8FAFC] leading-tight">
+          <h2 className="mt-4 font-display text-3xl sm:text-4xl lg:text-[40px] font-extrabold text-slate-900 leading-tight tracking-tight">
             {t('landing.features.title')}
           </h2>
-          <p className="mt-4 text-base text-[#94A3B8] max-w-[540px] leading-relaxed">
+          <p className="mt-4 text-base text-slate-600 leading-relaxed font-normal">
             {t('landing.features.subtitle')}
           </p>
         </motion.div>
 
-        {/* Feature Grid */}
+        {/* Feature Grid (3 Colonnes - Mode Clair) */}
         <motion.div
           variants={containerVariants}
           initial="hidden"
           whileInView="visible"
-          viewport={{ once: true, amount: 0.15 }}
-          className="mt-14 grid grid-cols-1 md:grid-cols-2 gap-6"
+          viewport={{ once: true, amount: 0.1 }}
+          className="mt-16 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
         >
           {features.map((feature) => (
             <motion.div
               key={feature.title}
               variants={cardVariants}
               whileHover={{
-                y: -4,
-                borderColor: 'rgba(79, 70, 229, 0.4)',
-                boxShadow: '0 12px 40px rgba(0,0,0,0.2)',
+                y: -5,
+                borderColor: 'rgba(99, 102, 241, 0.4)',
+                boxShadow: '0 16px 32px rgba(15, 23, 42, 0.08)',
               }}
-              className="p-9 rounded-2xl bg-[#0D1526] border border-[#1A2642] transition-colors duration-300"
+              className="p-8 rounded-3xl bg-white border border-slate-200 shadow-sm transition-all duration-300 flex flex-col justify-between"
             >
-              <div className="w-14 h-14 rounded-full bg-[rgba(79, 70, 229,0.1)] border border-[rgba(79, 70, 229,0.2)] flex items-center justify-center">
-                <feature.icon size={24} className="text-[#4F46E5]" />
+              <div>
+                <div className="w-13 h-13 rounded-2xl bg-indigo-50 border border-indigo-100 flex items-center justify-center mb-6 text-indigo-600">
+                  <feature.icon size={26} />
+                </div>
+                <h3 className="font-display text-lg font-bold text-slate-900 leading-snug">
+                  {feature.title}
+                </h3>
+                <p className="mt-3 text-[14px] text-slate-600 leading-relaxed font-normal">
+                  {feature.description}
+                </p>
               </div>
-              <h3 className="mt-6 font-display text-xl font-semibold text-[#F8FAFC]">
-                {feature.title}
-              </h3>
-              <p className="mt-3 text-[15px] text-[#94A3B8] leading-relaxed">
-                {feature.description}
-              </p>
             </motion.div>
           ))}
         </motion.div>
@@ -95,3 +95,5 @@ export default function Features() {
     </section>
   );
 }
+
+

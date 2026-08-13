@@ -29,12 +29,12 @@ export default function MeshGradient() {
     const w = container.offsetWidth;
     const h = container.offsetHeight;
 
-    // Initialize blobs
+    // Initialize blobs with subtle pastel tints for light mode
     blobsRef.current = [
-      { x: w * 0.3, y: h * 0.4, vx: 0.18, vy: 0.12, radius: 320, color: 'rgba(79, 70, 229, 0.22)' },
-      { x: w * 0.7, y: h * 0.6, vx: -0.15, vy: 0.2, radius: 280, color: 'rgba(6, 182, 212, 0.16)' },
-      { x: w * 0.5, y: h * 0.3, vx: 0.1, vy: -0.14, radius: 250, color: 'rgba(120, 50, 200, 0.12)' },
-      { x: w * 0.2, y: h * 0.7, vx: -0.12, vy: -0.1, radius: 300, color: 'rgba(79, 70, 229, 0.14)' },
+      { x: w * 0.3, y: h * 0.4, vx: 0.15, vy: 0.1, radius: 360, color: 'rgba(99, 102, 241, 0.07)' },
+      { x: w * 0.7, y: h * 0.6, vx: -0.12, vy: 0.15, radius: 320, color: 'rgba(59, 130, 246, 0.05)' },
+      { x: w * 0.5, y: h * 0.3, vx: 0.08, vy: -0.1, radius: 300, color: 'rgba(16, 185, 129, 0.04)' },
+      { x: w * 0.2, y: h * 0.7, vx: -0.1, vy: -0.08, radius: 340, color: 'rgba(147, 51, 234, 0.04)' },
     ];
 
     function loop() {
@@ -42,8 +42,8 @@ export default function MeshGradient() {
       const ch = container.offsetHeight;
       ctx.clearRect(0, 0, cw, ch);
 
-      // Background
-      ctx.fillStyle = '#080E1A';
+      // Light background
+      ctx.fillStyle = '#F8FAFC';
       ctx.fillRect(0, 0, cw, ch);
 
       for (const blob of blobsRef.current) {
@@ -55,7 +55,6 @@ export default function MeshGradient() {
         if (blob.y < -blob.radius) blob.y = ch + blob.radius;
         if (blob.y > ch + blob.radius) blob.y = -blob.radius;
 
-        ctx.globalCompositeOperation = 'screen';
         const gradient = ctx.createRadialGradient(blob.x, blob.y, 0, blob.x, blob.y, blob.radius);
         gradient.addColorStop(0, blob.color);
         gradient.addColorStop(1, 'transparent');
@@ -63,7 +62,6 @@ export default function MeshGradient() {
         ctx.fillRect(0, 0, cw, ch);
       }
 
-      ctx.globalCompositeOperation = 'source-over';
       rafRef.current = requestAnimationFrame(loop);
     }
 

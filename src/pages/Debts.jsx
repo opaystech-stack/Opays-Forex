@@ -5,7 +5,7 @@ import CurrencySelect from '../components/CurrencySelect';
 import { HandCoins, ArrowDownLeft, ArrowUpRight, CheckCircle2, AlertCircle, Check } from 'lucide-react';
 
 export default function Debts() {
-  const { debts, rates, createDebt, updateDebtStatus, getDebtTotals } = useApp();
+  const { debts, rates, wallets, createDebt, updateDebtStatus, settleDebtWithWallet, getDebtTotals } = useApp();
   const t = useT();
 
   const [type, setType] = useState('receivable');
@@ -15,6 +15,8 @@ export default function Debts() {
   const [note, setNote] = useState('');
   const [message, setMessage] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [settlingDebtId, setSettlingDebtId] = useState(null);
+  const [selectedWalletId, setSelectedWalletId] = useState('');
 
   const totals = getDebtTotals();
 
@@ -44,7 +46,24 @@ export default function Debts() {
   };
 
   const handleSettle = async (id) => {
-    await updateDebtStatus(id, 'settled');
+    setSettlingDebtId(id);
+    // Préréglage sur le premier wallet de même devise s'il existe
+    const targetDebt = debts.find((d) => d.id === id);
+    const matchingWallet = wallets.find((w) => w.currency === targetDebt?.currency);
+    setSelectedWalletId(matchingWallet?.id || (wallets[0]?.id || ''));
+  };
+
+  const confirmSettle = async () => {
+    if (!settlingDebtId) return;
+    setLoading(true);
+    const res = await settleDebtWithWallet(settlingDebtId, selectedWalletId || null);
+    setLoading(false);
+    setSettlingDebtId(null);
+    if (res.success) {
+      setMessage({ type: 'success', text: 'Dette/créance soldée avec mise à jour du portefeuille.' });
+    } else {
+      setMessage({ type: 'error', text: res.error });
+    }
   };
 
   return (
@@ -146,6 +165,40 @@ export default function Debts() {
                   </span>
                   {settled ? (
                     <span className="mock-badge" style={{ marginTop: '4px' }}>{t('debts.settled_badge')}</span>
+                  ) : settlingDebtId === d.id ? (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', marginTop: '6px', alignItems: 'flex-end' }}>
+                      <select
+                        className="form-control"
+                        style={{ fontSize: '11px', padding: '4px 8px', width: 'auto' }}
+                        value={selectedWalletId}
+                        onChange={(e) => setSelectedWalletId(e.target.value)}
+                      >
+                        <option value="">— Caisse à impacter —</option>
+                        {wallets.map((w) => (
+                          <option key={w.id} value={w.id}>{w.name} ({w.currency})</option>
+                        ))}
+                      </select>
+                      <div style={{ display: 'flex', gap: '4px' }}>
+                        <button
+                          type="button"
+                          className="btn btn-primary"
+                          style={{ width: 'auto', padding: '3px 8px', fontSize: '11px', backgroundColor: 'var(--color-green)' }}
+                          onClick={confirmSettle}
+                          disabled={loading}
+                        >
+                          <Check size={11} />
+                          <span>Confirmer</span>
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-outline"
+                          style={{ width: 'auto', padding: '3px 8px', fontSize: '11px' }}
+                          onClick={() => setSettlingDebtId(null)}
+                        >
+                          Annuler
+                        </button>
+                      </div>
+                    </div>
                   ) : (
                     <button
                       type="button"

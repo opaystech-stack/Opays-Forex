@@ -19,19 +19,19 @@ function parseArgs() {
 }
 
 async function getApplied(pool) {
-  const { rows } = await pool.query('SELECT filename, checksum FROM ' + TABLE_NAME + ' ORDER BY id');
+  const { rows } = await pool.query('SELECT filename, checksum FROM _migrations ORDER BY id');
   return rows;
 }
 
 async function markApplied(pool, filename, hash) {
   await pool.query(
-    'INSERT INTO ' + TABLE_NAME + ' (filename, checksum) VALUES ($1, $2) ON CONFLICT (filename) DO UPDATE SET checksum = $2',
+    'INSERT INTO _migrations (filename, checksum) VALUES ($1, $2) ON CONFLICT (filename) DO UPDATE SET checksum = $2',
     [filename, hash]
   );
 }
 
 async function markRollback(pool, filename) {
-  await pool.query('DELETE FROM ' + TABLE_NAME + ' WHERE filename = $1', [filename]);
+  await pool.query('DELETE FROM _migrations WHERE filename = $1', [filename]);
 }
 
 export async function runMigrations(customOpts = null) {
@@ -43,7 +43,7 @@ export async function runMigrations(customOpts = null) {
 
   try {
     await pool.query(
-      'CREATE TABLE IF NOT EXISTS ' + TABLE_NAME + ' (id SERIAL PRIMARY KEY, filename VARCHAR(255) NOT NULL UNIQUE, applied_at TIMESTAMPTZ DEFAULT NOW(), checksum VARCHAR(64) NOT NULL)'
+      'CREATE TABLE IF NOT EXISTS _migrations (id SERIAL PRIMARY KEY, filename VARCHAR(255) NOT NULL UNIQUE, applied_at TIMESTAMPTZ DEFAULT NOW(), checksum VARCHAR(64) NOT NULL)'
     );
 
     const files = readdirSync(MIGRATIONS_DIR).filter(f => f.endsWith('.sql')).sort();

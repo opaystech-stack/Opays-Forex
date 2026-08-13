@@ -122,15 +122,13 @@ export default function SignUp() {
 
   return (
     <div className="landing-reset min-h-[100svh] flex">
-      {/* Left Panel - Brand */}
+      {/* Left Panel - Brand (Couleur unie sans dégradé) */}
       <motion.div
         initial={{ opacity: 0, x: -30 }}
         animate={{ opacity: 1, x: 0 }}
         transition={{ duration: 0.6, delay: 0.2 }}
-        className="hidden lg:flex lg:w-1/2 relative flex-col items-center justify-center p-16 overflow-hidden"
-        style={{ background: 'linear-gradient(160deg, #0A1628 0%, #1E3A5F 40%, #4F46E5 100%)' }}
+        className="hidden lg:flex lg:w-1/2 relative flex-col items-center justify-center p-16 overflow-hidden bg-indigo-900"
       >
-        <AuthCircles />
         <div className="relative z-10 flex flex-col items-center text-center">
           <img
             src="/logo_fox-icone.webp"
@@ -139,19 +137,29 @@ export default function SignUp() {
             onError={(e) => { e.currentTarget.src = '/logo-fox.png'; }}
           />
           <span className="mt-3 font-display text-2xl font-bold text-white">OpaysFox</span>
-          <h2 className="mt-12 font-display text-4xl font-bold text-white">{t('auth.signup.brand_title')}</h2>
-          <p className="mt-4 text-base text-[rgba(255,255,255,0.7)] max-w-[360px] leading-relaxed">
-            {t('auth.signup.brand_subtitle')}
+
+          <div className="mt-6 inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[rgba(16,185,129,0.2)] border border-[rgba(16,185,129,0.4)] text-[#34D399] text-xs font-bold shadow-lg">
+            <span>7 JOURS D'ESSAI OFFERTS — 0 $ AUJOURD'HUI</span>
+          </div>
+
+          <h2 className="mt-8 font-display text-4xl font-bold text-white leading-tight">
+            Démarrez Votre Agence en Moins de 2 Minutes
+          </h2>
+          <p className="mt-4 text-base text-[rgba(255,255,255,0.8)] max-w-[380px] leading-relaxed">
+            Testez l'ensemble des fonctionnalités professionnelles sans restriction ni carte bancaire.
           </p>
           <div className="mt-10 flex flex-col gap-4 text-left">
-            <span className="text-sm text-[rgba(255,255,255,0.8)] flex items-center gap-2">
-              <span className="text-[#06B6D4]">✓</span> {t('auth.signup.perk_1')}
+            <span className="text-sm text-[rgba(255,255,255,0.9)] flex items-center gap-2.5">
+              <span className="w-5 h-5 rounded-full bg-[rgba(16,185,129,0.2)] flex items-center justify-center text-[#34D399] text-xs">✓</span>
+              Accès immédiat et illimité 7 jours
             </span>
-            <span className="text-sm text-[rgba(255,255,255,0.8)] flex items-center gap-2">
-              <span className="text-[#06B6D4]">✓</span> {t('auth.signup.perk_2')}
+            <span className="text-sm text-[rgba(255,255,255,0.9)] flex items-center gap-2.5">
+              <span className="w-5 h-5 rounded-full bg-[rgba(16,185,129,0.2)] flex items-center justify-center text-[#34D399] text-xs">✓</span>
+              Multi-devises, reçus WhatsApp & clôture journalière Z
             </span>
-            <span className="text-sm text-[rgba(255,255,255,0.8)] flex items-center gap-2">
-              <span className="text-[#06B6D4]">✓</span> {t('auth.signup.perk_3')}
+            <span className="text-sm text-[rgba(255,255,255,0.9)] flex items-center gap-2.5">
+              <span className="w-5 h-5 rounded-full bg-[rgba(16,185,129,0.2)] flex items-center justify-center text-[#34D399] text-xs">✓</span>
+              Aucune carte bancaire requise
             </span>
           </div>
         </div>
@@ -181,11 +189,15 @@ export default function SignUp() {
             <span className="font-display text-xl font-bold text-[#0F172A]">OpaysFox</span>
           </div>
 
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold mb-3">
+            <span>7 Jours d'essai gratuit offerts</span>
+          </div>
+
           <h1 className="font-display text-2xl sm:text-[28px] font-bold text-[#0F172A]">
             {t('auth.signup.title')}
           </h1>
-          <p className="mt-2 text-sm text-[#64748B]">
-            {t('auth.signup.subtitle')}
+          <p className="mt-1.5 text-sm text-[#64748B]">
+            Créez votre compte en 30 secondes et accédez à votre espace sans restriction.
           </p>
 
           {/* Error Message */}

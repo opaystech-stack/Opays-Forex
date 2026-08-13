@@ -161,8 +161,11 @@ export default function Dashboard({
   searchQuery: propSearchQuery,
   setSearchQuery: propSetSearchQuery,
 }) {
-  const { wallets, transactions, expenses, getNetWorthUSD, convertToUSD, getDrafts, confirmDraft, deleteDraft, loading, loans, getOutstandingLoansUSD, currentAgency } = useApp();
+  const { wallets, transactions, expenses, getNetWorthUSD, convertToUSD, getDrafts, confirmDraft, deleteDraft, loading, loans, getOutstandingLoansUSD, currentAgency, privacyMode } = useApp();
   const t = useT();
+
+  const displayUSD = (val) => privacyMode ? '$ ••••••' : formatUSD(val);
+  const displayVal = (val, cur) => privacyMode ? `•••• ${cur || ''}` : formatValue(val, cur);
 
   const [localSelectedWalletId, localSetSelectedWalletId] = useState(null);
   const [localSearchQuery, localSetSearchQuery] = useState('');
@@ -407,7 +410,7 @@ export default function Dashboard({
       <div className="treasury-canvas">
         <div className="treasury-canvas-header">
           <span className="net-worth-label">{t('dashboard.patrimoine') || 'Patrimoine Total'}</span>
-          <h2 className="net-worth-amount" style={{ fontSize: '38px' }}>{formatUSD(getNetWorthUSD())}</h2>
+          <h2 className="net-worth-amount" style={{ fontSize: '38px' }}>{displayUSD(getNetWorthUSD())}</h2>
         </div>
 
         <div className="canvas-wallets-section">
@@ -435,7 +438,7 @@ export default function Dashboard({
                       </div>
                     </div>
                     <div className="wallet-card-right">
-                      <span className="wallet-balance">{formatValue(w.balance, w.currency)}</span>
+                      <span className="wallet-balance">{displayVal(w.balance, w.currency)}</span>
                     </div>
                   </button>
                 );
@@ -459,7 +462,7 @@ export default function Dashboard({
             <span className="kpi-icon"><Layers size={17} /></span>
             <span className="kpi-label">{t('dashboard.kpi_volume')}</span>
           </div>
-          <div className="kpi-value">{formatUSD(stats.volumeUSD)}</div>
+          <div className="kpi-value">{displayUSD(stats.volumeUSD)}</div>
           <KpiDelta value={deltaVolumeToday} note={t('dashboard.vs_yesterday')} />
         </div>
         <div className="kpi-card">
@@ -467,7 +470,7 @@ export default function Dashboard({
             <span className="kpi-icon"><DollarSign size={17} /></span>
             <span className="kpi-label">{t('dashboard.kpi_profit_today')}</span>
           </div>
-          <div className="kpi-value" style={{ color: stats.profitUSD >= 0 ? 'var(--color-green)' : 'var(--color-red)' }}>{formatUSD(stats.profitUSD)}</div>
+          <div className="kpi-value" style={{ color: stats.profitUSD >= 0 ? 'var(--color-green)' : 'var(--color-red)' }}>{displayUSD(stats.profitUSD)}</div>
           <KpiDelta value={deltaProfitToday} note={t('dashboard.vs_yesterday')} />
         </div>
         <div className="kpi-card">
@@ -475,7 +478,7 @@ export default function Dashboard({
             <span className="kpi-icon"><BarChart3 size={17} /></span>
             <span className="kpi-label">{t('dashboard.kpi_profit_month')}</span>
           </div>
-          <div className="kpi-value" style={{ color: monthlyGain >= 0 ? 'var(--color-green)' : 'var(--color-red)' }}>{formatUSD(monthlyGain)}</div>
+          <div className="kpi-value" style={{ color: monthlyGain >= 0 ? 'var(--color-green)' : 'var(--color-red)' }}>{displayUSD(monthlyGain)}</div>
           <KpiDelta value={deltaProfitMonth} note={t('dashboard.vs_last_month')} />
         </div>
       </div>
@@ -699,14 +702,14 @@ export default function Dashboard({
             <span className="kpi-icon"><Landmark size={17} /></span>
             <span className="kpi-label">{t('dashboard.patrimoine')}</span>
           </div>
-          <div className="kpi-value">{formatUSD(getNetWorthUSD())}</div>
+          <div className="kpi-value">{displayUSD(getNetWorthUSD())}</div>
         </div>
         <div className="kpi-card">
           <div className="kpi-card__head">
             <span className="kpi-icon"><Layers size={17} /></span>
             <span className="kpi-label">{t('dashboard.kpi_volume')}</span>
           </div>
-          <div className="kpi-value">{formatUSD(stats.volumeUSD)}</div>
+          <div className="kpi-value">{displayUSD(stats.volumeUSD)}</div>
           <KpiDelta value={deltaVolumeToday} note={t('dashboard.vs_yesterday')} />
         </div>
         <div className="kpi-card">
@@ -714,7 +717,7 @@ export default function Dashboard({
             <span className="kpi-icon"><DollarSign size={17} /></span>
             <span className="kpi-label">{t('dashboard.kpi_profit_today')}</span>
           </div>
-          <div className="kpi-value" style={{ color: stats.profitUSD >= 0 ? 'var(--color-green)' : 'var(--color-red)' }}>{formatUSD(stats.profitUSD)}</div>
+          <div className="kpi-value" style={{ color: stats.profitUSD >= 0 ? 'var(--color-green)' : 'var(--color-red)' }}>{displayUSD(stats.profitUSD)}</div>
           <KpiDelta value={deltaProfitToday} note={t('dashboard.vs_yesterday')} />
         </div>
         <div className="kpi-card">
@@ -722,7 +725,7 @@ export default function Dashboard({
             <span className="kpi-icon"><BarChart3 size={17} /></span>
             <span className="kpi-label">{t('dashboard.kpi_profit_month')}</span>
           </div>
-          <div className="kpi-value" style={{ color: monthlyGain >= 0 ? 'var(--color-green)' : 'var(--color-red)' }}>{formatUSD(monthlyGain)}</div>
+          <div className="kpi-value" style={{ color: monthlyGain >= 0 ? 'var(--color-green)' : 'var(--color-red)' }}>{displayUSD(monthlyGain)}</div>
           <KpiDelta value={deltaProfitMonth} note={t('dashboard.vs_last_month')} />
         </div>
       </div>

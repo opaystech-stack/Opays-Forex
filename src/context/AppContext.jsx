@@ -472,9 +472,24 @@ export const AppProvider = ({ children }) => {
   const [pricingPlans, setPricingPlans] = useState([]);
   const [auditLogs, setAuditLogs] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [authChecked, setAuthChecked] = useState(false);
-  const [isUsingMock, setIsUsingMock] = useState(false);
   const [user, setUser] = useState(null);
+  const [privacyMode, setPrivacyMode] = useState(() => {
+    try {
+      return localStorage.getItem('opays_privacy_mode') === 'true';
+    } catch {
+      return false;
+    }
+  });
+
+  const togglePrivacyMode = () => {
+    setPrivacyMode((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('opays_privacy_mode', String(next));
+      } catch {}
+      return next;
+    });
+  };
 
   // Profil_Accès (contrôle d'accès par activation manuelle) — voir
   // spec paid-access-control. Le gating React s'appuie sur ces deux états ;
@@ -2189,6 +2204,28 @@ export const AppProvider = ({ children }) => {
   // Délègue à la logique pure `computeDebtTotals` (testée isolément).
   const getDebtTotals = () => computeDebtTotals(debts, rates);
 
+  // Règle une dette/créance et impacte directement le solde du portefeuille de caisse choisi.
+  const settleDebtWithWallet = async (debtId, walletId) => {
+    const debt = debts.find((d) => d.id === debtId);
+    if (!debt) return { success: false, error: 'Dette introuvable' };
+
+    const updateRes = await updateDebtStatus(debtId, 'settled');
+    if (!updateRes.success) return updateRes;
+
+    if (walletId) {
+      const targetWallet = wallets.find((w) => w.id === walletId);
+      if (targetWallet) {
+        const isReceivable = debt.type === 'receivable';
+        // Créance perçue => encaissement (dépôt/crédit) dans le portefeuille
+        // Dette payée => décaissement (retrait/débit) du portefeuille
+        const delta = isReceivable ? Number(debt.amount) : -Number(debt.amount);
+        const newBal = (Number(targetWallet.balance) || 0) + delta;
+        await adjustWalletBalance(walletId, Math.max(0, newBal));
+      }
+    }
+    return { success: true };
+  };
+
   // ==========================================
   // MESSAGE TEMPLATES CRUD (Modèles de message)
   // ==========================================
@@ -3647,7 +3684,10 @@ export const AppProvider = ({ children }) => {
       updateLoanStatus,
       createDebt,
       updateDebtStatus,
+      settleDebtWithWallet,
       getDebtTotals,
+      privacyMode,
+      togglePrivacyMode,
       createTemplate,
       updateTemplate,
       deleteTemplate,

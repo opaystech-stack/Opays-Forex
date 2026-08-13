@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 // Mock check via contexte
-import { ArrowLeftRight, Image, Mic, Square, Sparkles, CheckCircle2, AlertCircle, Camera } from 'lucide-react';
+import { ArrowLeftRight, Image, Mic, Square, Sparkles, CheckCircle2, AlertCircle, Camera, Share2, Printer, MessageSquare, Zap } from 'lucide-react';
 import {
   buildGeminiRequest,
   parseGeminiResponse,
@@ -11,10 +11,11 @@ import {
   simulateVoiceResult,
   simulateOcrResult,
 } from '../utils/voiceAgent';
+import { validateAmount, detectDuplicate } from '../utils/txnValidation';
 
 import { useT } from '../i18n';
 export default function Transactions({ draftToEdit, clearDraftToEdit }) {
-  const { wallets, addTransaction, confirmDraft, convertToUSD, customers, findOrCreateCustomer, isUsingMock } = useApp();
+  const { wallets, transactions, rates, addTransaction, confirmDraft, convertToUSD, customers, findOrCreateCustomer, isUsingMock } = useApp();
   const t = useT();
   
   // Form state
@@ -32,6 +33,7 @@ export default function Transactions({ draftToEdit, clearDraftToEdit }) {
   const [message, setMessage] = useState(null); // { type: 'success' | 'error', text: '' }
   const [aiLoading, setAiLoading] = useState(false);
   const [receiptPreviewUrl, setReceiptPreviewUrl] = useState(null);
+  const [lastSavedTxn, setLastSavedTxn] = useState(null);
 
   // Initialize wallet dropdowns on mount if they are empty
   useEffect(() => {
@@ -81,6 +83,62 @@ export default function Transactions({ draftToEdit, clearDraftToEdit }) {
   const sourceInUSD = sWallet ? convertToUSD(parsedSource, sWallet.currency) : 0;
   const destInUSD = dWallet ? convertToUSD(parsedDest, dWallet.currency) : 0;
   const calculatedProfitUSD = sourceInUSD - destInUSD;
+
+  // Calculateur de change automatique selon le taux du jour
+  const calculateDestFromSource = (srcVal) => {
+    if (!sWallet || !dWallet || !srcVal || isNaN(srcVal) || parseFloat(srcVal) <= 0) return;
+    const num = parseFloat(srcVal);
+    const srcUSD = convertToUSD(num, sWallet.currency);
+    const dRateObj = rates?.find((r) => r.currency === dWallet.currency);
+    const dRate = dWallet.currency === 'USD' ? 1 : (dRateObj?.rate_to_usd ? Number(dRateObj.rate_to_usd) : 0);
+    if (dRate > 0) {
+      const calcDest = srcUSD * dRate;
+      const isIntegerCur = ['FCFA', 'UGX', 'TZS', 'BIF', 'CDF', 'RWF'].includes(dWallet.currency);
+      setDestAmount(isIntegerCur ? Math.round(calcDest).toString() : calcDest.toFixed(2));
+    }
+  };
+
+  const calculateSourceFromDest = (dstVal) => {
+    if (!sWallet || !dWallet || !dstVal || isNaN(dstVal) || parseFloat(dstVal) <= 0) return;
+    const num = parseFloat(dstVal);
+    const dstUSD = convertToUSD(num, dWallet.currency);
+    const sRateObj = rates?.find((r) => r.currency === sWallet.currency);
+    const sRate = sWallet.currency === 'USD' ? 1 : (sRateObj?.rate_to_usd ? Number(sRateObj.rate_to_usd) : 0);
+    if (sRate > 0) {
+      const calcSrc = dstUSD * sRate;
+      const isIntegerCur = ['FCFA', 'UGX', 'TZS', 'BIF', 'CDF', 'RWF'].includes(sWallet.currency);
+      setSourceAmount(isIntegerCur ? Math.round(calcSrc).toString() : calcSrc.toFixed(2));
+    }
+  };
+
+  const generateWhatsAppMessage = (txn) => {
+    if (!txn) return '';
+    const dateStr = new Date(txn.timestamp || Date.now()).toLocaleString('fr-FR');
+    const phone = (txn.customerPhone || '').replace(/[^0-9]/g, '');
+    const lines = [
+      `🏛️ *OPAYSFOX — REÇU D'OPÉRATION*`,
+      `📅 Date : ${dateStr}`,
+      `🆔 Réf : ${txn.transaction_id || txn.id || 'TXN-' + Date.now().toString().slice(-6)}`,
+      `📌 Type : ${txn.type === 'exchange' ? 'Change de devises' : txn.type === 'deposit' ? 'Dépôt / Renforcement' : 'Retrait'}`,
+    ];
+    if (txn.type === 'exchange') {
+      lines.push(`💵 Montant versé : ${txn.source_amount} ${txn.sourceCurrency}`);
+      lines.push(`📱 Montant reçu : ${txn.dest_amount} ${txn.destCurrency}`);
+      if (txn.exchange_rate) lines.push(`💱 Taux : 1 ${txn.sourceCurrency} = ${Number(txn.exchange_rate).toFixed(4)} ${txn.destCurrency}`);
+    } else if (txn.type === 'deposit') {
+      lines.push(`➕ Montant crédité : ${txn.dest_amount} ${txn.destCurrency}`);
+    } else if (txn.type === 'withdrawal') {
+      lines.push(`➖ Montant débité : ${txn.source_amount} ${txn.sourceCurrency}`);
+    }
+    if (txn.fee && parseFloat(txn.fee) > 0) {
+      lines.push(`🏷️ Frais réseau : ${txn.fee}`);
+    }
+    if (txn.customerName) {
+      lines.push(`👤 Client : ${txn.customerName}`);
+    }
+    lines.push(`✨ *Merci pour votre fidélité !*`);
+    return `https://wa.me/${phone}?text=${encodeURIComponent(lines.join('\n'))}`;
+  };
 
   // Audio recording & OCR states
   const [isRecording, setIsRecording] = useState(false);
@@ -332,6 +390,41 @@ export default function Transactions({ draftToEdit, clearDraftToEdit }) {
       }
     }
 
+    // Validation des montants (Exigence 4.2 / 4.7) : Rejette montant invalide
+    if (type === 'exchange' || type === 'withdrawal') {
+      const srcValidation = validateAmount(sourceAmount, 'Montant source');
+      if (!srcValidation.ok) {
+        setMessage({ type: 'error', text: srcValidation.error || 'Montant invalide.' });
+        return;
+      }
+    }
+    if (type === 'exchange' || type === 'deposit') {
+      const destValidation = validateAmount(destAmount, 'Montant destination');
+      if (!destValidation.ok) {
+        setMessage({ type: 'error', text: destValidation.error || 'Montant invalide.' });
+        return;
+      }
+    }
+    if (fee && parseFloat(fee) > 0) {
+      const feeValidation = validateAmount(fee, 'Frais');
+      if (!feeValidation.ok) {
+        setMessage({ type: 'error', text: feeValidation.error || 'Montant invalide.' });
+        return;
+      }
+    }
+
+    // Détection de doublon par identifiant réseau (Exigence 4.4 / 4.7)
+    if (transactionId && transactionId.trim()) {
+      const dupCheck = detectDuplicate(transactions, transactionId);
+      if (dupCheck.duplicate) {
+        setMessage({
+          type: 'error',
+          text: `Doublon par transaction_id réseau : Une opération existante (${transactionId}) a déjà été enregistrée.`,
+        });
+        return;
+      }
+    }
+
     // Validation de caisse (point 3) : pour un échange ou un prélèvement, le
     // montant qui SORT de la caisse source (+ frais éventuels) ne peut dépasser
     // son solde disponible. Blocage immédiat avec alerte claire.
@@ -374,6 +467,18 @@ export default function Transactions({ draftToEdit, clearDraftToEdit }) {
     }
 
     if (res.success) {
+      const savedObj = {
+        ...payload,
+        id: res.data?.id || (transactionId || 'TXN-' + Date.now().toString().slice(-6)),
+        sourceWalletName: sWallet?.name,
+        sourceCurrency: sWallet?.currency,
+        destWalletName: dWallet?.name,
+        destCurrency: dWallet?.currency,
+        customerName: customers.find((c) => c.id === customerId)?.name,
+        customerPhone: customers.find((c) => c.id === customerId)?.phone,
+        timestamp: new Date().toISOString(),
+      };
+      setLastSavedTxn(savedObj);
       setMessage({
         type: 'success',
         text: draftToEdit ? t('transactions.draft_validated') : t('transactions.transaction_saved')
@@ -408,6 +513,49 @@ export default function Transactions({ draftToEdit, clearDraftToEdit }) {
         <div className={`alert ${message.type === 'success' ? 'alert-success' : 'alert-info'}`}>
           {message.type === 'success' ? <CheckCircle2 size={16} /> : <AlertCircle size={16} />}
           <span>{message.text}</span>
+        </div>
+      )}
+
+      {/* Bloc Reçu & Partage Rapide WhatsApp (visible après validation réussie) */}
+      {lastSavedTxn && message?.type === 'success' && (
+        <div className="card" style={{ background: 'linear-gradient(135deg, rgba(16, 185, 129, 0.08) 0%, rgba(79, 70, 229, 0.08) 100%)', border: '1px solid var(--color-green)', padding: '16px', marginBottom: '18px', borderRadius: '12px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <CheckCircle2 size={18} color="var(--color-green)" />
+              <strong style={{ fontSize: '14px', color: 'var(--text-primary)' }}>Reçu d'opération prêt</strong>
+            </div>
+            <button
+              type="button"
+              onClick={() => setLastSavedTxn(null)}
+              style={{ background: 'none', border: 'none', fontSize: '12px', color: 'var(--text-secondary)', cursor: 'pointer' }}
+            >
+              Fermer
+            </button>
+          </div>
+          <p style={{ fontSize: '12px', color: 'var(--text-secondary)', margin: '0 0 12px 0' }}>
+            Réf: <strong>{lastSavedTxn.transaction_id || lastSavedTxn.id}</strong> {lastSavedTxn.customerName ? `• Client: ${lastSavedTxn.customerName}` : ''}
+          </p>
+          <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+            <a
+              href={generateWhatsAppMessage(lastSavedTxn)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn btn-primary"
+              style={{ backgroundColor: '#25D366', color: '#ffffff', borderColor: '#25D366', display: 'inline-flex', alignItems: 'center', gap: '8px', textDecoration: 'none', flex: 1, minWidth: '160px', justifyContent: 'center' }}
+            >
+              <Share2 size={16} />
+              <span>Envoyer sur WhatsApp</span>
+            </a>
+            <button
+              type="button"
+              className="btn btn-outline"
+              onClick={() => window.print()}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', flex: 1, minWidth: '140px', justifyContent: 'center' }}
+            >
+              <Printer size={16} />
+              <span>Imprimer Ticket</span>
+            </button>
+          </div>
         </div>
       )}
 
@@ -537,8 +685,29 @@ export default function Transactions({ draftToEdit, clearDraftToEdit }) {
                   )}
                 </div>
                 <div className="form-group" style={{ marginBottom: 0 }}>
-                  <label className="form-label">{t('transactions.amount_give_label')}</label>
-                  <input type="number" step="any" className="form-control" placeholder={t('expenses.amount_placeholder')} value={sourceAmount} onChange={(e) => setSourceAmount(e.target.value)} required />
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
+                    <label className="form-label" style={{ margin: 0 }}>{t('transactions.amount_give_label')}</label>
+                    <button
+                      type="button"
+                      onClick={() => calculateDestFromSource(sourceAmount)}
+                      style={{ background: 'none', border: 'none', color: 'var(--indigo-strong)', fontSize: '11px', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '2px' }}
+                    >
+                      <Zap size={12} />
+                      <span>Calculer reçu ⚡</span>
+                    </button>
+                  </div>
+                  <input
+                    type="number"
+                    step="any"
+                    className="form-control"
+                    placeholder={t('expenses.amount_placeholder')}
+                    value={sourceAmount}
+                    onChange={(e) => {
+                      setSourceAmount(e.target.value);
+                      calculateDestFromSource(e.target.value);
+                    }}
+                    required
+                  />
                 </div>
               </div>
 
@@ -555,8 +724,28 @@ export default function Transactions({ draftToEdit, clearDraftToEdit }) {
                   </select>
                 </div>
                 <div className="form-group" style={{ marginBottom: 0 }}>
-                  <label className="form-label">{t('transactions.amount_receive_label')}</label>
-                  <input type="number" step="any" className="form-control" placeholder={t('expenses.amount_placeholder')} value={destAmount} onChange={(e) => setDestAmount(e.target.value)} required />
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
+                    <label className="form-label" style={{ margin: 0 }}>{t('transactions.amount_receive_label')}</label>
+                    <button
+                      type="button"
+                      onClick={() => calculateSourceFromDest(destAmount)}
+                      style={{ background: 'none', border: 'none', color: 'var(--color-green)', fontSize: '11px', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '2px' }}
+                    >
+                      <Zap size={12} />
+                      <span>Rétro-calculer versé ⚡</span>
+                    </button>
+                  </div>
+                  <input
+                    type="number"
+                    step="any"
+                    className="form-control"
+                    placeholder={t('expenses.amount_placeholder')}
+                    value={destAmount}
+                    onChange={(e) => {
+                      setDestAmount(e.target.value);
+                    }}
+                    required
+                  />
                 </div>
               </div>
             </>

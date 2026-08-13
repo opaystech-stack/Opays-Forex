@@ -382,91 +382,101 @@ const translations = {
         go_to_app: 'Accéder à l\'app'
       },
       hero: {
-        badge: 'Lancement Officiel 🚀',
-        title_1: 'Gérez Votre Forex',
-        title_2: 'et Mobile Money',
-        subtitle: "La plateforme tout-en-un pour les agences multi-devises. Suivi de trésorerie, comptabilité automatisée, IA vocale et relances WhatsApp — le tout dans une application web et mobile.",
-        cta_start: 'Démarrer Gratuitement',
-        cta_pricing: 'Voir les Tarifs',
+        badge: '7 Jours d\'Essai Gratuit — Sans Carte Bancaire',
+        title_1: 'Le Système d\'Exploitation des',
+        title_2: 'Bureaux de Change & Mobile Money',
+        subtitle: "Encaissez plus vite, calculez vos marges de change en temps réel, partagez vos reçus sur WhatsApp, masquez vos soldes en mode guichet et clôturez votre caisse en 1 clic.",
+        cta_start: 'Démarrer l\'Essai Gratuit (7 Jours)',
+        cta_pricing: 'Découvrir les Tarifs',
+        cta_simulator: 'Simulateur en Direct',
         dashboard_alt: 'Tableau de bord Opays Forex'
       },
       features: {
-        eyebrow: 'Fonctionnalités',
-        title: 'Tout Ce Dont Votre Agence a Besoin',
-        subtitle: 'Une suite complète d\'outils conçue pour les agences de change et mobile money en Afrique.',
+        eyebrow: 'Fonctionnalités Clés',
+        title: 'Tout Ce Dont Votre Agence a Besoin au Quotidien',
+        subtitle: 'Une suite complète d\'outils pensée pour la rapidité des caissiers, le contrôle des gérants et la rentabilité des bureaux de change en Afrique.',
         items: [
           {
-            title: 'Multi-Devises en Temps Réel',
-            description: 'Gérez USD, UGX, EUR et toutes les devises africaines avec des taux de change mis à jour en temps réel. Conversion instantanée et suivi de trésorerie précis.'
+            title: 'Change Multi-Devises & Calculateur',
+            description: 'Gérez USD, UGX, EUR, KES, TZS, BIF, CDF, FCFA avec conversion bidirectionnelle instantanée et calcul en direct du taux effectif et de la marge.'
           },
           {
-            title: 'Intégration WhatsApp',
-            description: 'Capturez automatiquement les transactions via WhatsApp. OCR intelligent par IA lit les reçus et messages vocaux pour alimenter votre comptabilité sans saisie manuelle.'
+            title: 'Reçus WhatsApp & Tickets Thermiques',
+            description: 'Générez un reçu officiel au format WhatsApp en 1 clic pour vos clients ou imprimez directement sur mini-imprimante thermique Bluetooth (58mm / 80mm).'
           },
           {
-            title: 'Notes Vocales Intelligentes',
-            description: 'Dictéez vos transactions en français ou en anglais. Notre IA Gemini transcrit, catégorise et enregistre automatiquement chaque opération dans votre livre de comptes.'
+            title: 'Mode Confidentialité Guichet',
+            description: 'Un bouton discret pour masquer vos soldes totaux et positions de caisse lorsque des clients se trouvent devant votre comptoir.'
           },
           {
-            title: 'Rapports & Analytiques',
-            description: 'Tableaux de bord visuels avec graphiques de trésorerie, rapports de performance journaliers, et export PDF pour votre comptable. Toute votre activité en un coup d\'œil.'
+            title: 'Copilote IA Hermes & Vocal / OCR',
+            description: 'Scannez vos SMS Mobile Money (MTN, Airtel, M-Pesa) ou dictez vos opérations à la voix. L\'IA pré-remplit le grand livre instantanément.'
+          },
+          {
+            title: 'Clôture Journalière & Rapport Z',
+            description: 'Générez automatiquement votre bilan de fin de poste : volume traité, commissions brutes, dépenses déduites et partage WhatsApp vers le patron.'
+          },
+          {
+            title: 'Hub ERP Odoo, n8n & Chatwoot',
+            description: 'Synchronisation comptable automatique dans Odoo, orchestrateur de flux n8n et support client omnicanal WhatsApp géré par nos agents IA.'
           }
         ]
       },
       pricing: {
-        eyebrow: 'Tarification',
-        title: 'Des Prix Simples, Pas de Surprises',
-        subtitle: 'Choisissez le plan qui correspond à vos besoins. Changez ou annulez à tout moment.',
+        eyebrow: 'Tarification Claire & Transparente',
+        title: 'Commencez Gratuitement, Sans Carte Bancaire',
+        subtitle: 'Profitez de 7 jours d\'essai complet sans restriction. Choisissez votre formule en toute sérénité.',
         plans: [
           {
-            name: 'Starter',
+            name: 'Essai Gratuit',
+            price: '$0',
+            period: '/7 jours',
+            periodNote: 'sans carte bancaire',
+            description: 'Accès total à 100% des fonctionnalités pour tester en agence.',
+            badge: 'OFFRE DE BIENVENUE',
+            features: [
+              'Accès immédiat et illimité 7 jours',
+              'Multi-Devises & Calculateur temps réel',
+              'Reçus WhatsApp & Tickets thermiques',
+              'Mode Discret / Confidentialité',
+              'Clôture Journalière (Rapport Z)',
+              'Copilote IA Vocal & OCR SMS',
+              'Aucune carte bancaire requise'
+            ],
+            cta: 'Démarrer les 7 Jours Gratuits'
+          },
+          {
+            name: 'Pro Agence',
             price: '$5',
             period: '/mois',
-            periodNote: '',
-            description: 'Parfait pour démarrer avec une seule agence.',
-            badge: '',
+            periodNote: 'facturé mensuellement',
+            description: 'Pour les bureaux de change et kiosques en activité.',
+            badge: 'LE PLUS POPULAIRE',
             features: [
-              '1 agence / utilisateur',
-              "Jusqu'à 500 transactions/mois",
-              'Devises de base (USD, UGX, EUR)',
-              'Rapports journaliers PDF',
-              'Support par email'
+              'Tout du plan Essai Gratuit',
+              'Transactions et volume illimités',
+              'Gestion avancée des créances & dettes',
+              'Multi-caissiers & rôles de sécurité',
+              'Rapports d\'audit comptable & exports PDF/CSV',
+              'Support prioritaire WhatsApp 24/7'
             ],
-            cta: 'Choisir Starter'
+            cta: 'Choisir Pro Agence'
           },
           {
-            name: 'Pro',
-            price: '$10',
+            name: 'Réseau & Multi-Kiosques',
+            price: '$15',
             period: '/mois',
-            periodNote: '',
-            description: 'Pour les agences actives qui veulent automatiser.',
-            badge: 'RECOMMANDÉ',
+            periodNote: 'facturé mensuellement',
+            description: 'Pour les réseaux multi-agences et gestionnaires de trésorerie.',
+            badge: 'MEILLEURE VALEUR',
             features: [
-              'Tout du plan Starter',
-              'Agences illimitées',
-              'Transactions illimitées',
-              'Agents IA Vocaux 🤖',
-              'Relances WhatsApp automatiques 📲',
-              'Rapports avancés & analytiques',
-              'Support prioritaire 24/7'
+              'Tout du plan Pro Agence',
+              'Multi-agences & multi-kiosques illimités',
+              'Connecteurs Odoo ERP, n8n & Chatwoot',
+              'Comptabilité consolidée et grand livre',
+              'Accompagnement VIP dédié'
             ],
-            cta: 'Choisir Pro'
-          },
-          {
-            name: 'Lifetime',
-            price: '$50',
-            period: '',
-            periodNote: 'paiement unique',
-            description: 'Accès à vie, aucun frais récurrent.',
-            badge: '',
-            features: [
-              'Tout du plan Pro',
-              'Accès à vie, sans abonnement',
-              'Toutes les futures mises à jour',
-              'Intégrations API complètes',
-              'Support VIP dédié'
-            ],
-            cta: 'Obtenir à Vie'
+            cta: 'Choisir Réseau'
           }
         ]
       },
@@ -1324,91 +1334,101 @@ const translations = {
         go_to_app: 'Go to app'
       },
       hero: {
-        badge: 'Official Launch 🚀',
-        title_1: 'Manage Your Forex',
-        title_2: 'and Mobile Money',
-        subtitle: 'The all-in-one platform for multi-currency agencies. Treasury tracking, automated accounting, voice AI and WhatsApp reminders — all in one web and mobile app.',
-        cta_start: 'Start for Free',
-        cta_pricing: 'View Pricing',
+        badge: '7-Day Free Trial — No Credit Card Required',
+        title_1: 'The Operating System for',
+        title_2: 'Forex & Mobile Money Agencies',
+        subtitle: 'Process trades faster, compute exchange margins in real time, share WhatsApp receipts, protect balances with privacy mode, and perform 1-click end-of-day register closing.',
+        cta_start: 'Start Free 7-Day Trial',
+        cta_pricing: 'Explore Pricing',
+        cta_simulator: 'Live Simulator',
         dashboard_alt: 'Opays Forex dashboard'
       },
       features: {
-        eyebrow: 'Features',
-        title: 'Everything Your Agency Needs',
-        subtitle: 'A complete suite of tools designed for forex and mobile money agencies in Africa.',
+        eyebrow: 'Key Features',
+        title: 'Everything Your Agency Needs Daily',
+        subtitle: 'A complete suite crafted for cashier speed, manager audit control, and profitable forex kiosks across Africa.',
         items: [
           {
-            title: 'Real-Time Multi-Currency',
-            description: 'Manage USD, UGX, EUR and all African currencies with exchange rates updated in real time. Instant conversion and accurate treasury tracking.'
+            title: 'Multi-Currency & Bidirectional Rate',
+            description: 'Manage USD, UGX, EUR, KES, TZS, BIF, CDF, FCFA with instant calculation of effective spread and realized net profits.'
           },
           {
-            title: 'WhatsApp Integration',
-            description: 'Automatically capture transactions via WhatsApp. Smart AI OCR reads receipts and voice messages to feed your accounting without manual entry.'
+            title: 'WhatsApp Receipts & Thermal Printing',
+            description: '1-click formatted receipt sharing directly to customer WhatsApp, plus instant Bluetooth POS thermal printing (58mm/80mm).'
           },
           {
-            title: 'Smart Voice Notes',
-            description: 'Dictate your transactions in French or English. Our Gemini AI transcribes, categorizes and automatically records every operation in your ledger.'
+            title: 'Counter Privacy Mode',
+            description: 'Discreetly toggle sensitive cash totals and ledger positions when customers stand in front of your desk.'
           },
           {
-            title: 'Reports & Analytics',
-            description: 'Visual dashboards with treasury charts, daily performance reports, and PDF export for your accountant. All your activity at a glance.'
+            title: 'Hermes AI Copilot & Voice / OCR',
+            description: 'Scan Mobile Money SMS receipts (MTN, Airtel, M-Pesa) or dictate trades by voice. AI populates the ledger instantly.'
+          },
+          {
+            title: 'Daily Register Closing & Z-Report',
+            description: 'Automated end-of-day shift reports: volume, gross commissions, deducted expenses, cash discrepancies, and manager WhatsApp share.'
+          },
+          {
+            title: 'ERP Odoo, n8n & Chatwoot Hub',
+            description: 'Real-time double-entry bookkeeping in Odoo, n8n event orchestrator, and Chatwoot AI WhatsApp support.'
           }
         ]
       },
       pricing: {
-        eyebrow: 'Pricing',
-        title: 'Simple Pricing, No Surprises',
-        subtitle: 'Choose the plan that fits your needs. Change or cancel anytime.',
+        eyebrow: 'Transparent Pricing',
+        title: 'Start for Free, No Credit Card Needed',
+        subtitle: 'Enjoy 7 full days of unrestricted agency power. Choose the best plan with complete peace of mind.',
         plans: [
           {
-            name: 'Starter',
+            name: 'Free Trial',
+            price: '$0',
+            period: '/7 days',
+            periodNote: 'no credit card required',
+            description: 'Full 100% access to test and run your agency operations.',
+            badge: 'WELCOME OFFER',
+            features: [
+              'Instant 7-day unrestricted access',
+              'Multi-Currency & Real-Time Calculator',
+              'WhatsApp Receipts & Thermal Slips',
+              'Counter Privacy Mode',
+              'Daily Closing (Z-Report)',
+              'Voice & OCR Mobile Money AI',
+              'Zero payment commitment'
+            ],
+            cta: 'Start 7-Day Free Trial'
+          },
+          {
+            name: 'Pro Agency',
             price: '$5',
             period: '/month',
-            periodNote: '',
-            description: 'Perfect to get started with a single agency.',
-            badge: '',
+            periodNote: 'billed monthly',
+            description: 'For active forex bureaus, kiosks, and high-volume counters.',
+            badge: 'MOST POPULAR',
             features: [
-              '1 agency / user',
-              'Up to 500 transactions/month',
-              'Core currencies (USD, UGX, EUR)',
-              'Daily PDF reports',
-              'Email support'
+              'Everything in Free Trial',
+              'Unlimited transactions and volume',
+              'Full debt & credit installment tracking',
+              'Multi-cashier logins and granular permissions',
+              'Audit log exports (PDF/CSV)',
+              'Priority 24/7 WhatsApp support'
             ],
-            cta: 'Choose Starter'
+            cta: 'Choose Pro Agency'
           },
           {
-            name: 'Pro',
-            price: '$10',
+            name: 'Network & Multi-Kiosks',
+            price: '$15',
             period: '/month',
-            periodNote: '',
-            description: 'For active agencies that want to automate.',
-            badge: 'RECOMMENDED',
+            periodNote: 'billed monthly',
+            description: 'For multi-agency branch networks and cash treasury managers.',
+            badge: 'BEST VALUE',
             features: [
-              'Everything in Starter',
-              'Unlimited agencies',
-              'Unlimited transactions',
-              'Voice AI Agents 🤖',
-              'Automatic WhatsApp reminders 📲',
-              'Advanced reports & analytics',
-              'Priority 24/7 support'
+              'Everything in Pro Agency',
+              'Unlimited agency branches and kiosks',
+              'Odoo ERP, n8n & Chatwoot integrations',
+              'Consolidated general ledger accounting',
+              'Dedicated VIP onboarding'
             ],
-            cta: 'Choose Pro'
-          },
-          {
-            name: 'Lifetime',
-            price: '$50',
-            period: '',
-            periodNote: 'one-time payment',
-            description: 'Lifetime access, no recurring fees.',
-            badge: '',
-            features: [
-              'Everything in Pro',
-              'Lifetime access, no subscription',
-              'All future updates',
-              'Full API integrations',
-              'Dedicated VIP support'
-            ],
-            cta: 'Get Lifetime'
+            cta: 'Choose Network'
           }
         ]
       },

@@ -1,0 +1,369 @@
+/* ===========================================================================
+   Trading Console — Design System "hautes performances" (Opays FOX)
+   ---------------------------------------------------------------------------
+   Interface sombre de précision inspirée TradingView / Robinhood.
+   ADDITIVE et SCOPÉE : toutes les règles vivent sous `.tc` (racine du widget)
+   ou `.tc-scope`, et ne s'appliquent qu'à la console de trading. Le reste de
+   l'app (mobile-first, glassmorphism PC) est strictement inchangé.
+   =========================================================================== */
+
+/* Police monospace pour les chiffres (chargée via Google Fonts). */
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&display=swap');
+
+:root {
+  /* Palette sombre de précision. */
+  --tc-bg: #000000;          /* fond noir pur */
+  --tc-card: #121214;        /* carte anthracite */
+  --tc-card-2: #17171a;      /* carte surélevée */
+  --tc-border: #242427;      /* bordure ultra-fine */
+  --tc-up: #10b981;          /* vert émeraude (gains) */
+  --tc-down: #ef4444;        /* rouge écarlate (pertes) */
+  --tc-up-soft: rgba(16, 185, 129, 0.12);
+  --tc-down-soft: rgba(239, 68, 68, 0.12);
+  --tc-text: #f4f4f5;
+  --tc-text-2: #a1a1aa;      /* texte secondaire */
+  --tc-text-3: #71717a;      /* texte tertiaire */
+  --tc-accent: #6366f1;
+  --tc-mono: 'JetBrains Mono', 'Roboto Mono', ui-monospace, SFMono-Regular,
+    Menlo, Consolas, monospace;
+  --tc-radius: 14px;
+  --tc-radius-sm: 10px;
+}
+
+/* --- Racine de la console ------------------------------------------------ */
+.tc {
+  background: var(--tc-bg);
+  color: var(--tc-text);
+  border: 1px solid var(--tc-border);
+  border-radius: var(--tc-radius);
+  padding: 18px;
+  font-family: 'Inter', system-ui, sans-serif;
+}
+
+/* Tous les montants / taux : monospace à forte graisse pour la lisibilité. */
+.tc-mono,
+.tc .tc-amount,
+.tc .tc-rate,
+.tc .tc-delta {
+  font-family: var(--tc-mono);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums; /* chiffres alignés (chiffres qui changent vite) */
+  letter-spacing: -0.01em;
+}
+
+.tc-up { color: var(--tc-up); }
+.tc-down { color: var(--tc-down); }
+.tc-flat { color: var(--tc-text-2); }
+
+/* --- En-tête de la console ---------------------------------------------- */
+.tc-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.tc-title {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--tc-text);
+}
+.tc-title__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--tc-up);
+  box-shadow: 0 0 10px var(--tc-up);
+  animation: tcPulse 1.6s ease-in-out infinite;
+}
+@keyframes tcPulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.8); }
+}
+.tc-sub {
+  font-size: 11px;
+  color: var(--tc-text-3);
+  font-weight: 500;
+}
+
+/* --- Grille principale : convertisseur + ticker -------------------------- */
+.tc-layout {
+  display: grid;
+  grid-template-columns: 340px 1fr;
+  gap: 16px;
+}
+@media (max-width: 1180px) {
+  .tc-layout { grid-template-columns: 1fr; }
+}
+
+/* --- Carte générique ----------------------------------------------------- */
+.tc-card {
+  background: var(--tc-card);
+  border: 1px solid var(--tc-border);
+  border-radius: var(--tc-radius);
+  padding: 16px;
+}
+.tc-card__label {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--tc-text-3);
+  margin-bottom: 10px;
+}
+
+/* ===========================================================================
+   WIDGET DE CONVERSION INSTANTANÉ
+   =========================================================================== */
+.tc-converter { display: flex; flex-direction: column; gap: 12px; }
+
+.tc-field { display: flex; flex-direction: column; gap: 6px; }
+.tc-field__row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--tc-card-2);
+  border: 1px solid var(--tc-border);
+  border-radius: var(--tc-radius-sm);
+  padding: 10px 12px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.tc-field__row:focus-within {
+  border-color: var(--tc-accent);
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.16);
+}
+.tc-amount-input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--tc-text);
+  font-family: var(--tc-mono);
+  font-weight: 800;
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+}
+.tc-amount-input::placeholder { color: var(--tc-text-3); }
+.tc-cur-select {
+  background: var(--tc-card);
+  border: 1px solid var(--tc-border);
+  border-radius: 8px;
+  color: var(--tc-text);
+  font-family: var(--tc-mono);
+  font-weight: 700;
+  font-size: 13px;
+  padding: 6px 8px;
+  outline: none;
+  cursor: pointer;
+}
+
+/* Bouton d'inversion (double flèche) — rotation 180° au clic. */
+.tc-swap {
+  align-self: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--tc-card-2);
+  border: 1px solid var(--tc-border);
+  color: var(--tc-text-2);
+  cursor: pointer;
+  transition: transform 0.35s cubic-bezier(0.34, 1.3, 0.5, 1),
+    border-color 0.2s, color 0.2s, background 0.2s;
+}
+.tc-swap:hover { border-color: var(--tc-accent); color: #fff; background: #1c1c20; }
+.tc-swap.is-flipped { transform: rotate(180deg); }
+
+/* Résultats : 3 devises cibles. */
+.tc-targets { display: flex; flex-direction: column; gap: 8px; }
+.tc-target {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 13px;
+  background: var(--tc-card-2);
+  border: 1px solid var(--tc-border);
+  border-radius: var(--tc-radius-sm);
+  transition: border-color 0.15s ease;
+}
+.tc-target:hover { border-color: #2e2e33; }
+.tc-target__cur {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-family: var(--tc-mono);
+  font-weight: 700;
+  font-size: 13px;
+  color: var(--tc-text-2);
+}
+.tc-target__flag {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--tc-up-soft);
+  color: var(--tc-up);
+  font-size: 11px;
+  font-weight: 800;
+}
+.tc-target__value {
+  font-family: var(--tc-mono);
+  font-weight: 800;
+  font-size: 17px;
+  color: var(--tc-text);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ===========================================================================
+   TICKER DE TAUX — lignes avec sparkline 24h
+   =========================================================================== */
+.tc-ticker { display: flex; flex-direction: column; gap: 6px; }
+.tc-tick {
+  display: grid;
+  grid-template-columns: 64px 1fr auto auto;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 13px;
+  background: var(--tc-card);
+  border: 1px solid var(--tc-border);
+  border-radius: var(--tc-radius-sm);
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.tc-tick:hover { border-color: #2e2e33; background: var(--tc-card-2); }
+.tc-tick__pair {
+  font-family: var(--tc-mono);
+  font-weight: 700;
+  font-size: 13px;
+  color: var(--tc-text);
+}
+.tc-tick__spark { display: flex; align-items: center; min-width: 0; }
+.tc-tick__rate {
+  font-family: var(--tc-mono);
+  font-weight: 800;
+  font-size: 15px;
+  color: var(--tc-text);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.tc-tick__delta {
+  font-family: var(--tc-mono);
+  font-weight: 700;
+  font-size: 12px;
+  min-width: 64px;
+  text-align: right;
+  padding: 3px 8px;
+  border-radius: 7px;
+}
+.tc-tick__delta.up { color: var(--tc-up); background: var(--tc-up-soft); }
+.tc-tick__delta.down { color: var(--tc-down); background: var(--tc-down-soft); }
+.tc-tick__delta.flat { color: var(--tc-text-2); background: rgba(255, 255, 255, 0.04); }
+
+/* ===========================================================================
+   SWIPE-TO-CONFIRM — confirmation à double facteur visuel
+   =========================================================================== */
+.tc-swipe {
+  position: relative;
+  width: 100%;
+  height: 56px;
+  border-radius: 14px;
+  background: var(--tc-card-2);
+  border: 1px solid var(--tc-border);
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: pan-y; /* autorise le scroll vertical, capture le drag horizontal */
+}
+.tc-swipe__track {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+.tc-swipe__label {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  color: var(--tc-text-2);
+  transition: opacity 0.2s ease;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+/* remplissage de progression sous le curseur */
+.tc-swipe__fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  background: linear-gradient(90deg, var(--tc-up-soft), rgba(16, 185, 129, 0.32));
+  border-right: 1px solid rgba(16, 185, 129, 0.4);
+  transition: width 0.05s linear;
+}
+.tc-swipe__thumb {
+  position: absolute;
+  left: 4px;
+  top: 4px;
+  bottom: 4px;
+  width: 48px;
+  border-radius: 11px;
+  background: linear-gradient(135deg, var(--tc-up), #059669);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #03271c;
+  cursor: grab;
+  box-shadow: 0 2px 10px rgba(16, 185, 129, 0.45);
+  transition: transform 0.18s cubic-bezier(0.3, 0.9, 0.4, 1), background 0.2s;
+  z-index: 2;
+}
+.tc-swipe__thumb:active { cursor: grabbing; }
+.tc-swipe.is-dragging .tc-swipe__thumb { transition: none; }
+.tc-swipe.is-dragging .tc-swipe__fill { transition: none; }
+.tc-swipe.is-confirmed { border-color: var(--tc-up); }
+.tc-swipe.is-confirmed .tc-swipe__thumb { background: var(--tc-up); }
+.tc-swipe:has(.tc-swipe__thumb:focus-visible) {
+  border-color: var(--tc-accent);
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.16);
+}
+/* variante "danger" (validation d'un brouillon / perte) */
+.tc-swipe--danger .tc-swipe__fill {
+  background: linear-gradient(90deg, var(--tc-down-soft), rgba(239, 68, 68, 0.3));
+  border-right-color: rgba(239, 68, 68, 0.4);
+}
+.tc-swipe--danger .tc-swipe__thumb {
+  background: linear-gradient(135deg, var(--tc-down), #dc2626);
+  color: #2b0606;
+  box-shadow: 0 2px 10px rgba(239, 68, 68, 0.4);
+}
+.tc-swipe--danger.is-confirmed { border-color: var(--tc-down); }
+.tc-swipe--danger.is-confirmed .tc-swipe__thumb { background: var(--tc-down); }
+
+/* chevrons animés indiquant la direction du glissement */
+.tc-swipe__chevrons { display: inline-flex; animation: tcNudge 1.4s ease-in-out infinite; }
+@keyframes tcNudge {
+  0%, 100% { transform: translateX(0); opacity: 0.5; }
+  50% { transform: translateX(5px); opacity: 1; }
+}
+
+/* --- Respect des préférences de mouvement réduit (a11y) ------------------ */
+@media (prefers-reduced-motion: reduce) {
+  .tc-title__dot,
+  .tc-swipe__chevrons { animation: none; }
+  .tc-swap,
+  .tc-swipe__thumb,
+  .tc-swipe__fill { transition: none; }
+}

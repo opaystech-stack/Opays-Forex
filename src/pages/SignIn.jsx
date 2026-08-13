@@ -58,15 +58,13 @@ export default function SignIn() {
 
   return (
     <div className="landing-reset min-h-[100svh] flex overflow-x-hidden">
-      {/* Left Panel - Brand */}
+      {/* Left Panel - Brand (Couleur unie sans dégradé) */}
       <motion.div
         initial={{ opacity: 0, x: -30 }}
         animate={{ opacity: 1, x: 0 }}
         transition={{ duration: 0.6, delay: 0.2 }}
-        className="hidden lg:flex lg:w-[48%] relative flex-col items-center justify-center p-16 overflow-hidden"
-        style={{ background: 'linear-gradient(160deg, #312E81 0%, #4F46E5 50%, #6366F1 100%)' }}
+        className="hidden lg:flex lg:w-[48%] relative flex-col items-center justify-center p-16 overflow-hidden bg-indigo-900"
       >
-        <FloatingShapes />
         <div className="relative z-10 flex flex-col items-center text-center">
           <img
             src="/logo_fox-icone.webp"

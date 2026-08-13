@@ -22,9 +22,16 @@ export default async function(app, _opts) {
     const client = await app.pg.connect();
     try {
       await client.query('BEGIN');
-      const { rowCount } = await client.query('UPDATE wallets SET balance = balance - $1 WHERE id = $2 AND agency_id = $3 AND balance >= $1', [b.amount + b.fee, b.sourceWalletId, req.agencyId]);
+      const totalDebit = b.amount + b.fee;
+      const { rowCount } = await client.query(
+        'UPDATE wallets SET balance = balance - $1 WHERE id = $2 AND agency_id = $3 AND balance >= $1',
+        [totalDebit, b.sourceWalletId, req.agencyId]
+      );
       if (rowCount === 0) throw new Error('Insufficient balance');
-      const { rows } = await client.query('INSERT INTO transfers (agency_id, source_wallet_id, dest_agency_id, dest_wallet_id, amount, currency_code, fee, reference, note, initiated_by) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING *', [req.agencyId, b.sourceWalletId, b.destAgencyId, b.destWalletId || null, b.amount, b.currencyCode, b.fee, b.reference || null, b.note || null, req.user.id]);
+      const { rows } = await client.query(
+        'INSERT INTO transfers (agency_id, source_wallet_id, dest_agency_id, dest_wallet_id, amount, currency_code, fee, reference, note, initiated_by) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING *',
+        [req.agencyId, b.sourceWalletId, b.destAgencyId, b.destWalletId || null, b.amount, b.currencyCode, b.fee, b.reference || null, b.note || null, req.user.id]
+      );
       await client.query('COMMIT');
       return reply.status(201).send({ success: true, data: rows[0] });
     } catch (e) { await client.query('ROLLBACK'); throw e; } finally { client.release(); }
@@ -37,7 +44,8 @@ export default async function(app, _opts) {
       if (rows.length === 0) return reply.status(404).send({ success: false, error: 'Transfer not found' });
       const t = rows[0];
       if (t.dest_wallet_id) {
-        await client.query('UPDATE wallets SET balance = balance + $1 WHERE id = $2', [t.amount, t.dest_wallet_id]);
+        const destAmount = t.amount;
+        await client.query('UPDATE wallets SET balance = balance+$1 WHERE id = $2', [destAmount, t.dest_wallet_id]);
       }
       const { rows: updated } = await client.query("UPDATE transfers SET status = 'completed', completed_by = $2, updated_at = NOW() WHERE id = $1 RETURNING *", [t.id, req.user.id]);
       await client.query('COMMIT');

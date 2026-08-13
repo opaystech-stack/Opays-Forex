@@ -650,3 +650,88 @@ La source de vérité complète est `api/db/schema.sql` qui contient les 34 tabl
 ## Index
 
 Des index sont définis sur les colonnes de filtrage les plus courantes pour chaque table métier : `agency_id` (quasi-systématique), `email`/`customer_id`, `timestamp` (transactions), `status` (invoices), `read` (notifications), `(entity_type, entity_id)` (audit_logs), etc. Voir le fichier `schema.sql` pour la liste exhaustive.
+
+---
+
+## Définition SQL Canonique (Opérations & Ledger)
+
+Le bloc SQL ci-dessous documente les tables fondamentales et contraintes d'intégrité financière du ledger (synchronisé avec `supabase_schema.sql` et `api/schema.sql`) :
+
+```sql
+CREATE TABLE IF NOT EXISTS wallets (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    name VARCHAR(100) NOT NULL,
+    currency VARCHAR(5) NOT NULL,
+    balance DECIMAL(18, 4) DEFAULT 0 NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT TIMEZONE('utc'::text, NOW()) NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS customers (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    name VARCHAR(100) NOT NULL,
+    phone VARCHAR(50),
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT TIMEZONE('utc'::text, NOW()) NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS exchange_rates (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    currency VARCHAR(5) NOT NULL,
+    rate_to_usd DECIMAL(18, 6) NOT NULL,
+    date DATE DEFAULT CURRENT_DATE NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT TIMEZONE('utc'::text, NOW()) NOT NULL,
+    UNIQUE (currency, date)
+);
+
+CREATE TABLE IF NOT EXISTS transactions (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    type VARCHAR(20) NOT NULL CHECK (type IN ('exchange', 'deposit', 'withdrawal', 'transfer')),
+    source_wallet_id UUID REFERENCES wallets(id) ON DELETE RESTRICT,
+    dest_wallet_id UUID REFERENCES wallets(id) ON DELETE RESTRICT,
+    customer_id UUID REFERENCES customers(id) ON DELETE SET NULL,
+    source_amount DECIMAL(18, 4) NOT NULL CHECK (source_amount > 0),
+    dest_amount DECIMAL(18, 4) NOT NULL CHECK (dest_amount > 0),
+    exchange_rate DECIMAL(18, 6) NOT NULL,
+    fee DECIMAL(18, 4) DEFAULT 0 CHECK (fee >= 0),
+    fee_wallet_id UUID REFERENCES wallets(id) ON DELETE SET NULL,
+    profit_usd DECIMAL(18, 4) DEFAULT 0,
+    status VARCHAR(20) DEFAULT 'completed' CHECK (status IN ('completed', 'draft')),
+    transaction_id VARCHAR(100),
+    receipt_text TEXT,
+    image_url TEXT,
+    note TEXT,
+    timestamp TIMESTAMP WITH TIME ZONE DEFAULT TIMEZONE('utc'::text, NOW()) NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT TIMEZONE('utc'::text, NOW()) NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS expenses (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    wallet_id UUID REFERENCES wallets(id) ON DELETE RESTRICT,
+    amount DECIMAL(18, 4) NOT NULL CHECK (amount > 0),
+    category VARCHAR(50) NOT NULL,
+    note TEXT,
+    timestamp TIMESTAMP WITH TIME ZONE DEFAULT TIMEZONE('utc'::text, NOW()) NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT TIMEZONE('utc'::text, NOW()) NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS loans (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    customer_id UUID REFERENCES customers(id) ON DELETE SET NULL,
+    wallet_id UUID REFERENCES wallets(id) ON DELETE RESTRICT,
+    amount DECIMAL(18, 4) NOT NULL CHECK (amount > 0),
+    currency VARCHAR(5) NOT NULL,
+    status VARCHAR(20) DEFAULT 'active' CHECK (status IN ('active', 'settled', 'cancelled')),
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT TIMEZONE('utc'::text, NOW()) NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS debts (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    type VARCHAR(20) NOT NULL CHECK (type IN ('receivable', 'payable')),
+    counterparty_name VARCHAR(120),
+    amount DECIMAL(18, 4) NOT NULL CHECK (amount > 0),
+    currency VARCHAR(5) NOT NULL,
+    note TEXT,
+    status VARCHAR(20) DEFAULT 'pending' NOT NULL CHECK (status IN ('pending', 'settled')),
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT TIMEZONE('utc'::text, NOW()) NOT NULL,
+    settled_at TIMESTAMP WITH TIME ZONE
+);
+```

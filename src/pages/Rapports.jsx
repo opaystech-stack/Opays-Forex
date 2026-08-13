@@ -4,7 +4,7 @@ import { useT } from '../i18n';
 import {
   BarChart3, TrendingUp, TrendingDown, DollarSign, Layers,
   Users, Download, Printer, CalendarDays, ArrowUpRight,
-  FileText, PieChart,
+  FileText, PieChart, Share2, ShieldCheck,
 } from 'lucide-react';
 import { sumDailyProfit, sumMonthlyProfit } from '../utils/finance';
 import { formatDate } from '../utils/format';
@@ -632,6 +632,98 @@ export default function Rapports() {
     </div>
   );
 
+  // --- Module Clôture Journalière (Rapport Z) -------------------------------
+  const renderDailyZReport = () => {
+    const todayISO = new Date().toISOString().slice(0, 10);
+    const todayTxns = completedTxns.filter((tx) => tx.timestamp && tx.timestamp.slice(0, 10) === todayISO);
+    const todayVolumeUSD = todayTxns.reduce((acc, tx) => {
+      const wallet = wallets.find((w) => w.id === tx.source_wallet_id);
+      const cur = wallet?.currency || 'USD';
+      return acc + convertToUSD(tx.source_amount, cur, rates);
+    }, 0);
+    const todayGrossProfit = todayTxns.reduce((acc, tx) => acc + (Number(tx.profit_usd) || 0), 0);
+    const todayExpensesUSD = (expenses || [])
+      .filter((e) => e.timestamp && e.timestamp.slice(0, 10) === todayISO)
+      .reduce((acc, e) => {
+        const wallet = wallets.find((w) => w.id === e.wallet_id);
+        const cur = wallet?.currency || 'USD';
+        return acc + convertToUSD(e.amount, cur, rates);
+      }, 0);
+    const todayNetProfit = todayGrossProfit - todayExpensesUSD;
+
+    const generateZReportWhatsApp = () => {
+      const lines = [
+        `📊 *OPAYSFOX — RAPPORT Z / CLÔTURE DU JOUR*`,
+        `📅 Date : ${new Date().toLocaleDateString('fr-FR')} à ${new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`,
+        `🏛️ Agence : ${currentAgency?.name || 'Agence OpaysFox'}`,
+        `---------------------------------`,
+        `📈 *ACTIVITÉ DU JOUR*`,
+        `• Opérations complétées : ${todayTxns.length}`,
+        `• Volume traité : ${formatUSD(todayVolumeUSD)}`,
+        `• Commissions brutes : ${formatUSD(todayGrossProfit)}`,
+        `• Dépenses du jour : -${formatUSD(todayExpensesUSD)}`,
+        `• *Bénéfice net d'exploitation* : *${formatUSD(todayNetProfit)}*`,
+        `---------------------------------`,
+        `💼 *SOLDES ACTUELS EN CAISSE*`,
+      ];
+      wallets.forEach((w) => {
+        lines.push(`• ${w.name} : ${Number(w.balance).toLocaleString()} ${w.currency}`);
+      });
+      lines.push(`---------------------------------`);
+      lines.push(`✅ *Clôture de poste validée.*`);
+      return `https://wa.me/?text=${encodeURIComponent(lines.join('\n'))}`;
+    };
+
+    return (
+      <div className="card" style={{ background: 'linear-gradient(135deg, rgba(79, 70, 229, 0.05) 0%, rgba(16, 185, 129, 0.05) 100%)', border: '1px solid var(--indigo-soft)', marginBottom: '20px', borderRadius: '12px', padding: '18px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '14px' }}>
+          <div>
+            <h3 style={{ margin: 0, fontSize: '15px', fontWeight: '700', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <ShieldCheck size={18} color="var(--indigo-strong)" />
+              Clôture de Caisse Journalière (Rapport Z)
+            </h3>
+            <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
+              Synthèse d'exploitation en temps réel pour le gérant & la direction
+            </span>
+          </div>
+          <a
+            href={generateZReportWhatsApp()}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="btn btn-primary"
+            style={{ backgroundColor: '#25D366', borderColor: '#25D366', color: '#ffffff', display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '12px', padding: '6px 12px', textDecoration: 'none' }}
+          >
+            <Share2 size={14} />
+            <span>Partager Rapport Z (WhatsApp)</span>
+          </a>
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '10px' }}>
+          <div style={{ padding: '10px', background: 'var(--card-bg, #FFFFFF)', borderRadius: '8px', border: '1px solid var(--border-color)' }}>
+            <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>Opérations</div>
+            <div style={{ fontSize: '16px', fontWeight: '700', color: 'var(--text-primary)', marginTop: '2px' }}>{todayTxns.length}</div>
+          </div>
+          <div style={{ padding: '10px', background: 'var(--card-bg, #FFFFFF)', borderRadius: '8px', border: '1px solid var(--border-color)' }}>
+            <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>Volume du Jour</div>
+            <div style={{ fontSize: '16px', fontWeight: '700', color: 'var(--text-primary)', marginTop: '2px' }}>{formatUSD(todayVolumeUSD)}</div>
+          </div>
+          <div style={{ padding: '10px', background: 'var(--card-bg, #FFFFFF)', borderRadius: '8px', border: '1px solid var(--border-color)' }}>
+            <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>Commissions</div>
+            <div style={{ fontSize: '16px', fontWeight: '700', color: 'var(--color-green)', marginTop: '2px' }}>{formatUSD(todayGrossProfit)}</div>
+          </div>
+          <div style={{ padding: '10px', background: 'var(--card-bg, #FFFFFF)', borderRadius: '8px', border: '1px solid var(--border-color)' }}>
+            <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>Dépenses Jour</div>
+            <div style={{ fontSize: '16px', fontWeight: '700', color: 'var(--color-red)', marginTop: '2px' }}>-{formatUSD(todayExpensesUSD)}</div>
+          </div>
+          <div style={{ padding: '10px', background: 'var(--card-bg, #FFFFFF)', borderRadius: '8px', border: '1px solid var(--border-color)' }}>
+            <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>Bénéfice Net</div>
+            <div style={{ fontSize: '16px', fontWeight: '700', color: todayNetProfit >= 0 ? 'var(--color-green)' : 'var(--color-red)', marginTop: '2px' }}>{formatUSD(todayNetProfit)}</div>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
   // --- Boutons d'export -----------------------------------------------------
 
   const renderExports = () => (
@@ -677,6 +769,9 @@ export default function Rapports() {
       <div ref={reportRef} className="rapports-content">
         {/* Sélecteur de période */}
         {renderPeriodSelector()}
+
+        {/* Clôture de caisse quotidienne (Rapport Z) */}
+        {renderDailyZReport()}
 
         {/* Cartes KPI */}
         {renderKPIs()}

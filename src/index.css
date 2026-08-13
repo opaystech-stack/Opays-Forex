@@ -2499,21 +2499,24 @@ select.form-control { cursor: pointer; }
   color: var(--indigo-strong) !important;
 }
 
-.landing-reset .text-\[\var(--indigo-strong)\] {
+.landing-reset .text-primary,
+.landing-reset .text-indigo,
+.landing-reset [class*="text-[#4F46E5]"],
+.landing-reset [class*="text-[#5B5BD6]"] {
   color: var(--indigo-strong) !important;
 }
 
-.landing-reset .text-\[\#3B82F6\] {
+.landing-reset [class*="text-[#3B82F6]"] {
   color: var(--indigo-strong) !important;
 }
 
-.landing-reset .text-\[\#06B6D4\] {
+.landing-reset [class*="text-[#06B6D4]"] {
   color: var(--indigo-strong) !important;
 }
 
 /* Feature & Pricing Cards */
-.landing-reset .bg-\[\#0D1526\],
-.landing-reset .bg-gradient-to-b.from-\[\#0D1526\] {
+.landing-reset [class*="bg-[#0D1526]"],
+.landing-reset [class*="from-[#0D1526]"] {
   background: #ffffff !important;
   background-color: #ffffff !important;
   background-image: none !important;
@@ -2521,24 +2524,25 @@ select.form-control { cursor: pointer; }
   box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04) !important;
 }
 
-.landing-reset .bg-gradient-to-b.from-\[\#0D1526\].border-\[\var(--indigo-strong)\] {
+.landing-reset [class*="border-[#4F46E5]"],
+.landing-reset [class*="border-[#5B5BD6]"] {
   border-color: var(--indigo-strong) !important;
   box-shadow: 0 8px 30px rgba(79, 70, 229, 0.1) !important;
 }
 
-.landing-reset .border-\[\#1A2642\],
+.landing-reset [class*="border-[#1A2642]"],
 .landing-reset .border-white\/10 {
   border-color: var(--border-color) !important;
 }
 
 /* Features icons wrapper */
-.landing-reset .bg-\[rgba\(79\2c 79\2c 229\2c 0\.1\)\] {
+.landing-reset [class*="bg-[rgba(79"] {
   background: var(--indigo-soft) !important;
   border-color: var(--indigo-border) !important;
 }
 
 /* Divider lines inside cards */
-.landing-reset .h-px.bg-\[\#1A2642\] {
+.landing-reset .h-px[class*="bg-[#1A2642]"] {
   background-color: var(--border-color) !important;
 }
 
@@ -2547,42 +2551,40 @@ select.form-control { cursor: pointer; }
   color: var(--text-primary) !important;
 }
 
-.landing-reset .text-\[\#F8FAFC\] {
+.landing-reset [class*="text-[#F8FAFC]"] {
   color: var(--text-primary) !important;
 }
 
-.landing-reset .text-\[\#94A3B8\] {
+.landing-reset [class*="text-[#94A3B8]"] {
   color: var(--text-secondary) !important;
 }
 
 /* Keep white text for buttons with solid background */
-.landing-reset .bg-\[\var(--indigo-strong)\],
-.landing-reset .bg-gradient-to-r.from-\[\var(--indigo-strong)\],
-.landing-reset nav .bg-\[\var(--indigo-strong)\],
-.landing-reset footer .bg-\[\var(--indigo-strong)\],
-.landing-reset a.bg-\[\var(--indigo-strong)\] {
+.landing-reset .btn-primary,
+.landing-reset nav .btn-primary,
+.landing-reset footer .btn-primary,
+.landing-reset a.btn-primary {
   background: var(--indigo-strong) !important;
   color: #ffffff !important;
   border: none !important;
 }
 
-.landing-reset .bg-\[\var(--indigo-strong)\]:hover,
-.landing-reset .bg-gradient-to-r.from-\[\var(--indigo-strong)\]:hover,
-.landing-reset a.bg-\[\var(--indigo-strong)\]:hover {
+.landing-reset .btn-primary:hover,
+.landing-reset a.btn-primary:hover {
   background: var(--indigo-deep) !important;
   color: #ffffff !important;
 }
 
 /* Outline CTA buttons */
-.landing-reset a.border-\[\#1A2642\]:not(.bg-\[\var(--indigo-strong)\]),
-.landing-reset button.border-\[\#1A2642\]:not(.bg-\[\var(--indigo-strong)\]) {
+.landing-reset a.btn-outline,
+.landing-reset button.btn-outline {
   border-color: var(--border-color) !important;
   background: #ffffff !important;
   color: var(--text-primary) !important;
 }
 
-.landing-reset a.border-\[\#1A2642\]:not(.bg-\[\var(--indigo-strong)\]):hover,
-.landing-reset button.border-\[\#1A2642\]:not(.bg-\[\var(--indigo-strong)\]):hover {
+.landing-reset a.btn-outline:hover,
+.landing-reset button.btn-outline:hover {
   border-color: var(--indigo-strong) !important;
   background: var(--indigo-soft) !important;
   color: var(--indigo-strong) !important;
@@ -2590,7 +2592,7 @@ select.form-control { cursor: pointer; }
 
 /* Pricing Plan Features list items */
 .landing-reset li .text-white,
-.landing-reset li .text-\[\#F8FAFC\] {
+.landing-reset li [class*="text-[#F8FAFC]"] {
   color: var(--text-primary) !important;
 }
 

@@ -47,7 +47,7 @@ const AuthCallback = lazy(() => import('./pages/AuthCallback'));
 
 import CopilotWidget from './components/CopilotWidget';
 
-import { Loader2, Settings, Users, Mic, ShieldAlert, Shield, ShieldCheck, ChevronRight, Tv, Plane, ClipboardList, SendHorizonal, Sliders, Coins, Bot } from 'lucide-react';
+import { Loader2, Settings, Users, Mic, ShieldAlert, Shield, ShieldCheck, ChevronRight, Tv, Plane, ClipboardList, SendHorizonal, Sliders, Coins, Bot, Eye, EyeOff } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useT } from './i18n';
 
@@ -226,7 +226,7 @@ function AppShell() {
   const [activeTab, setActiveTab] = useState('dashboard');
   const [draftToEdit, setDraftToEdit] = useState(null);
   const [voiceAgentOpen, setVoiceAgentOpen] = useState(false);
-  const { isUsingMock, hasPermission, isModuleEnabled, profilAcces, user, isAdmin, getDrafts } = useApp();
+  const { isUsingMock, hasPermission, isModuleEnabled, profilAcces, user, isAdmin, getDrafts, privacyMode, togglePrivacyMode } = useApp();
   const navigate = useNavigate();
   const t = useT();
 
@@ -563,6 +563,20 @@ function AppShell() {
               onClick={() => setActiveTab(activeTab === 'admin' ? 'dashboard' : 'admin')}
             >
               <Shield size={18} />
+            </button>
+            <button
+              aria-label={privacyMode ? "Afficher les montants" : "Mode Discret (Masquer les montants)"}
+              title={privacyMode ? "Afficher les montants" : "Mode Discret (Masquer les montants)"}
+              className={`settings-fab${privacyMode ? ' active' : ''}`}
+              style={{
+                background: privacyMode
+                  ? 'linear-gradient(135deg, var(--indigo-strong) 0%, var(--indigo-deep) 100%)'
+                  : 'var(--bg-secondary, rgba(79, 70, 229, 0.08))',
+                color: privacyMode ? '#ffffff' : 'var(--indigo-strong)'
+              }}
+              onClick={togglePrivacyMode}
+            >
+              {privacyMode ? <EyeOff size={18} /> : <Eye size={18} />}
             </button>
             <button
               aria-label={t('nav.clients_aria')}

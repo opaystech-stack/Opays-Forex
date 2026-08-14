@@ -46,6 +46,7 @@ const Rapports = lazy(() => import('./pages/Rapports'));
 const AuthCallback = lazy(() => import('./pages/AuthCallback'));
 
 import CopilotWidget from './components/CopilotWidget';
+import ChatwootWidget from './components/ChatwootWidget';
 
 import { Loader2, Settings, Users, Mic, ShieldAlert, Shield, ShieldCheck, ChevronRight, Tv, Plane, ClipboardList, SendHorizonal, Sliders, Coins, Bot, Eye, EyeOff } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -1082,6 +1083,7 @@ export default function App() {
         <AppProvider>
           <BootGuard>
             <AppContent />
+            <ChatwootWidget />
           </BootGuard>
         </AppProvider>
       </BrowserRouter>

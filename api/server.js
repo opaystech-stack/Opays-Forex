@@ -43,6 +43,7 @@ import exchangerRoutes from './routes/exchangers.js';
 import hubRoutes from './routes/hub.js';
 import webhookRoutes from './routes/webhooks.js';
 import odooRoutes from './routes/odoo.js';
+import chatwootRoutes from './routes/chatwoot.js';
 import { resolveTenant } from './lib/tenant.js';
 import { computeAccessVerdict } from './lib/access.js';
 import { runMigrations } from './db/migrate.js';
@@ -307,6 +308,7 @@ await app.register(exchangerRoutes, { prefix: '/api/exchangers' });
 await app.register(hubRoutes, { prefix: '/api/hub' });
 await app.register(webhookRoutes, { prefix: '/api/webhooks' });
 await app.register(odooRoutes, { prefix: '/api/odoo' });
+await app.register(chatwootRoutes, { prefix: '/api/chatwoot' });
 
 // Écouter toujours sur le port 3001 en interne pour correspondre à la configuration Nginx
 // et éviter les conflits si la plateforme d'hébergement injecte PORT=80.

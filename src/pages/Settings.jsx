@@ -5,6 +5,7 @@ import { useT } from '../i18n';
 import TemplatesManager from '../components/TemplatesManager';
 import WebhooksManager from '../components/WebhooksManager';
 import OdooSyncManager from '../components/OdooSyncManager';
+import ChatwootManager from '../components/ChatwootManager';
 import { BASE_MODULES, OPTIONAL_MODULES, ADDITIONAL_MODULES } from '../utils/moduleEntitlements';
 
 export default function SettingsPage() {
@@ -332,6 +333,9 @@ export default function SettingsPage() {
 
       {/* 2.6 Synchronisation Comptable Odoo ERP */}
       <OdooSyncManager />
+
+      {/* 2.7 Live Chat Chatwoot & Hand-Off Humain */}
+      <ChatwootManager />
 
       {/* 3. Language selector (global) */}
       <div className="card">

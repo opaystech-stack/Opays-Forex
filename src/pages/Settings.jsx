@@ -4,6 +4,7 @@ import { Settings, Save, AlertTriangle, RefreshCw, LogOut, ToggleLeft, ToggleRig
 import { useT } from '../i18n';
 import TemplatesManager from '../components/TemplatesManager';
 import WebhooksManager from '../components/WebhooksManager';
+import OdooSyncManager from '../components/OdooSyncManager';
 import { BASE_MODULES, OPTIONAL_MODULES, ADDITIONAL_MODULES } from '../utils/moduleEntitlements';
 
 export default function SettingsPage() {
@@ -328,6 +329,9 @@ export default function SettingsPage() {
 
       {/* 2.5 Webhooks n8n & Orchestration ERP (Odoo / Hermes) */}
       <WebhooksManager />
+
+      {/* 2.6 Synchronisation Comptable Odoo ERP */}
+      <OdooSyncManager />
 
       {/* 3. Language selector (global) */}
       <div className="card">

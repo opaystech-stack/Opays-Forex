@@ -1,6 +1,29 @@
 import { z } from 'zod';
 import { recomputeTransactionAmounts } from '../lib/transactionCompute.js';
 import { dispatchWebhook } from '../services/webhookDispatcher.js';
+import { postTransactionToOdoo } from '../services/odooConnector.js';
+
+// Tente de poster une transaction vers Odoo si l'agence a activé l'intégration
+async function tryPostToOdoo(pool, agencyId, txn) {
+  try {
+    const { rows } = await pool.query(
+      'SELECT odoo_url, odoo_db, username, api_key, is_active, auto_post_moves, default_gain_loss_account_code FROM agency_odoo_configs WHERE agency_id = $1',
+      [agencyId]
+    );
+    if (rows.length === 0 || !rows[0].is_active || !rows[0].api_key) return;
+
+    await postTransactionToOdoo(pool, agencyId, txn, {
+      odooUrl: rows[0].odoo_url,
+      odooDb: rows[0].odoo_db,
+      username: rows[0].username,
+      apiKey: rows[0].api_key,
+      auto_post_moves: rows[0].auto_post_moves,
+      default_gain_loss_account_code: rows[0].default_gain_loss_account_code,
+    });
+  } catch (err) {
+    console.warn(`[Odoo AutoSync] Échec pour la transaction ${txn.id}:`, err.message);
+  }
+}
 
 const txnSchema = z.object({
   customerId: z.string().uuid().optional().nullable(),
@@ -113,13 +136,15 @@ export default async function transactionRoutes(app, opts) {
       await client.query('COMMIT');
       const mapped = mapTransaction(rows[0]);
 
-      // Déclencher le webhook de manière asynchrone sans bloquer la réponse HTTP
+      // Déclencher le webhook et la synchronisation Odoo de manière asynchrone sans bloquer la réponse HTTP
       if (mapped.status === 'completed') {
         setImmediate(() => {
           dispatchWebhook(app.pg, request.agencyId, 'transaction.completed', mapped, {
             operator_id: request.user.id,
             action: 'create',
           }).catch(() => {});
+
+          tryPostToOdoo(app.pg, request.agencyId, mapped).catch(() => {});
         });
       }
 
@@ -175,12 +200,14 @@ export default async function transactionRoutes(app, opts) {
       await client.query('COMMIT');
       const mappedUpdated = mapTransaction(update.rows[0]);
 
-      // Déclencher le webhook de manière asynchrone
+      // Déclencher le webhook et la synchronisation Odoo de manière asynchrone
       setImmediate(() => {
         dispatchWebhook(app.pg, request.agencyId, 'transaction.completed', mappedUpdated, {
           operator_id: request.user.id,
           action: 'confirm_draft',
         }).catch(() => {});
+
+        tryPostToOdoo(app.pg, request.agencyId, mappedUpdated).catch(() => {});
       });
 
       return { success: true, data: mappedUpdated };

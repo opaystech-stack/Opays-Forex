@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { recomputeTransactionAmounts } from '../lib/transactionCompute.js';
+import { dispatchWebhook } from '../services/webhookDispatcher.js';
 
 const txnSchema = z.object({
   customerId: z.string().uuid().optional().nullable(),
@@ -110,7 +111,19 @@ export default async function transactionRoutes(app, opts) {
       );
 
       await client.query('COMMIT');
-      return reply.status(201).send({ success: true, data: mapTransaction(rows[0]) });
+      const mapped = mapTransaction(rows[0]);
+
+      // Déclencher le webhook de manière asynchrone sans bloquer la réponse HTTP
+      if (mapped.status === 'completed') {
+        setImmediate(() => {
+          dispatchWebhook(app.pg, request.agencyId, 'transaction.completed', mapped, {
+            operator_id: request.user.id,
+            action: 'create',
+          }).catch(() => {});
+        });
+      }
+
+      return reply.status(201).send({ success: true, data: mapped });
     } catch (err) {
       await client.query('ROLLBACK');
       if (err.statusCode === 400) return reply.status(400).send({ success: false, error: err.message });
@@ -160,7 +173,17 @@ export default async function transactionRoutes(app, opts) {
       );
 
       await client.query('COMMIT');
-      return { success: true, data: mapTransaction(update.rows[0]) };
+      const mappedUpdated = mapTransaction(update.rows[0]);
+
+      // Déclencher le webhook de manière asynchrone
+      setImmediate(() => {
+        dispatchWebhook(app.pg, request.agencyId, 'transaction.completed', mappedUpdated, {
+          operator_id: request.user.id,
+          action: 'confirm_draft',
+        }).catch(() => {});
+      });
+
+      return { success: true, data: mappedUpdated };
     } catch (err) {
       await client.query('ROLLBACK');
       if (err.statusCode === 400) return reply.status(400).send({ success: false, error: err.message });

@@ -3,6 +3,7 @@ import { useApp } from '../context/AppContext';
 import { Settings, Save, AlertTriangle, RefreshCw, LogOut, ToggleLeft, ToggleRight, Lock, Trash2 } from 'lucide-react';
 import { useT } from '../i18n';
 import TemplatesManager from '../components/TemplatesManager';
+import WebhooksManager from '../components/WebhooksManager';
 import { BASE_MODULES, OPTIONAL_MODULES, ADDITIONAL_MODULES } from '../utils/moduleEntitlements';
 
 export default function SettingsPage() {
@@ -324,6 +325,9 @@ export default function SettingsPage() {
 
       {/* 2. Message templates manager (WhatsApp reminders) */}
       <TemplatesManager />
+
+      {/* 2.5 Webhooks n8n & Orchestration ERP (Odoo / Hermes) */}
+      <WebhooksManager />
 
       {/* 3. Language selector (global) */}
       <div className="card">

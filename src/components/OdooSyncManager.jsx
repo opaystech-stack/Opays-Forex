@@ -1,10 +1,7 @@
 import { useState, useEffect } from 'react';
-import { Database, CheckCircle2, AlertCircle, RefreshCw, Send, ShieldCheck, Layers, ArrowRight } from 'lucide-react';
-import { useT } from '../i18n';
+import { Database, CheckCircle2, AlertCircle, RefreshCw, Send, ShieldCheck, Layers } from 'lucide-react';
 
 export default function OdooSyncManager() {
-  const t = useT();
-
   const [odooUrl, setOdooUrl] = useState('');
   const [odooDb, setOdooDb] = useState('');
   const [username, setUsername] = useState('');
@@ -13,7 +10,6 @@ export default function OdooSyncManager() {
   const [autoPostMoves, setAutoPostMoves] = useState(false);
   const [defaultGainLossAccountCode, setDefaultGainLossAccountCode] = useState('756000');
 
-  const [isLoading, setIsLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [isTesting, setIsTesting] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
@@ -21,12 +17,7 @@ export default function OdooSyncManager() {
   const [testResult, setTestResult] = useState(null);
   const [syncResults, setSyncResults] = useState(null);
 
-  useEffect(() => {
-    fetchConfig();
-  }, []);
-
   const fetchConfig = async () => {
-    setIsLoading(true);
     try {
       const res = await fetch('/api/odoo');
       const data = await res.json();
@@ -43,10 +34,13 @@ export default function OdooSyncManager() {
       }
     } catch {
       // Ignorer si hors-ligne
-    } finally {
-      setIsLoading(false);
     }
   };
+
+  useEffect(() => {
+    /* eslint-disable react-hooks/set-state-in-effect */
+    fetchConfig();
+  }, []);
 
   const handleSave = async (e) => {
     e?.preventDefault();

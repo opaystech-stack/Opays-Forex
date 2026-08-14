@@ -1,10 +1,7 @@
 import { useState, useEffect } from 'react';
-import { MessageSquare, CheckCircle2, AlertCircle, RefreshCw, Send, ShieldCheck, UserCheck, Bot } from 'lucide-react';
-import { useT } from '../i18n';
+import { MessageSquare, CheckCircle2, AlertCircle, RefreshCw, Send, ShieldCheck } from 'lucide-react';
 
 export default function ChatwootManager() {
-  const t = useT();
-
   const [websiteToken, setWebsiteToken] = useState('');
   const [baseUrl, setBaseUrl] = useState('https://app.chatwoot.com');
   const [apiAccessToken, setApiAccessToken] = useState('');
@@ -13,18 +10,12 @@ export default function ChatwootManager() {
   const [isActive, setIsActive] = useState(true);
   const [autoHumanHandoff, setAutoHumanHandoff] = useState(true);
 
-  const [isLoading, setIsLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [isTesting, setIsTesting] = useState(false);
   const [message, setMessage] = useState(null);
   const [testResult, setTestResult] = useState(null);
 
-  useEffect(() => {
-    fetchConfig();
-  }, []);
-
   const fetchConfig = async () => {
-    setIsLoading(true);
     try {
       const res = await fetch('/api/chatwoot');
       const data = await res.json();
@@ -39,10 +30,13 @@ export default function ChatwootManager() {
       }
     } catch {
       // Ignorer
-    } finally {
-      setIsLoading(false);
     }
   };
+
+  useEffect(() => {
+    /* eslint-disable react-hooks/set-state-in-effect */
+    fetchConfig();
+  }, []);
 
   const handleSave = async (e) => {
     e?.preventDefault();

@@ -1,6 +1,5 @@
 import { useState } from 'react';
-import { X, Smartphone, Camera, FileText, CheckCircle2, AlertCircle, RefreshCw, ArrowRight, ShieldCheck, Copy } from 'lucide-react';
-import { useT } from '../i18n';
+import { X, Smartphone, Camera, FileText, CheckCircle2, AlertCircle, RefreshCw, ArrowRight, ShieldCheck } from 'lucide-react';
 
 const DEMO_SMS_SAMPLES = [
   {
@@ -22,11 +21,8 @@ const DEMO_SMS_SAMPLES = [
 ];
 
 export default function SmsOcrModal({ isOpen, onClose, onDraftCreated }) {
-  const t = useT();
-
   const [activeTab, setActiveTab] = useState('text'); // 'text' | 'image'
   const [smsText, setSmsText] = useState('');
-  const [base64Image, setBase64Image] = useState(null);
   const [imagePreview, setImagePreview] = useState(null);
 
   const [isAnalyzing, setIsAnalyzing] = useState(false);
@@ -76,7 +72,6 @@ export default function SmsOcrModal({ isOpen, onClose, onDraftCreated }) {
     const reader = new FileReader();
     reader.onload = async () => {
       const base64 = reader.result.split(',')[1];
-      setBase64Image(base64);
       setImagePreview(reader.result);
       setIsAnalyzing(true);
       setError(null);

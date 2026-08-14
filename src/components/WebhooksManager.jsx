@@ -1,10 +1,7 @@
 import { useState, useEffect } from 'react';
-import { Network, CheckCircle2, AlertCircle, RefreshCw, Send, ShieldCheck, Copy, Check, ExternalLink } from 'lucide-react';
-import { useT } from '../i18n';
+import { Network, CheckCircle2, AlertCircle, RefreshCw, Send, ShieldCheck, Copy, Check } from 'lucide-react';
 
 export default function WebhooksManager() {
-  const t = useT();
-
   const [url, setUrl] = useState('');
   const [secret, setSecret] = useState('');
   const [isActive, setIsActive] = useState(true);
@@ -15,7 +12,6 @@ export default function WebhooksManager() {
     'order.created',
   ]);
 
-  const [isLoading, setIsLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [isTesting, setIsTesting] = useState(false);
   const [message, setMessage] = useState(null);
@@ -23,14 +19,7 @@ export default function WebhooksManager() {
   const [logs, setLogs] = useState([]);
   const [copiedSecret, setCopiedSecret] = useState(false);
 
-  // Charger la configuration et les logs
-  useEffect(() => {
-    fetchConfig();
-    fetchLogs();
-  }, []);
-
   const fetchConfig = async () => {
-    setIsLoading(true);
     try {
       const res = await fetch('/api/webhooks', {
         headers: { 'Content-Type': 'application/json' },
@@ -46,8 +35,6 @@ export default function WebhooksManager() {
       }
     } catch {
       // Fallback silencieux
-    } finally {
-      setIsLoading(false);
     }
   };
 
@@ -62,6 +49,13 @@ export default function WebhooksManager() {
       // Ignore
     }
   };
+
+  // Charger la configuration et les logs
+  useEffect(() => {
+    /* eslint-disable react-hooks/set-state-in-effect */
+    fetchConfig();
+    fetchLogs();
+  }, []);
 
   const handleSave = async (e) => {
     e?.preventDefault();

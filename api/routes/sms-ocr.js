@@ -174,7 +174,7 @@ Extrais le texte brut exact visible dans le message. Réponds uniquement avec le
   // 3. Liste des brouillons en attente de validation manuelle par le caissier
   app.get('/drafts', async (request) => {
     const { rows } = await app.pg.query(
-      `SELECT t.*, 
+      `SELECT t.*,
               sw.currency_code as source_currency, sw.name as source_wallet_name,
               dw.currency_code as dest_currency, dw.name as dest_wallet_name
        FROM transactions t

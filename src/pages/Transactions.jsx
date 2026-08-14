@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
+import { supabase } from '../services/supabase';
 // Mock check via contexte
-import { ArrowLeftRight, Image, Mic, Square, Sparkles, CheckCircle2, AlertCircle, Camera, Share2, Printer, MessageSquare, Zap } from 'lucide-react';
+import { ArrowLeftRight, Image, Mic, Square, Sparkles, CheckCircle2, AlertCircle, Camera, Share2, Printer, Zap, Smartphone } from 'lucide-react';
 import {
   buildGeminiRequest,
   parseGeminiResponse,
@@ -15,7 +16,6 @@ import { validateAmount, detectDuplicate } from '../utils/txnValidation';
 
 import { useT } from '../i18n';
 import SmsOcrModal from '../components/SmsOcrModal';
-import { Smartphone } from 'lucide-react';
 
 export default function Transactions({ draftToEdit, clearDraftToEdit }) {
   const { wallets, transactions, rates, addTransaction, confirmDraft, convertToUSD, customers, findOrCreateCustomer, isUsingMock } = useApp();
@@ -117,30 +117,30 @@ export default function Transactions({ draftToEdit, clearDraftToEdit }) {
 
   const generateWhatsAppMessage = (txn) => {
     if (!txn) return '';
-    const dateStr = new Date(txn.timestamp || Date.now()).toLocaleString('fr-FR');
+    const dateStr = txn.timestamp ? new Date(txn.timestamp).toLocaleString('fr-FR') : '';
     const phone = (txn.customerPhone || '').replace(/[^0-9]/g, '');
     const lines = [
-      `🏛️ *OPAYSFOX — REÇU D'OPÉRATION*`,
-      `📅 Date : ${dateStr}`,
-      `🆔 Réf : ${txn.transaction_id || txn.id || 'TXN-' + Date.now().toString().slice(-6)}`,
-      `📌 Type : ${txn.type === 'exchange' ? 'Change de devises' : txn.type === 'deposit' ? 'Dépôt / Renforcement' : 'Retrait'}`,
-    ];
+      `*OPAYSFOX — REÇU D'OPÉRATION*`,
+      dateStr ? `Date : ${dateStr}` : null,
+      `Réf : ${txn.transaction_id || txn.id || 'TXN-CONFIRMEE'}`,
+      `Type : ${txn.type === 'exchange' ? 'Change de devises' : txn.type === 'deposit' ? 'Dépôt / Renforcement' : 'Retrait'}`,
+    ].filter(Boolean);
     if (txn.type === 'exchange') {
-      lines.push(`💵 Montant versé : ${txn.source_amount} ${txn.sourceCurrency}`);
-      lines.push(`📱 Montant reçu : ${txn.dest_amount} ${txn.destCurrency}`);
-      if (txn.exchange_rate) lines.push(`💱 Taux : 1 ${txn.sourceCurrency} = ${Number(txn.exchange_rate).toFixed(4)} ${txn.destCurrency}`);
+      lines.push(`Montant versé : ${txn.source_amount} ${txn.sourceCurrency}`);
+      lines.push(`Montant reçu : ${txn.dest_amount} ${txn.destCurrency}`);
+      if (txn.exchange_rate) lines.push(`Taux : 1 ${txn.sourceCurrency} = ${Number(txn.exchange_rate).toFixed(4)} ${txn.destCurrency}`);
     } else if (txn.type === 'deposit') {
-      lines.push(`➕ Montant crédité : ${txn.dest_amount} ${txn.destCurrency}`);
+      lines.push(`Montant crédité : ${txn.dest_amount} ${txn.destCurrency}`);
     } else if (txn.type === 'withdrawal') {
-      lines.push(`➖ Montant débité : ${txn.source_amount} ${txn.sourceCurrency}`);
+      lines.push(`Montant débité : ${txn.source_amount} ${txn.sourceCurrency}`);
     }
     if (txn.fee && parseFloat(txn.fee) > 0) {
-      lines.push(`🏷️ Frais réseau : ${txn.fee}`);
+      lines.push(`Frais réseau : ${txn.fee}`);
     }
     if (txn.customerName) {
-      lines.push(`👤 Client : ${txn.customerName}`);
+      lines.push(`Client : ${txn.customerName}`);
     }
-    lines.push(`✨ *Merci pour votre fidélité !*`);
+    lines.push(`*Merci pour votre confiance.*`);
     return `https://wa.me/${phone}?text=${encodeURIComponent(lines.join('\n'))}`;
   };
 

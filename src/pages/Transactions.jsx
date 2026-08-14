@@ -14,6 +14,9 @@ import {
 import { validateAmount, detectDuplicate } from '../utils/txnValidation';
 
 import { useT } from '../i18n';
+import SmsOcrModal from '../components/SmsOcrModal';
+import { Smartphone } from 'lucide-react';
+
 export default function Transactions({ draftToEdit, clearDraftToEdit }) {
   const { wallets, transactions, rates, addTransaction, confirmDraft, convertToUSD, customers, findOrCreateCustomer, isUsingMock } = useApp();
   const t = useT();
@@ -34,6 +37,7 @@ export default function Transactions({ draftToEdit, clearDraftToEdit }) {
   const [aiLoading, setAiLoading] = useState(false);
   const [receiptPreviewUrl, setReceiptPreviewUrl] = useState(null);
   const [lastSavedTxn, setLastSavedTxn] = useState(null);
+  const [isSmsOcrOpen, setIsSmsOcrOpen] = useState(false);
 
   // Initialize wallet dropdowns on mount if they are empty
   useEffect(() => {
@@ -500,14 +504,50 @@ export default function Transactions({ draftToEdit, clearDraftToEdit }) {
 
   return (
     <div>
-      <div className="screen-header">
-        <h2 className="screen-title" style={{ color: draftToEdit ? 'var(--color-orange)' : 'var(--deep-navy)' }}>
-          {draftToEdit ? t('transactions.validate_draft') : t('transactions.new_operation')}
-        </h2>
-        <p className="screen-desc">
-          {draftToEdit ? t('transactions.validate_draft') : t('transactions.new_operation')}
-        </p>
+      <div className="screen-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '10px' }}>
+        <div>
+          <h2 className="screen-title" style={{ color: draftToEdit ? 'var(--color-orange)' : 'var(--deep-navy)' }}>
+            {draftToEdit ? t('transactions.validate_draft') : t('transactions.new_operation')}
+          </h2>
+          <p className="screen-desc">
+            {draftToEdit ? t('transactions.validate_draft') : t('transactions.new_operation')}
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setIsSmsOcrOpen(true)}
+          style={{
+            padding: '8px 16px',
+            borderRadius: '10px',
+            border: '1px solid #CBD5E1',
+            background: '#FFFFFF',
+            color: '#4F46E5',
+            fontSize: '13px',
+            fontWeight: '700',
+            cursor: 'pointer',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '6px',
+            boxShadow: '0 1px 2px rgba(0,0,0,0.05)',
+          }}
+        >
+          <Smartphone size={16} />
+          <span>Scanner SMS / Mobile Money</span>
+        </button>
       </div>
+
+      <SmsOcrModal
+        isOpen={isSmsOcrOpen}
+        onClose={() => setIsSmsOcrOpen(false)}
+        onDraftCreated={() => {
+          setIsSmsOcrOpen(false);
+          setMessage({
+            type: 'success',
+            text: 'Brouillon Mobile Money créé ! Validez-le dans la liste des brouillons ci-dessous.',
+          });
+        }}
+      />
 
       {message && (
         <div className={`alert ${message.type === 'success' ? 'alert-success' : 'alert-info'}`}>
@@ -518,11 +558,11 @@ export default function Transactions({ draftToEdit, clearDraftToEdit }) {
 
       {/* Bloc Reçu & Partage Rapide WhatsApp (visible après validation réussie) */}
       {lastSavedTxn && message?.type === 'success' && (
-        <div className="card" style={{ background: 'linear-gradient(135deg, rgba(16, 185, 129, 0.08) 0%, rgba(79, 70, 229, 0.08) 100%)', border: '1px solid var(--color-green)', padding: '16px', marginBottom: '18px', borderRadius: '12px' }}>
+        <div className="card" style={{ background: '#F0FDF4', border: '1px solid #10B981', padding: '16px', marginBottom: '18px', borderRadius: '12px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <CheckCircle2 size={18} color="var(--color-green)" />
-              <strong style={{ fontSize: '14px', color: 'var(--text-primary)' }}>Reçu d'opération prêt</strong>
+              <CheckCircle2 size={18} color="#059669" />
+              <strong style={{ fontSize: '14px', color: '#0F172A' }}>Reçu d'opération prêt</strong>
             </div>
             <button
               type="button"
